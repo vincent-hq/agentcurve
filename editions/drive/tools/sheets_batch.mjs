@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 const builder = fileURLToPath(new URL('./build_mvp.mjs',import.meta.url));
 const spec = JSON.parse(execFileSync(process.execPath,[builder,'--sheets',process.argv[2] || 'zh-TW']));
 const structure = [], content = [];
-const sizes = {Home:14, Team:32, Rules:8, Requests:100, Jobs:300};
+const sizes = {Home:spec.Home.data.length, Team:32, Rules:8, Requests:100, Jobs:300, Settings:spec.Settings.data.length};
 const rgb = hex => Object.fromEntries(['red','green','blue'].map((name,i) =>
   [name,parseInt(hex.slice(i*2,i*2+2),16)/255]));
 
@@ -14,7 +14,7 @@ for (const [index, title] of Object.keys(sizes).entries()) {
   const sheetId = index ? 800+index : 0;
   const {data, widths} = spec[title];
   const n = sizes[title], w = widths.length;
-  const gridProperties = {hideGridlines:true, frozenRowCount:1, frozenColumnCount:index>=3?2:0};
+  const gridProperties = {hideGridlines:true, frozenRowCount:1, frozenColumnCount:[3,4].includes(index)?2:0};
   if (!index) {
     structure.push({updateSheetProperties:{properties:{sheetId,title,gridProperties},
       fields:'title,gridProperties.hideGridlines,gridProperties.frozenRowCount'}});
@@ -28,7 +28,7 @@ for (const [index, title] of Object.keys(sizes).entries()) {
   }
   widths.forEach((width,i)=>size('COLUMNS',i,i+1,Math.round(width*7.5)));
   size('ROWS',0,1,index?42:54);
-  size('ROWS',1,n,[62,180,185,88,88][index]);
+  size('ROWS',1,n,[62,180,185,88,88,65][index]);
   if (!index) size('ROWS',4,8,175);
   function style(startRowIndex,endRowIndex,startColumnIndex,endColumnIndex,bg,fg,bold=false,fontSize=11) {
     const range = {sheetId,startRowIndex,endRowIndex,startColumnIndex,endColumnIndex};
@@ -39,11 +39,11 @@ for (const [index, title] of Object.keys(sizes).entries()) {
   style(0,n,0,w,'F8FBFC','15374A');
   style(0,1,0,w,'12344B','FFFFFF',true,index?11:15);
   if (!index) {
-    for (const r of [1,3,8,10]) style(r,r+1,0,w,'DFF3EF','105F58',true);
+    for (const r of [1,3,8,10,14]) style(r,r+1,0,w,'DFF3EF','105F58',true);
     style(2,3,1,2,'FFF0BD','174991',true);
     style(4,8,0,1,'E1EEF6','12344B',true);
   } else if (title==='Team') style(1,n,2,4,'DFF3EF','105F58');
-  else if (title==='Rules') style(1,n,0,1,'E1EEF6','12344B',true);
+  else if (title==='Rules' || title==='Settings') style(1,n,0,1,'E1EEF6','12344B',true);
   else style(1,n,index-2,index-1,'DFF3EF','105F58',true);
   const rows = data.map(row=>({values:row.map(v=>v==null ? {} : {
     userEnteredValue:v.startsWith('=')?{formulaValue:v}:{stringValue:v}

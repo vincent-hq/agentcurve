@@ -48,6 +48,7 @@ Where supported, the default setup requests a native check every ten minutes. Co
 | Rules | When each assistant should pick up work and where to report it |
 | Requests | The original brief, progress and lead report for each request |
 | Jobs | The assignee, instructions, result and open questions for each step |
+| Settings | This copy’s version, release date, data schema and official template links |
 
 ## One request can have many steps
 
@@ -58,3 +59,9 @@ All five steps share one request ID. Workers can return for later steps. Sequenc
 Members, requests and jobs are appended. Formulas extend automatically. The lead adds rows at the bottom when needed. If the connector can only edit existing cells, add rows at the bottom of that tab yourself. Preserve IDs by keeping rows in order. Never delete, insert between records or overwrite formulas. Google Sheets capacity and provider quotas still apply.
 
 Older copies do not update automatically. Stop old schedules, retain the old sheet for reference and connect the team to a fresh copy.
+
+## Check for updates
+
+Home shows the version of your copy. Open the official template from Home row 17 and compare versions. Row 18 creates a new copy. Settings stores the release metadata for assistants. You can ask the lead to read both versions and summarize the changes without writing anything. This requires access to the official template.
+
+If schema_version differs or is missing, check compatibility before moving records. Back up the original and follow the upgrade steps in Home rows 19–20. Copying the latest template does not migrate your data.

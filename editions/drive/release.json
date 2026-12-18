@@ -1,0 +1,13 @@
+{
+  "version": "0.4.0",
+  "schema_version": 2,
+  "release_date": "2026-12-18",
+  "templates": {
+    "zh-TW": "1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s",
+    "en": "111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA"
+  },
+  "notes": {
+    "zh-TW": "可自由新增成員，依需求增加委託與工作步驟。Settings 記錄此副本的版本與資料結構，方便升級前比對。",
+    "en": "Add your own assistants and extend requests and steps as needed. Settings records this copy’s release and data schema for upgrade checks."
+  }
+}

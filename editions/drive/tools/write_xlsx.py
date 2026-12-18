@@ -18,7 +18,7 @@ for name, spec in json.load(sys.stdin).items():
         sheet.column_dimensions[get_column_letter(col)].width = width
     for r, row in enumerate(spec['data'], 1):
         sheet.append(row)
-        section = name == 'Home' and r in (2, 4, 9, 11)
+        section = name == 'Home' and r in (2, 4, 9, 11, 15)
         prompt = name == 'Home' and 5 <= r <= 8
         height = 180 if prompt or name == 'Rules' else spec['height']
         sheet.row_dimensions[r].height = 34 if r == 1 else height

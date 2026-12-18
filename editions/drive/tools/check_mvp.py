@@ -1,5 +1,6 @@
 """Recalculate synthetic cases on a temporary copy of the generated MVP."""
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import sys
@@ -8,7 +9,7 @@ from openpyxl import load_workbook
 from openpyxl.formula.translate import Translator
 
 book = load_workbook(sys.argv[1])
-assert book.sheetnames == ['Home', 'Requests', 'Jobs', 'Team', 'Rules']
+assert book.sheetnames == ['Home', 'Requests', 'Jobs', 'Team', 'Rules', 'Settings']
 assert book['Home']['B3'].value is None
 url = 'https://docs.google.com/spreadsheets/d/example/edit'
 book['Home']['B3'] = url
@@ -91,6 +92,15 @@ with tempfile.TemporaryDirectory() as folder:
     assert not errors, errors[:3]
     rules = '\n'.join(cell.value for cell in result['Rules']['B'])
     english = result['Home']['B1'].value.startswith('Hand off')
+    locale = 'en' if english else 'zh-TW'
+    release = json.loads((Path(__file__).parents[1]/'release.json').read_text(encoding='utf-8'))
+    meta = dict(list(result['Settings'].values)[1:])
+    assert meta['locale'] == locale and meta['version'] == release['version']
+    assert meta['schema_version'] == str(release['schema_version'])
+    assert meta['release_date'] == release['release_date']
+    assert release['templates'][locale] + '/copy' in meta['copy_template']
+    assert meta['version'] in result['Home']['B1'].value
+    assert result['Home']['B16'].value == release['notes'][locale]
     assert ('user constraints' in rules and 'If unable' in rules) if english else '對外操作' not in rules and '使用者指定條件' in rules
     assert (english or '無法完成時' in rules) and 'Blocked' in rules
     for i in range(4):

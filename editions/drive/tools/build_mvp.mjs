@@ -2,6 +2,7 @@
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
+import {release, addReleaseInfo} from './release.mjs';
 import {column, requests, jobs as jobColumns} from './workflow.mjs';
 import {homeRows, setupFormula, protocols} from './en.mjs';
 
@@ -62,10 +63,7 @@ const prompt = locale === 'en' ? setupFormula() : zhPrompt;
 const invalid = locale === 'en' ? 'Use a unique ID and platform' : '請填唯一代號與平台名稱';
 // Never direct agents back to the public masters, even if a URL was
 // accidentally left in B3 when someone made their copy.
-const publicTemplates = [
-  '1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s',
-  '111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA'
-];
+const publicTemplates = Object.values(release.templates);
 const isMaster = publicTemplates.map(id => `ISNUMBER(FIND("${id}",Home!$B$3))`).join(',');
 const copyHint = locale === 'en' ? 'Make a private copy and enter its URL in Home B3.' : '請建立私人副本，再將副本網址填入 Home B3。';
 const setupColumn = `IF(@A="","",IF(OR(@B="",COUNTIF($A:$A,@A)<>1),"${invalid}",IF(OR(${isMaster}),"${copyHint}",${prompt})))`;
@@ -79,6 +77,7 @@ for (const [gridData, formulas] of [[inbox,requests],[jobs,jobColumns]]) {
     gridData[1][letter.charCodeAt(0)-65] = column(expr,native);
   }
 }
+addReleaseInfo(home, grid, locale);
 if (native) {
   process.stdout.write(JSON.stringify(sheets));
 } else {
