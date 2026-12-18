@@ -55,6 +55,16 @@ mkdir .trial/demo && cp examples/first-relay/brief.md .trial/demo/
 
 和 Google Drive 版共用派工、交接、驗收與回饋的概念。GitHub 版以檔案和 Git 同步，適合想追蹤每次修改的使用者。幕僚長、軍師團和派工者都可自由選用。
 
+## 加入其他 Agent
+
+凡是能讀寫同一個私人儲存庫或同一個工作目錄的 Agent 都能參與。planner 和 writer 是起點。請在 [名冊](agents/roster.json) 的陣列中加入成員，例如下方的審稿員。每位成員使用不同的小寫代號和交付路徑。
+
+```json
+{"id":"reviewer","role":"reviewer","platform":"custom","can_write":["tasks/*/r*/03-notes.md"]}
+```
+
+在 brief.md 寫明審稿員讀取前兩份成果後交付 03-notes.md。若要撰稿者再修訂，在 writer 的 can_write 加入 `tasks/*/r*/04-revision.md`。執行 `python3 -B scripts/check.py` 檢查名冊。由你啟動各步驟，跨裝置時先同步同一分支。
+
 ## 檢查與安全
 
 有 Python 3.9 以上即可選用 `python3 scripts/check.py` 檢查名冊、任務結構及文件連結。執行 `python3 -m unittest discover tests` 可跑測試。名冊無法隔離讀寫權限。請只邀請能看見整份工作區的可信任成員，並參閱[安全說明](SECURITY.zh-TW.md)。

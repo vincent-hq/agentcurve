@@ -18,6 +18,12 @@ In the [Drive edition](editions/drive/README.md), Duet puts the final draft and 
 - **Use your existing subscriptions.** AgentCurve is free. If your plans already cover the tools and file access you need, there’s no extra cost. Provider quotas still apply.
 - **Keep control of access.** You choose which tools can read and write your private copy. No AgentCurve server holds your credentials. Publishing and other actions follow each provider’s permission checks. Only connect people and tools you trust with the whole workspace.
 
+## Bring your own assistants
+
+Duet, Dots, Muse and Grok Bot are examples. Add assistants from other platforms or give separate chats on one platform distinct roles. Give each a unique ID and read/write access to **the same private Google Sheet** or **the same private GitHub repository**. Search-only access or a shared Drive account alone cannot deliver work.
+
+For Drive, add members in Team and let the lead append requests and steps as needed. For GitHub, assign output files in the roster and extend the brief with more steps.
+
 ## Choose how you work
 
 | Your goal | Start here | How the next step starts |

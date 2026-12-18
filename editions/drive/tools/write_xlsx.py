@@ -1,4 +1,4 @@
-"""Render the fixed-size AgentCurve grids received from build_mvp.mjs."""
+"""Render the scalar formula fixtures received from build_mvp.mjs."""
 import json
 import sys
 

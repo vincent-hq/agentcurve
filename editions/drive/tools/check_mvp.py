@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 from openpyxl import load_workbook
+from openpyxl.formula.translate import Translator
 
 book = load_workbook(sys.argv[1])
 assert book.sheetnames == ['Home', 'Requests', 'Jobs', 'Team', 'Rules']
@@ -30,27 +31,54 @@ cases = [
     ('Sequence', '_', 'Invalid', 'I'),
     ('Sequence', '!', 'Invalid', 'I'),
 ]
+# Grow the scalar calculation fixture just as the native MAP columns spill.
+def expand(sheet, row, columns):
+    for column in columns:
+        source = sheet[column+'2']
+        dest = sheet[column+str(row)]
+        dest.value = Translator(source.value, origin=source.coordinate).translate_formula(dest.coordinate)
+
+
+team = book['Team']
+team.append(['Review-05', 'Custom reviewer'])
+expand(team, 6, 'E')
+for row in range(2,7):
+    team.cell(row, 3, 'Manual')
+cases += [('Sequence', '+'*5, 'Returned', 'TTTTT')]*8 + [
+    ('Sequence', '++++-', 'Active', 'TTTTR'),
+    ('Parallel', '------', 'Active', 'RRRRRR'),
+    ('Sequence', '+'*12, 'Done', 'T'*12),
+    ('Sequence', 'z', 'Invalid', 'I'),
+    ('Sequence', 'm', 'Invalid', 'W'),
+]
+starts = {}
+j = 2
 for r, (mode, steps, expected, _) in enumerate(cases, 2):
+    expand(requests, r, 'ABJK')
+    starts[r] = j
     for col, value in enumerate(['request', 'v1', 'internal', mode], 3):
         requests.cell(r, col, value)
+    requests.cell(r, 12, str(len(steps) + int(steps=='m')))
     if expected != 'Draft':
         requests.cell(r, 7, 'Sent')
     if expected in ('Done', 'Stopped'):
-        requests.cell(r, 8, requests.cell(r, 1).value)
+        requests.cell(r, 8, f'R{r-1:03}')
         requests.cell(r, 9, 'summary')
     for index, step in enumerate(steps):
-        j = 2 + (r-2)*3 + index
-        jobs.cell(j, 4, book['Team'].cell(3+index, 1).value)
+        expand(jobs, j, 'ACK')
+        jobs.cell(j, 2, f'R{r-1:03}')
+        jobs.cell(j, 4, 'unknown' if step=='z' else team.cell(3+index%4, 1).value)
         if step != '_':
             jobs.cell(j, 5, 'write')
-        if step in '-_':
-            continue
-        jobs.cell(j, 6, 'wrong' if step == '?' else jobs.cell(j, 1).value)
-        if step not in 'x!':
-            jobs.cell(j, 7, 'output')
-            jobs.cell(j, 8, 'source')
-        jobs.cell(j, 9, 'missing')
-        jobs.cell(j, 10, 'Blocked' if step == 'x' else 'Submitted')
+        if step in '+x?!':
+            jobs.cell(j, 6, 'wrong' if step == '?' else f'R{r-1:03}-{index+1}')
+            if step not in 'x!':
+                jobs.cell(j, 7, 'output')
+                jobs.cell(j, 8, 'source')
+            jobs.cell(j, 9, 'missing')
+            jobs.cell(j, 10, 'Blocked' if step == 'x' else 'Submitted')
+        j += 1
+expand(requests, len(cases)+2, 'ABJK')
 with tempfile.TemporaryDirectory() as folder:
     path = Path(folder)
     book.save(path/'cases.xlsx')
@@ -73,6 +101,9 @@ with tempfile.TemporaryDirectory() as folder:
         assert result['Requests'].cell(r, 2).value == expected, r
         for i, code in enumerate(states):
             state = dict(R='Ready', W='Waiting', T='Returned', I='Invalid', B='Blocked')[code]
-            assert result['Jobs'].cell(2+(r-2)*3+i, 3).value == state, (r, i)
-    assert result['Requests']['B25'].value == 'Empty'
-    print(len(cases), 'MVP cases and four setup prompts passed')
+            assert result['Jobs'].cell(starts[r]+i, 3).value == state, (r, i)
+    assert result['Requests'].cell(len(cases)+2, 2).value == 'Empty'
+    assert result['Requests']['A26'].value == 'R025'
+    assert 'Review-05' in result['Team']['E6'].value and url in result['Team']['E6'].value
+    assert j > 74
+    print(len(cases), 'MVP cases and five setup prompts passed')

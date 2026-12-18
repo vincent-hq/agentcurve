@@ -16,6 +16,15 @@ Team already lists Claude Duet, ChatGPT Dots, Muse and Grok Bot. For this exampl
 
 Check that Dots and Duet can both read and write your copy. Paste the entire Home **B6** message into a dedicated Dots chat and **B5** into a dedicated Duet chat. For a first run, append “Do not schedule” to both. Look for Manual in both Team rows.
 
+### Add another assistant
+
+The four names are examples. Any assistant that can read and write **the same private Google Sheet** can join. Separate chats can have separate IDs even on the same platform.
+
+1. Ask the lead to add a reviewer named Review-05 to Team with your preferred platform. Or enter a unique ID (letters, digits and hyphens) and platform in A and B on the next free row.
+2. Paste that row’s setup message from E into the new chat. Check for Manual or Scheduled in C. A roster entry alone does not grant access.
+
+PM-01 in Team row 2 is the single lead. To choose another platform, change B2 in a fresh copy, keep the ID and give E2 to your preferred lead.
+
 ## 3. Tell Duet what you want
 
 > Duet, name our 20-minute Friday lunchtime online reading group and write an invitation. Ask Dots to draw a square illustration based on the final copy. Bring me both pieces together. Don’t publish anything yet.
@@ -40,16 +49,12 @@ Where supported, the default setup requests a native check every ten minutes. Co
 | Requests | The original brief, progress and lead report for each request |
 | Jobs | The assignee, instructions, result and open questions for each step |
 
-## How do I continue a longer workflow?
+## One request can have many steps
 
-One project can span several requests. The template reserves three Jobs rows per request ID. For steps four and five, wait for the first report and tell Duet what to do next.
+> Have Dots outline the post, Muse research it, Dots write the draft, Review-05 review it and Dots revise it. Bring me the result without publishing.
 
-> Open a new request using the results of R001. Ask Muse to fact-check the copy, then have Dots revise it based on those findings. Return the revision to me without publishing it.
+All five steps share one request ID. Workers can return for later steps. Sequence runs in order by default. Ask for Parallel only for independent work. For changes after dispatch, open a new request referencing the original ID.
 
-Replace R001 with the previous request ID. Duet records the follow-up under a new ID and keeps the earlier results available for review.
+Members, requests and jobs are appended. Formulas extend automatically. The lead adds rows at the bottom when needed. If the connector can only edit existing cells, add rows at the bottom of that tab yourself. Preserve IDs by keeping rows in order. Never delete, insert between records or overwrite formulas. Google Sheets capacity and provider quotas still apply.
 
-## When do I need a new copy?
-
-The template starts with 24 request IDs (R001–R024). Opening a request uses one ID. Progress checks, jobs and reports share that ID. Completed requests keep their IDs for reference.
-
-When no Requests row shows Empty, all preconfigured IDs are in use. Google Sheets can hold more rows, but inserting blank rows alone will not create the matching Jobs and formulas. Keep rows in order. Disable old schedules, copy a fresh template, update Home B3 and reconnect the team. Connected assistants may see the entire sheet. Each platform handles its own permissions and publishing confirmations.
+Older copies do not update automatically. Stop old schedules, retain the old sheet for reference and connect the team to a fresh copy.

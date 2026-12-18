@@ -1,13 +1,26 @@
-# 維護者指南 · 產生空白範本
+# 維護 Google 試算表範本
 
-從本版目錄執行。需要 Node.js 18 以上與 Python 3.9 以上。最後一行是選用的公式驗證，需要 LibreOffice 的 soffice。
+一般使用者請[直接複製範本](../../README.zh-TW.md)。重建母版時，請在 editions/drive 目錄用 Node.js 18 以上執行以下指令。
+
+```sh
+node tools/sheets_batch.mjs zh-TW > /tmp/agentcurve-zh.json
+node tools/sheets_batch.mjs en > /tmp/agentcurve-en.json
+```
+
+每份 JSON 對應一次 Google Sheets spreadsheets.batchUpdate。請只套用到**唯一分頁 ID 為 0 的全新空白試算表**，勿套用到工作副本。腳本只產生請求內容，不會連線或變更權限。若換發母版，請先更新產生器中的公開範本 ID。Home B3 留白，母版只開放檢視。
+
+初始列數用於排版。Team E、Requests A:B 與 J:K、Jobs A、C、K 的 MAP 公式位於第 2 列，會自動延伸。只填輸入欄，勿整列寫入。若空列不足，先在分頁底部加列。在測試副本新增第五位成員與五步驟委託，確認超過原始列數後仍能取得編號與狀態。確認將公開母版網址貼入 B3 時不會產生可用的設定指令。
+
+## 本機回歸測試
+
+需要 Python 3.9 以上、openpyxl 和 LibreOffice。XLSX 只提供本機測試用的單列公式。發布動態版本請使用上方的原生試算表請求。
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements.txt
-node tools/build_mvp.mjs team.xlsx
-python3 tools/check_mvp.py team.xlsx
+node tools/build_mvp.mjs cases.xlsx zh-TW
+python3 tools/check_mvp.py cases.xlsx
 ```
 
-請從 editions/drive 執行，使用未占用的檔名。將結果轉為 Google 試算表，確認 Home 的 B3 留白、Team 有四位成員、沒有實際委託。供人複製的母版請設為唯讀，並另外用私人副本測試。
+請用未占用的檔名。測英文時將 zh-TW 換成 en。

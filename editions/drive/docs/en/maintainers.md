@@ -1,13 +1,26 @@
-# Maintainer guide · generate a blank template
+# Maintain the Google Sheets template
 
-Start in this edition’s directory with Node.js 18+ and Python 3.9+. The optional final check needs LibreOffice with soffice available.
+For normal use, [copy the published template](../../README.md). To rebuild, run these commands from editions/drive with Node.js 18+.
+
+```sh
+node tools/sheets_batch.mjs en > /tmp/agentcurve-en.json
+node tools/sheets_batch.mjs zh-TW > /tmp/agentcurve-zh.json
+```
+
+Send one JSON body to Google Sheets spreadsheets.batchUpdate on a **new, empty spreadsheet** whose only tab has ID 0. Never apply it to a working copy. The script emits requests only. It does not access Google or change permissions. For a new publication update the public template IDs in the builder before generating the final bodies. Keep Home B3 blank and share the master as view-only.
+
+The initial grid sizes are for layout. Team E, Requests A:B and J:K, Jobs A, C and K are open-ended MAP formulas anchored in row 2. Write only inputs, never whole rows. Append rows at the bottom before crossing the current grid boundary. On a private test copy, add a fifth member, submit a five-step request and verify that both IDs and statuses extend beyond the original grid. Confirm B3 never generates setup instructions for a public master.
+
+## Offline regression tests
+
+Python 3.9+, openpyxl and LibreOffice are required. The XLSX contains scalar formula seeds for the test harness. Use the native batch above to publish the dynamic version.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements.txt
-node tools/build_mvp.mjs team.xlsx en
-python3 tools/check_mvp.py team.xlsx
+node tools/build_mvp.mjs cases.xlsx en
+python3 tools/check_mvp.py cases.xlsx
 ```
 
-Run from editions/drive with an unused filename. Convert the output to Google Sheets. Verify that Home B3 is blank, Team contains all four roles and no requests contain work. Keep the template read-only and test in a separate private copy.
+Choose an unused filename. Substitute zh-TW for Traditional Chinese.

@@ -45,6 +45,17 @@ class WorkspaceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(self.root)
 
+    def test_growing_team_and_repeat_delivery(self):
+        members = [dict(id=f"role-{i}", role="helper", can_write=[f"tasks/*/r*/step-{i}.md"])
+                   for i in range(1, 9)]
+        members[0]["can_write"].append("tasks/*/r*/revision.md")
+        self.roster.write_text(json.dumps(members))
+        check(self.root)
+        members[-1]["can_write"].append("tasks/*/r*/revision.md")
+        self.roster.write_text(json.dumps(members))
+        with self.assertRaises(ValueError):
+            check(self.root)
+
     def test_round(self):
         folder = self.root / "tasks/demo/r1"
         folder.mkdir(parents=True)
