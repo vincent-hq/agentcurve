@@ -13,5 +13,6 @@ Choose Drive for a chat-based handoff or GitHub for a shared folder. Only the Gi
 1. Open editions/github and [create a disposable round](../../editions/github/docs/en/quick-start.md).
 2. Give the planner and writer separate chats with access to the same folder. Start the writer after the plan is saved.
 3. Compare 01-plan.md with 02-invite.md. Check for the same demo title, a 30-minute session including five minutes of Q&A, and no invented date or sign-up link.
+4. To delegate once instead, set up a lead and workers with [Requests and handoffs](../../editions/github/docs/en/requests.md) and give the lead the [GitHub request](../../editions/github/prompts/en/run.md).
 
 Next, [review the draft and request changes](tutorial.md).

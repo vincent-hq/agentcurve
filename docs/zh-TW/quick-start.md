@@ -13,5 +13,6 @@
 1. 在 editions/github 開啟終端機，依[雙人接力](../../editions/github/docs/zh-TW/quick-start.md)建立一次性的示範目錄。
 2. 在兩個新對話分別啟動 planner 與 writer。兩者都從 editions/github 讀寫同一輪資料。
 3. 比對 01-plan.md 和 02-invite.md。標題應完全相同，邀請保留 30 分鐘總長和 5 分鐘問答，日期與網址仍待定。
+4. 想交代一次就好，依[委託與交接](../../editions/github/docs/zh-TW/requests.md)設定總管與承辦者，再把[總管派工範例](../../editions/github/prompts/zh-TW/run.md)交給總管。
 
 接著看[如何驗收與改稿](tutorial.md)。

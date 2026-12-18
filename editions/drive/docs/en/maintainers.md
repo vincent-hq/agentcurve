@@ -23,7 +23,7 @@ node tools/build_mvp.mjs cases.xlsx en
 python3 tools/check_mvp.py cases.xlsx
 ```
 
-Choose an unused filename. Substitute zh-TW for Traditional Chinese.
+Choose an unused filename. Substitute zh-TW for Traditional Chinese. The check also recalculates the shared handoff cases in [protocol/cases.json](../../protocol/cases.json), which the GitHub edition must pass too. Keep this copy identical to the one in the AgentCurve root.
 
 ## Release a version
 

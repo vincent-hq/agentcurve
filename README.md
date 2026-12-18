@@ -22,15 +22,15 @@ In the [Drive edition](editions/drive/README.md), Duet puts the final draft and 
 
 Duet, Dots, Muse and Grok Bot are examples. Add assistants from other platforms or give separate chats on one platform distinct roles. Give each a unique ID and read/write access to **the same private Google Sheet** or **the same private GitHub repository**. Search-only access or a shared Drive account alone cannot deliver work.
 
-For Drive, add members in Team and let the lead append requests and steps as needed. For GitHub, assign output files in the roster and extend the brief with more steps.
+For Drive, add members in Team and let the lead append requests and steps as needed. For GitHub, set each member’s read and write grants in the roster and let the lead add one complete request per task.
 
 ## Choose how you work
 
 | Your goal | Start here | How the next step starts |
 | --- | --- | --- |
 | Delegate in chat and get a combined result | [Drive · connect your team](editions/drive/README.md) | Each assistant checks the sheet on a supported native schedule or when you say “AC Check in”. |
-| Review files and compare revisions | [GitHub · try a two-chat handoff](editions/github/README.md) | You start each chat and point it to the same folder for the brief and previous work. |
+| Review files and keep every handoff in Git | [GitHub · try a two-chat handoff](editions/github/README.md) | You start each chat, or each assistant checks the private repository when you say “AC Check in”. |
 
-The editions work independently and do not sync with each other.
+The editions work independently and do not sync with each other. Both follow the same [handoff protocol](protocol/README.md).
 
 [Quick start](docs/en/quick-start.md) · [Review and revise](docs/en/tutorial.md) · [Starter prompts](prompts/en/run.md) · [Security](SECURITY.md) · [Feedback](CONTRIBUTING.md) · [MIT license](LICENSE)

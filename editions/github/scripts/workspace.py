@@ -1,0 +1,225 @@
+"""Load an explicit AgentCurve workspace and apply the roster's read and write grants.
+
+Grants only constrain what goes through these tools. They do not authenticate the
+caller and cannot stop anyone with repository access from editing files directly.
+"""
+import json
+import os
+import re
+import subprocess
+from fnmatch import fnmatchcase
+from pathlib import Path
+
+import workflow
+
+MEMBER = re.compile(r"[a-z][a-z0-9-]*")
+REQUEST = re.compile(r"R[0-9]{3,}")
+JOB = re.compile(r"(R[0-9]{3,})-([1-9][0-9]*)")
+ARTIFACT = r"[a-z0-9][a-z0-9-]*\.(?:md|html|txt)"
+LEGACY = re.compile(r"tasks/\*/r\*/(" + ARTIFACT + ")")
+SEGMENT = re.compile(r"[A-Za-z0-9*?._-]+")
+DUTIES = ("lead", "worker", "observer")
+PICKUPS = ("", "Manual", "Scheduled")
+DATA = ("requests", "outputs", "reports", "tasks")
+TRUSTED = ("agents/roster.json", "config/owner.json")
+
+
+class Refused(ValueError):
+    """An operation the protocol or the roster does not allow."""
+
+
+def require(condition, message):
+    if not condition:
+        raise Refused(message)
+
+
+def matches(pattern, path):
+    """Match one path segment at a time, so * never crosses a folder."""
+    left, right = pattern.split("/"), path.split("/")
+    return len(left) == len(right) and all(fnmatchcase(b, a) for a, b in zip(left, right))
+
+
+def valid_pattern(pattern):
+    parts = pattern.split("/") if isinstance(pattern, str) else []
+    return (len(parts) >= 2 and parts[0] in DATA
+            and all(SEGMENT.fullmatch(p) and p not in (".", "..") for p in parts))
+
+
+def validate_roster(roster, owner):
+    """Raise ValueError for an unsafe roster. Members without duty use the legacy relay rules."""
+    require(isinstance(roster, list) and roster, "Missing roster")
+    ids, outputs, leads = {owner}, set(), 0
+    for member in roster:
+        require(isinstance(member, dict), "Invalid member")
+        actor = member.get("id")
+        require(isinstance(actor, str) and MEMBER.fullmatch(actor) and actor not in ids,
+                "Invalid or duplicate member id")
+        ids.add(actor)
+        duty = member.get("duty")
+        writes = member.get("can_write", [])
+        reads = member.get("can_read", [])
+        require(isinstance(writes, list) and isinstance(reads, list), "Grants must be lists")
+        if duty is None:
+            require(member.get("role") and writes, "Missing role or output paths")
+        else:
+            require(duty in DUTIES, "Unknown duty for " + actor)
+            require(member.get("pickup", "") in PICKUPS, "Pickup must be Manual, Scheduled or blank")
+            require(member.get("role") is None or isinstance(member.get("role"), str),
+                    "Role must be text")
+            leads += duty == "lead"
+        for path in writes:
+            legacy = isinstance(path, str) and LEGACY.fullmatch(path)
+            if isinstance(path, str) and path.startswith("tasks/"):
+                require(legacy and legacy[1] not in {"brief.md", "review.md"} | outputs,
+                        "Invalid, reserved or overlapping output")
+                outputs.add(legacy[1])
+            elif duty == "worker":
+                require(valid_pattern(path) and path.startswith("outputs/%s/" % actor)
+                        and path.count("/") == 2 and path.endswith(".json"),
+                        "Workers may only write their own outputs: " + actor)
+            elif duty == "lead":
+                require(valid_pattern(path) and path.split("/")[0] in ("requests", "reports")
+                        and path.count("/") == 1 and path.endswith(".json"),
+                        "Leads may only write requests and reports: " + actor)
+            else:
+                require(False, "Invalid write grant for " + actor)
+        for path in reads:
+            require(valid_pattern(path), "Invalid read grant for " + actor)
+    require(leads <= 1, "Only one lead is allowed")
+
+
+def git(root, *args):
+    result = subprocess.run(["git", "-C", str(root)] + list(args), capture_output=True, text=True)
+    if result.returncode:
+        raise Refused("git %s failed: %s" % (args[0], result.stderr.strip()))
+    return result.stdout
+
+
+def is_git(root):
+    result = subprocess.run(["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
+                            capture_output=True, text=True)
+    return not result.returncode and result.stdout.strip() == "true"
+
+
+class Workspace:
+    def __init__(self, root, trusted_ref=None):
+        self.root = Path(root).absolute()
+        require((self.root / "AGENTS.md").is_file() and (self.root / "agents/roster.json").is_file(),
+                "Not an AgentCurve workspace: " + str(root))
+        self.notes = []
+        if trusted_ref:
+            text = lambda name: git(self.root, "show", "%s:./%s" % (trusted_ref, name))
+            self.notes.append("Roster and settings read from " + trusted_ref)
+        else:
+            if is_git(self.root):
+                changed = git(self.root, "status", "--porcelain", "--", *TRUSTED).strip()
+                require(not changed, "Uncommitted roster or settings change. The owner must "
+                        "review and commit it before tools rely on it.")
+            else:
+                self.notes.append("Not a Git repository: roster changes cannot be traced")
+            text = lambda name: self.path(name).read_text(encoding="utf-8")
+        try:
+            self.config = json.loads(text("config/owner.json"))
+            self.roster = json.loads(text("agents/roster.json"))
+        except json.JSONDecodeError as error:
+            raise Refused("Unreadable roster or settings: %s" % error)
+        require(isinstance(self.config, dict) and workflow.filled(self.config.get("owner")),
+                "Owner missing from config/owner.json")
+        self.owner = self.config["owner"]
+        validate_roster(self.roster, self.owner)
+
+    # Paths -----------------------------------------------------------------
+    def path(self, rel):
+        """Resolve a workspace path, refusing escapes and symbolic links."""
+        parts = rel.split("/")
+        require(rel and not rel.startswith("/") and all(p not in ("", ".", "..") for p in parts),
+                "Unsafe path: " + rel)
+        current = self.root
+        for part in parts:
+            current = current / part
+            require(not current.is_symlink(), "Symbolic link refused: " + rel)
+        resolved = current.resolve()
+        require(self.root.resolve() in resolved.parents, "Path escapes workspace: " + rel)
+        return current
+
+    def load(self, rel):
+        path = self.path(rel)
+        if not path.exists():
+            return None
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return {"unreadable": True}
+
+    def create(self, rel, data):
+        """Write a new file atomically. Never overwrites."""
+        path = self.path(rel)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path(rel)  # recheck after creating folders
+        temp = path.parent / (".%s.%d.tmp" % (path.name, os.getpid()))
+        temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        try:
+            os.link(temp, path)
+        except FileExistsError:
+            raise Refused("Already exists, not overwritten: " + rel)
+        finally:
+            temp.unlink()
+
+    # Members and grants ----------------------------------------------------
+    def member(self, actor):
+        found = [m for m in self.roster if m.get("id") == actor]
+        require(len(found) == 1, "Not on the roster: %s" % actor)
+        return found[0]
+
+    def can(self, actor, mode, rel):
+        if actor == self.owner:
+            return mode == "read"
+        member = self.member(actor)
+        return any(matches(p, rel) for p in member.get("can_" + mode, []))
+
+    def demand(self, actor, mode, rel):
+        require(self.can(actor, mode, rel), "%s has no %s grant for %s" % (actor, mode, rel))
+
+    # Protocol data ---------------------------------------------------------
+    def request_ids(self):
+        folder = self.path("requests")
+        if not folder.is_dir():
+            return []
+        found = [p.stem for p in folder.glob("R*.json") if REQUEST.fullmatch(p.stem)]
+        return sorted(found, key=lambda rid: int(rid[1:]))
+
+    def request(self, rid):
+        require(REQUEST.fullmatch(rid or ""), "Invalid request ID: %s" % rid)
+        data = self.load("requests/%s.json" % rid)
+        require(data is not None, "No such request: " + rid)
+        return data if isinstance(data, dict) else {"unreadable": True}
+
+    @staticmethod
+    def output_path(job):
+        return "outputs/%s/%s.json" % (job.get("agent"), job.get("id"))
+
+    def state(self, rid):
+        request = self.request(rid)
+        if request.get("id") != rid or request.get("unreadable"):
+            return request, "Invalid", "", []
+        replies = []
+        for job in workflow.job_list(request):
+            agent, jid = job.get("agent"), job.get("id")
+            reply = None
+            if isinstance(agent, str) and MEMBER.fullmatch(agent) and isinstance(jid, str) and JOB.fullmatch(jid):
+                reply = self.load(self.output_path(job))
+                if isinstance(reply, dict) and reply.get("agent") not in (None, agent):
+                    reply = dict(reply, reply_id=None)
+            replies.append(reply)
+        report = self.load("reports/%s.json" % rid)
+        progress, handoff, states = workflow.evaluate(request, replies, self.roster, report)
+        return request, progress, handoff, states
+
+    def find_job(self, jid):
+        match = JOB.fullmatch(jid or "")
+        require(match, "Invalid job ID: %s" % jid)
+        request, progress, handoff, states = self.state(match[1])
+        index = int(match[2]) - 1
+        jobs = workflow.job_list(request)
+        require(index < len(jobs) and jobs[index].get("id") == jid, "No such job: " + jid)
+        return request, progress, jobs, states, index

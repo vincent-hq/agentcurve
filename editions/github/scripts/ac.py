@@ -1,0 +1,365 @@
+"""AgentCurve request tool for a GitHub workspace. Offline, no network.
+
+Every command needs an explicit --workspace and the caller's roster ID in --as.
+The ID is a claim, not proof of identity. Grants limit what this tool reads and
+writes. They do not replace GitHub permissions. Nothing here commits or pushes.
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import workflow  # noqa: E402
+from workspace import JOB, LEGACY, MEMBER, REQUEST, Refused, Workspace, git, matches, require  # noqa: E402
+
+SCHEMA = 1
+
+
+def say(*lines):
+    for line in lines:
+        print(line)
+
+
+def text_arg(value, path):
+    if path:
+        return Path(path).read_text(encoding="utf-8")
+    return value
+
+
+def visible(ws, actor, rid):
+    """Requests an actor may list: all for owner and lead, assigned ones for workers."""
+    if actor == ws.owner:
+        return True
+    member = ws.member(actor)
+    if member.get("duty") == "lead":
+        return ws.can(actor, "read", "requests/%s.json" % rid)
+    request = ws.request(rid)
+    return any(j.get("agent") == actor for j in workflow.job_list(request))
+
+
+def cmd_status(ws, args):
+    actor = args.actor
+    ids = [args.request] if args.request else ws.request_ids()
+    shown = 0
+    for rid in ids:
+        if not visible(ws, actor, rid):
+            require(not args.request, "%s cannot see %s" % (actor, rid))
+            continue
+        request, progress, handoff, states = ws.state(rid)
+        jobs = workflow.job_list(request)
+        lead = actor == ws.owner or ws.member(actor).get("duty") == "lead"
+        say("%s  %s  %s" % (rid, progress, request.get("mode", "")))
+        for job, state in zip(jobs, states):
+            if lead or job.get("agent") == actor:
+                role = " (%s)" % job["role"] if job.get("role") else ""
+                say("  %s  %-8s  %s%s" % (job.get("id"), state, job.get("agent"), role))
+        shown += 1
+    if not shown:
+        say("No requests for " + actor)
+
+
+def cmd_checkin(ws, args):
+    """One read-only check: no writes, no dispatch, no schedule."""
+    actor = args.actor
+    member = ws.member(actor)
+    duty = member.get("duty")
+    require(duty in ("lead", "worker"), "%s has no lead or worker duty" % actor)
+    require(member.get("pickup") in workflow.PICKUP, "%s is not connected. Ask the owner to set pickup." % actor)
+    if duty == "worker":
+        for rid in ws.request_ids():
+            request, progress, _, states = ws.state(rid)
+            if progress != "Active":
+                continue
+            for job, state in zip(workflow.job_list(request), states):
+                if job.get("agent") == actor and state == "Ready":
+                    say("Ready: %s. Next: read --job %s" % (job["id"], job["id"]))
+                    return
+        say("Idle: no Ready job for " + actor)
+        return
+    found = False
+    for rid in ws.request_ids():
+        if not ws.can(actor, "read", "requests/%s.json" % rid):
+            continue
+        _, progress, _, states = ws.state(rid)
+        if progress in ("Returned", "Blocked"):
+            say("Collect: %s is %s. Next: collect --request %s" % (rid, progress, rid))
+            found = True
+        elif progress in ("Active", "Invalid"):
+            say("%s: %s (%s)" % (rid, progress, ", ".join(states)))
+            found = True
+    if not found:
+        say("Idle: nothing to collect")
+
+
+def plan_from_args(args):
+    if args.plan:
+        import json
+        raw = sys.stdin.read() if args.plan == "-" else Path(args.plan).read_text(encoding="utf-8")
+        plan = json.loads(raw)
+        require(isinstance(plan, dict), "Plan must be a JSON object")
+        return plan
+    return {"original_request": args.request_text, "source": args.source,
+            "constraints": args.constraints, "mode": args.mode,
+            "revises": args.revises,
+            "jobs": [{"agent": a, "assignment": t} for a, t in (args.job or [])]}
+
+
+def cmd_dispatch(ws, args):
+    actor = args.actor
+    require(actor != ws.owner and ws.member(actor).get("duty") == "lead", "Only the lead dispatches")
+    plan = plan_from_args(args)
+    jobs = plan.get("jobs")
+    require(isinstance(jobs, list) and jobs, "A plan needs at least one job")
+    mode = plan.get("mode") or "Sequence"
+    require(mode in workflow.MODES, "Mode must be Sequence or Parallel")
+    for key in workflow.REQUIRED:
+        require(workflow.filled(plan.get(key)), "Missing %s (write None when empty)" % key)
+    revises = plan.get("revises")
+    if revises:
+        ws.request(revises)
+    existing = ws.request_ids()
+    number = int(existing[-1][1:]) + 1 if existing else 1
+    for attempt in range(20):
+        rid = "R%03d" % (number + attempt)
+        planned = []
+        for n, job in enumerate(jobs, 1):
+            require(isinstance(job, dict), "Each job must be an object")
+            agent, task = job.get("agent"), job.get("assignment")
+            require(isinstance(agent, str) and workflow.registered(ws.roster, agent),
+                    "Not a connected worker: %s" % agent)
+            require(workflow.filled(task), "Missing assignment for step %d" % n)
+            item = {"id": "%s-%d" % (rid, n), "agent": agent, "assignment": task}
+            if workflow.filled(job.get("role")):
+                item["role"] = job["role"]
+            require(ws.can(agent, "write", ws.output_path(item)),
+                    "%s cannot write %s (read-only member?)" % (agent, ws.output_path(item)))
+            require(ws.can(agent, "read", "requests/%s.json" % rid),
+                    "%s cannot read requests/%s.json" % (agent, rid))
+            planned.append(item)
+        request = {"schema_version": SCHEMA, "id": rid, "created_by": actor,
+                   "original_request": plan["original_request"], "source": plan["source"],
+                   "constraints": plan["constraints"], "mode": mode,
+                   "job_count": len(planned), "jobs": planned, "dispatch": "Sent"}
+        if revises:
+            request["revises"] = revises
+        rel = "requests/%s.json" % rid
+        ws.demand(actor, "write", rel)
+        try:
+            ws.create(rel, request)
+        except Refused:
+            continue
+        _, progress, _, states = ws.state(rid)
+        require(progress == "Active", "%s was written but reads back as %s" % (rid, progress))
+        say("Dispatched %s: %s" % (rid, ", ".join("%s %s" % (j["id"], s) for j, s in zip(planned, states))))
+        return
+    raise Refused("Could not allocate a request ID")
+
+
+def own_job(ws, actor, jid, states_ok):
+    member = ws.member(actor)
+    require(member.get("duty") == "worker", "%s is not a worker" % actor)
+    request, progress, jobs, states, index = ws.find_job(jid)
+    job = jobs[index]
+    require(job.get("agent") == actor, "%s is assigned to %s, not %s" % (jid, job.get("agent"), actor))
+    require(states[index] in states_ok, "%s is %s" % (jid, states[index]))
+    return request, progress, jobs, states, index
+
+
+def cmd_read(ws, args):
+    request, _, jobs, states, index = own_job(ws, args.actor, args.job, ("Ready", "Returned", "Blocked"))
+    rid = request["id"]
+    ws.demand(args.actor, "read", "requests/%s.json" % rid)
+    upstream = jobs[:index] if request.get("mode") == "Sequence" else []
+    for job in upstream:
+        ws.demand(args.actor, "read", ws.output_path(job))
+    say("Request %s (%s)" % (rid, request.get("mode")),
+        "Original request: " + request.get("original_request", ""),
+        "Source and version: " + request.get("source", ""),
+        "Constraints: " + request.get("constraints", ""))
+    if request.get("revises"):
+        say("Revises: " + request["revises"])
+    job = jobs[index]
+    say("", "Your job %s (%s)%s: %s" % (job["id"], states[index],
+        " as " + job["role"] if job.get("role") else "", job.get("assignment")))
+    for prior in upstream:
+        reply = ws.load(ws.output_path(prior))
+        say("", "Upstream %s by %s" % (prior["id"], prior["agent"]))
+        for key in workflow.REPLY_FIELDS:
+            say("  %s: %s" % (key, reply.get(key, "")))
+
+
+def cmd_deliver(ws, args, blocked=False):
+    actor = args.actor
+    request, _, jobs, _, index = own_job(ws, actor, args.job, ("Ready",))
+    job = jobs[index]
+    rel = ws.output_path(job)
+    ws.demand(actor, "write", rel)
+    if blocked:
+        reason = text_arg(args.reason, args.reason_file)
+        require(workflow.filled(reason), "Give the reason")
+        reply = {"status": "Blocked", "output": "", "rationale": "", "open_questions": reason}
+    else:
+        reply = {"status": "Submitted", "output": text_arg(args.output, args.output_file),
+                 "rationale": args.rationale, "open_questions": args.open_questions}
+        for key in workflow.REPLY_FIELDS:
+            require(workflow.filled(reply[key]), "Missing %s (write None when empty)" % key)
+    # Re-read just before writing. The create call refuses an existing file.
+    own_job(ws, actor, args.job, ("Ready",))
+    ws.create(rel, dict({"schema_version": SCHEMA, "reply_id": job["id"], "agent": actor}, **reply))
+    _, progress, _, states = ws.state(request["id"])
+    say("%s %s. Request %s is %s." % (job["id"], states[index], request["id"], progress))
+
+
+def cmd_collect(ws, args):
+    actor = args.actor
+    require(actor == ws.owner or ws.member(actor).get("duty") == "lead", "Only the lead or owner collects")
+    request, progress, _, states = ws.state(args.request)
+    ws.demand(actor, "read", "requests/%s.json" % args.request)
+    say("%s %s" % (args.request, progress), "Original request: " + request.get("original_request", ""),
+        "Constraints: " + request.get("constraints", ""))
+    for job, state in zip(workflow.job_list(request), states):
+        rel = ws.output_path(job)
+        say("", "%s %s by %s: %s" % (job.get("id"), state, job.get("agent"), job.get("assignment")))
+        if state in ("Returned", "Blocked", "Invalid") and ws.path(rel).exists():
+            ws.demand(actor, "read", rel)
+            reply = ws.load(rel)
+            for key in workflow.REPLY_FIELDS:
+                say("  %s: %s" % (key, reply.get(key, "")))
+
+
+def cmd_report(ws, args):
+    actor = args.actor
+    require(actor != ws.owner and ws.member(actor).get("duty") == "lead", "Only the lead reports")
+    rid = args.request
+    request, progress, handoff, _ = ws.state(rid)
+    require(progress in ("Returned", "Blocked"), "%s is %s, not ready to close" % (rid, progress))
+    for job in workflow.job_list(request):
+        if ws.path(ws.output_path(job)).exists():
+            ws.demand(actor, "read", ws.output_path(job))
+    text = text_arg(args.summary, args.summary_file)
+    require(workflow.filled(text), "Give the report")
+    rel = "reports/%s.json" % rid
+    ws.demand(actor, "write", rel)
+    ws.create(rel, {"schema_version": SCHEMA, "reply_id": rid, "lead": actor, "report": text})
+    _, progress, _, _ = ws.state(rid)
+    say("%s %s. Closing does not approve any external action." % (rid, progress))
+
+
+def cmd_verify(ws, args):
+    """Check a change against the roster at --base, never the roster in the change."""
+    actor = args.actor
+    root = ws.root
+    changes = []
+    for line in git(root, "diff", "--name-status", "--no-renames", "--relative", args.base).splitlines():
+        status, path = line.split("\t", 1)
+        changes.append((status[0], path))
+    for path in git(root, "ls-files", "--others", "--exclude-standard").splitlines():
+        changes.append(("A", path))
+    require(changes, "No changes since " + args.base)
+    problems = []
+    for status, path in changes:
+        if actor == ws.owner:
+            if path in ("agents/roster.json", "config/owner.json"):
+                say("Owner-managed change: %s. Review every grant before merging." % path)
+            continue
+        try:
+            require(status == "A", "only new files are allowed")
+            check_addition(ws, actor, path)
+        except Refused as error:
+            problems.append("%s %s: %s" % (status, path, error))
+    if problems:
+        raise Refused("Change not allowed for %s:\n  " % actor + "\n  ".join(problems))
+    say("Change allowed for %s by the roster at %s (%d files). The ID is not verified." % (actor, args.base, len(changes)))
+
+
+def check_addition(ws, actor, path):
+    member = ws.member(actor)
+    parts = path.split("/")
+    ws.path(path)
+    if len(parts) == 3 and parts[0] == "outputs" and parts[2].endswith(".json"):
+        require(parts[1] == actor, "delivery for another member")
+        jid = parts[2][:-5]
+        require(JOB.fullmatch(jid), "not a job ID")
+        _, _, jobs, states, index = ws.find_job(jid)
+        require(jobs[index].get("agent") == actor, "job assigned to someone else")
+        require(states[index] in ("Returned", "Blocked"), "job reads as " + states[index])
+        ws.demand(actor, "write", path)
+    elif len(parts) == 2 and parts[0] in ("requests", "reports") and parts[1].endswith(".json"):
+        rid = parts[1][:-5]
+        require(REQUEST.fullmatch(rid) and member.get("duty") == "lead", "only the lead writes " + parts[0])
+        ws.demand(actor, "write", path)
+        request, progress, _, _ = ws.state(rid)
+        if parts[0] == "requests":
+            require(request.get("created_by") == actor and progress not in ("Invalid", "Draft", "Empty"),
+                    "plan reads as " + progress)
+        else:
+            require(progress in ("Done", "Stopped"), "request reads as " + progress)
+    elif parts[0] == "tasks" and len(parts) == 4:
+        require(re.fullmatch(r"r[1-9][0-9]*", parts[2]) and MEMBER.fullmatch(parts[1]), "not a task round")
+        allowed = [p for p in member.get("can_write", []) if LEGACY.fullmatch(p)]
+        require(any(matches(p, path) for p in allowed), "not in can_write")
+    else:
+        raise Refused("owner-managed or unassigned path")
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    cli.add_argument("--workspace", required=True, help="Workspace root containing AGENTS.md")
+    cli.add_argument("--trusted-ref", help="Read roster and settings from this Git ref")
+    sub = cli.add_subparsers(dest="command", required=True)
+
+    def command(name, help):
+        parser = sub.add_parser(name, help=help)
+        parser.add_argument("--as", dest="actor", required=True, help="Your roster ID (a claim, not proof)")
+        return parser
+
+    command("status", "Show progress you may see").add_argument("--request")
+    command("checkin", "AC Check in: check once without writing")
+    p = command("dispatch", "Lead: create one complete request")
+    p.add_argument("--plan", help="JSON file with the plan, or - for stdin")
+    p.add_argument("--request", dest="request_text")
+    p.add_argument("--source")
+    p.add_argument("--constraints")
+    p.add_argument("--mode", default="Sequence", choices=workflow.MODES)
+    p.add_argument("--revises", help="Earlier request ID this one revises")
+    p.add_argument("--job", nargs=2, action="append", metavar=("AGENT", "ASSIGNMENT"))
+    command("read", "Worker: read your job and needed upstream work").add_argument("--job", required=True)
+    p = command("deliver", "Worker: add your delivery")
+    p.add_argument("--job", required=True)
+    p.add_argument("--output")
+    p.add_argument("--output-file")
+    p.add_argument("--rationale", required=True)
+    p.add_argument("--open-questions", required=True)
+    p = command("block", "Worker: report why you cannot finish")
+    p.add_argument("--job", required=True)
+    p.add_argument("--reason")
+    p.add_argument("--reason-file")
+    command("collect", "Lead: read all results of a request").add_argument("--request", required=True)
+    p = command("report", "Lead: close a Returned or Blocked request")
+    p.add_argument("--request", required=True)
+    p.add_argument("--summary")
+    p.add_argument("--summary-file")
+    p = command("verify-change", "Check changed files against the roster at a trusted base")
+    p.add_argument("--base", required=True)
+    args = cli.parse_args(argv)
+    try:
+        trusted = args.base if args.command == "verify-change" else args.trusted_ref
+        ws = Workspace(args.workspace, trusted)
+        require(args.actor == ws.owner or MEMBER.fullmatch(args.actor or ""), "Invalid ID")
+        handler = {"status": cmd_status, "checkin": cmd_checkin, "dispatch": cmd_dispatch,
+                   "read": cmd_read, "deliver": cmd_deliver, "collect": cmd_collect,
+                   "report": cmd_report, "verify-change": cmd_verify,
+                   "block": lambda w, a: cmd_deliver(w, a, blocked=True)}[args.command]
+        handler(ws, args)
+        for note in ws.notes:
+            print("Note: " + note, file=sys.stderr)
+    except (Refused, OSError, ValueError) as error:
+        print("Refused: %s" % error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

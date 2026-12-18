@@ -30,4 +30,4 @@ git commit -m "[planner] workshop r1 plan" -- tasks/workshop/r1/01-plan.md
 git push
 ```
 
-提交前綴方便追蹤，無法證明身分。每個工具應只取得必要的私人 Repo 授權。公開專案的 Issues 僅收社群回饋，絕不可貼私人任務。
+使用委託模式時，提交前另執行 `python3 -B scripts/ac.py --workspace . verify-change --as 代號 --base origin/main`。提交前綴方便追蹤，無法證明身分。每個工具應只取得必要的私人 Repo 授權。公開專案的 Issues 僅收社群回饋，絕不可貼私人任務。

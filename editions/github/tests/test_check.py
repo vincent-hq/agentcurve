@@ -12,7 +12,7 @@ class WorkspaceTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        for name in ("docs", "templates", "examples", "prompts"):
+        for name in ("docs", "templates", "examples", "prompts", "protocol", "requests", "outputs", "reports"):
             shutil.copytree(ROOT / name, self.root / name)
         for name in ("README.md", "README.zh-TW.md", "SETUP.md", "CONTRIBUTING.md",
                      "SECURITY.md", "SECURITY.zh-TW.md", "CONTRIBUTING.zh-TW.md",

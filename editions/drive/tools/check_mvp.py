@@ -79,7 +79,55 @@ for r, (mode, steps, expected, _) in enumerate(cases, 2):
             jobs.cell(j, 9, 'missing')
             jobs.cell(j, 10, 'Blocked' if step == 'x' else 'Submitted')
         j += 1
-expand(requests, len(cases)+2, 'ABJK')
+# Shared protocol cases (protocol/cases.json) run after the original fixtures.
+shared = json.loads((Path(__file__).parents[1]/'protocol/cases.json').read_text(encoding='utf-8'))
+names = {'lead': 'PM-01', 'dots': 'Dots-02', 'muse': 'Muse-03', 'grok': 'Grok-04', 'review': 'Review-05'}
+extra = 7
+for member in shared['team']:
+    if member['id'] in names:
+        team.cell(int(names[member['id']][-1]) + 1, 3, member['pickup'] or None)
+    else:
+        team.cell(extra, 1, member['id'])
+        team.cell(extra, 2, 'Fixture')
+        team.cell(extra, 3, member['pickup'] or None)
+        extra += 1
+defaults = shared['defaults']
+protocol_rows = {}
+r = len(cases) + 2
+for case in shared['cases']:
+    expand(requests, r, 'ABJK')
+    starts[r] = j
+    rid = f'R{r-1:03}'
+    protocol_rows[r] = case
+    for col, field in enumerate(['original_request', 'source', 'constraints'], 3):
+        if field not in case.get('omit', []):
+            requests.cell(r, col, defaults[field])
+    requests.cell(r, 6, case['mode'])
+    requests.cell(r, 12, str(case.get('job_count', len(case['steps']))))
+    if case.get('dispatch', defaults['dispatch']):
+        requests.cell(r, 7, case.get('dispatch', defaults['dispatch']))
+    if case.get('report'):
+        requests.cell(r, 8, rid)
+        requests.cell(r, 9, 'summary')
+    for index, step in enumerate(case['steps'], 1):
+        agent, reply = step[0], step[1]
+        assignment = step[2] if len(step) > 2 else defaults['assignment']
+        expand(jobs, j, 'ACK')
+        jobs.cell(j, 2, rid)
+        jobs.cell(j, 4, names.get(agent, agent))
+        if assignment:
+            jobs.cell(j, 5, assignment)
+        if reply != 'none':
+            jobs.cell(j, 6, 'wrong' if reply == 'wrong_reply_id' else f'{rid}-{index}')
+            if reply in ('submitted', 'wrong_reply_id'):
+                jobs.cell(j, 7, 'output')
+                jobs.cell(j, 8, 'source')
+            jobs.cell(j, 9, 'reason')
+            jobs.cell(j, 10, 'Blocked' if reply == 'blocked' else 'Submitted')
+        j += 1
+    r += 1
+empty_row = r
+expand(requests, empty_row, 'ABJK')
 with tempfile.TemporaryDirectory() as folder:
     path = Path(folder)
     book.save(path/'cases.xlsx')
@@ -116,8 +164,12 @@ with tempfile.TemporaryDirectory() as folder:
         for i, code in enumerate(states):
             state = dict(R='Ready', W='Waiting', T='Returned', I='Invalid', B='Blocked')[code]
             assert result['Jobs'].cell(starts[r]+i, 3).value == state, (r, i)
-    assert result['Requests'].cell(len(cases)+2, 2).value == 'Empty'
+    for row, case in protocol_rows.items():
+        assert result['Requests'].cell(row, 2).value == case['expect']['progress'], case['id']
+        for i, state in enumerate(case['expect']['jobs']):
+            assert result['Jobs'].cell(starts[row]+i, 3).value == state, (case['id'], i)
+    assert result['Requests'].cell(empty_row, 2).value == 'Empty'
     assert result['Requests']['A26'].value == 'R025'
     assert 'Review-05' in result['Team']['E6'].value and url in result['Team']['E6'].value
     assert j > 74
-    print(len(cases), 'MVP cases and five setup prompts passed')
+    print(len(cases), 'MVP cases,', len(protocol_rows), 'shared protocol cases and five setup prompts passed')

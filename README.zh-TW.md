@@ -22,15 +22,15 @@
 
 Duet、Dots、Muse 和 Grok Bot 是範例。你可以加入其他平台的 Agent，也可以讓同一平台的不同對話負責不同工作。每位成員都要能讀寫**同一份私人試算表**或**同一個私人 GitHub 儲存庫**，並使用各自的代號。只登入同一個雲端硬碟或只能搜尋檔案，還無法完成交接。
 
-Drive 版在 Team 新增成員，委託和工作步驟會隨派工增加。GitHub 版在名冊中指定每位成員的交付檔案，依任務需要加入更多步驟。
+Drive 版在 Team 新增成員，委託和工作步驟會隨派工增加。GitHub 版在名冊設定每位成員的讀寫範圍，由總管為每項工作建立一筆完整委託。
 
 ## 選擇你習慣的工作方式
 
 | 如果你想要 | 從這裡開始 | 如何接棒 |
 | --- | --- | --- |
 | 在對話裡指派工作，由總管收件 | [Drive 版 · 設定團隊](editions/drive/README.zh-TW.md) | 各平台依原生排程查表，或在固定對話說「AC 開工」 |
-| 逐檔審閱、比較每輪修改 | [GitHub 版 · 試一次雙人接力](editions/github/README.zh-TW.md) | 你啟動下一個對話，讓它讀取同一個資料夾裡的需求與成果 |
+| 逐檔審閱，用 Git 保留每次交接 | [GitHub 版 · 試一次雙人接力](editions/github/README.zh-TW.md) | 你啟動下一個對話，或在各對話說「AC 開工」讓它巡檢私人儲存庫 |
 
-兩版可獨立使用，資料不會自動互傳。
+兩版可獨立使用，資料不會自動互傳，但遵守同一套[交接協議](protocol/README.zh-TW.md)。
 
 [快速開始](docs/zh-TW/quick-start.md) · [驗收與改稿](docs/zh-TW/tutorial.md) · [範例指令](prompts/zh-TW/run.md) · [安全說明](SECURITY.zh-TW.md) · [參與方式](CONTRIBUTING.zh-TW.md) · [MIT 授權](LICENSE)

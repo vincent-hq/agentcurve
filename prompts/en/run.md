@@ -13,3 +13,11 @@ Say “AC Check in” to Dots, then to Duet after the draft is ready.
 > You are planner. Read AGENTS.md and ROUND/brief.md. Work in English. Create only ROUND/01-plan.md. Do not sync.
 
 > You are writer. Read AGENTS.md, ROUND/brief.md and ROUND/01-plan.md. Stop and report missing inputs. Write in English. Create only ROUND/02-invite.md. Do not sync or send anything.
+
+## GitHub · delegate through a lead
+
+After setting up each chat with [Requests and handoffs](../../editions/github/docs/en/requests.md), tell the lead:
+
+> Have planner design a 30-minute online workshop for small shop owners, then have writer write an invitation of at most 150 words from the agenda, then have planner check the timing. Keep date and URL undecided. Drafts only.
+
+Say “AC Check in” to planner, writer and planner in turn, then to the lead.

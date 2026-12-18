@@ -1,0 +1,41 @@
+# AgentCurve 交接協議
+
+[English](README.md) · **繁體中文**
+
+協議描述交接代表什麼，不管資料放在哪裡。Drive 版用 Google 試算表，GitHub 版用私人儲存庫。版號、工具、喚醒方式與資料位置由各版自行管理。相容基準是 Drive 現行公式。
+
+## 概念與欄位對照
+
+欄位、狀態與代號在各語言都保留英文。
+
+| 概念 | 必要內容 | Drive | GitHub |
+| --- | --- | --- | --- |
+| 成員 | 穩定代號、平台、總管或承辦、接單方式（Manual 或 Scheduled） | Team A:C，第一列是總管 | `agents/roster.json` 的 `id`、`platform`、`duty`、`pickup`，`role` 選填 |
+| 委託 | 唯一編號、原始需求、來源與版本、限制、模式、完整有序的工作清單 | Requests A、C:G、L | `requests/R001.json`，由總管一次寫入 |
+| 工作 | 工作編號、委託編號、序號、成員代號、任務、選填角色 | Jobs A:E | 委託檔內的 `jobs`，編號為 `R001-1`、`R001-2` |
+| 交付 | 回覆編號、成果或連結、依據、未決事項或受阻原因、狀態 | Jobs F:J | `outputs/成員/工作.json`，由獲派的承辦者新增 |
+| 收件 | 委託回覆編號、彙整報告 | Requests H:I | `reports/R001.json`，由總管新增 |
+
+## 狀態
+
+進度由計畫、交付與總管回報推導，沒有人改寫共用的狀態欄。
+
+- 委託要同時符合以下條件才算有效：已 Sent，填了原始需求、來源與限制，模式為 Sequence 或 Parallel，工作數量與預計步驟一致。尚未送出為 **Draft**，其他情況為 **Invalid**。
+- 工作缺少任務、指派給未連線的成員（不存在、代號重複、總管本人或沒有接單方式），或回覆不符時為 **Invalid**。
+- **Sequence** 只開放第一個未完成的步驟，其餘為 **Waiting**。**Parallel** 讓所有步驟同時 **Ready**。
+- 回覆編號相符、狀態 Submitted，且成果、依據、未決事項都有內容，才算 **Returned**。**Blocked** 要有相符編號與原因。工作還沒 Ready 就交付，該步驟成為 **Invalid**。
+- Sequence 遇到 Blocked 會擋下後續，委託成為 **Blocked**。Parallel 則維持 **Active**，等其他步驟結束。
+- 全部 Returned 時委託為 **Returned**。總管回報後，Returned 成為 **Done**，Blocked 成為 **Stopped**。太早回報會讓委託變成 Invalid。結案不代表使用者核准任何對外行動。
+
+重複巡檢不改變任何資料。改稿另開委託並引用舊編號。遇到 Invalid 就停下說明原因，不覆寫。
+
+## 共用案例
+
+[cases.json](cases.json) 是兩版都要通過的機器可讀案例，涵蓋同一成員重複參與的五步順序、部分受阻的平行委託、錯誤或缺欄位的回覆、提早交付、未登記或代號重複或未連線的成員、不完整的計畫、重複巡檢與結案。兩版各保留一份相同副本，才能單獨複製使用。
+
+| 版本 | 執行方式 |
+| --- | --- |
+| Drive | `editions/drive/tools/check_mvp.py` 用 LibreOffice 以正式公式重算 |
+| GitHub | `editions/github/tests/test_protocol.py` 執行 `scripts/workflow.py` |
+
+修改案例後執行 `python3 -B protocol/check_copies.py`。未來新增其他儲存方式也要通過同一批案例。Obsidian 目前只列為未來可能。

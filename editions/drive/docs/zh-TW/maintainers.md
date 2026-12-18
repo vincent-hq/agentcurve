@@ -23,7 +23,7 @@ node tools/build_mvp.mjs cases.xlsx zh-TW
 python3 tools/check_mvp.py cases.xlsx
 ```
 
-請用未占用的檔名。測英文時將 zh-TW 換成 en。
+請用未占用的檔名。測英文時將 zh-TW 換成 en。檢查也會重算 [protocol/cases.json](../../protocol/cases.json) 的共用交接案例，GitHub 版必須通過同一批案例。請讓這份副本與 AgentCurve 根目錄的版本保持一致。
 
 ## 發布新版
 

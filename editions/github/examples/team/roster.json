@@ -1,0 +1,14 @@
+[
+  {"id":"lead", "duty":"lead", "platform":"Claude", "pickup":"Manual",
+   "can_read":["requests/*.json", "outputs/*/*.json", "reports/*.json"],
+   "can_write":["requests/*.json", "reports/*.json"]},
+  {"id":"planner", "duty":"worker", "role":"planner", "platform":"ChatGPT", "pickup":"Scheduled",
+   "can_read":["requests/*.json", "outputs/*/*.json"],
+   "can_write":["outputs/planner/*.json"]},
+  {"id":"writer", "duty":"worker", "platform":"Claude", "pickup":"Manual",
+   "can_read":["requests/*.json", "outputs/*/*.json"],
+   "can_write":["outputs/writer/*.json"]},
+  {"id":"auditor", "duty":"observer", "platform":"Gemini", "pickup":"",
+   "can_read":["reports/*.json"],
+   "can_write":[]}
+]
