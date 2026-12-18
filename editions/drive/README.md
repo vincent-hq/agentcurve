@@ -40,4 +40,16 @@ Where supported, the default setup requests a native check every ten minutes. Co
 | Requests | The original brief, progress and lead report for each request |
 | Jobs | The assignee, instructions, result and open questions for each step |
 
-Keep rows in order. Each sheet holds 24 requests with up to three jobs each. Disable old schedules before moving to a fresh copy. Connected assistants may see the entire sheet. Each platform handles its own permissions and publishing confirmations.
+## How do I continue a longer workflow?
+
+One project can span several requests. The template reserves three Jobs rows per request ID. For steps four and five, wait for the first report and tell Duet what to do next.
+
+> Open a new request using the results of R001. Ask Muse to fact-check the copy, then have Dots revise it based on those findings. Return the revision to me without publishing it.
+
+Replace R001 with the previous request ID. Duet records the follow-up under a new ID and keeps the earlier results available for review.
+
+## When do I need a new copy?
+
+The template starts with 24 request IDs (R001–R024). Opening a request uses one ID. Progress checks, jobs and reports share that ID. Completed requests keep their IDs for reference.
+
+When no Requests row shows Empty, all preconfigured IDs are in use. Google Sheets can hold more rows, but inserting blank rows alone will not create the matching Jobs and formulas. Keep rows in order. Disable old schedules, copy a fresh template, update Home B3 and reconnect the team. Connected assistants may see the entire sheet. Each platform handles its own permissions and publishing confirmations.

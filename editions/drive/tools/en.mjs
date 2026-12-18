@@ -8,7 +8,7 @@ export const homeRows = [
   ['04   Follow up', 'See Team for check-ins, Requests for reports and Jobs for individual results. Preserve row order.'],
   ['Scheduling', 'Setup requests a check every ten minutes until disabled on the platform. Actual intervals vary. Use “Check in” if unavailable.'],
   ['Privacy', 'Only connect trusted accounts. Members may see the entire sheet. Each assistant uses its own tools and reports actual results.'],
-  ['Capacity', '24 requests, up to three jobs each. When full, archive this sheet and start with a clean template.']
+  ['Capacity', 'The template starts with 24 IDs (R001–R024). Each new request uses one ID. When none are free, keep this sheet and copy a fresh template.']
 ];
 
 export function setupFormula(id, worker) {
