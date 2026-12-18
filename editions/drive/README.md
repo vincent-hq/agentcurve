@@ -35,9 +35,9 @@ PM-01 in Team row 2 is the single lead. To choose another platform, change B2 in
 | Dots | Reads the copy and uses its image tool | Jobs records the image link or explains what prevented delivery. |
 | Duet | Collects the result and replies | Lead report in Requests holds the copy and image link or the reason work stopped. |
 
-In manual mode, tell Dots “Check in” after Duet assigns the work. Once the image is ready, tell Duet “Check in”. The draft travels through the sheet. If you don’t have an image tool, [try a text-only handoff](docs/en/mvp.md).
+In manual mode, tell Dots “AC Check in” after Duet assigns the work. Once the image is ready, tell Duet “AC Check in”. The draft travels through the sheet. If you don’t have an image tool, [try a text-only handoff](docs/en/mvp.md).
 
-Where supported, the default setup requests a native check every ten minutes. Confirm the actual interval and quota use. If a platform cannot send a proactive reply, say “Check in” to Duet to collect the report.
+Where supported, the default setup requests a native check every ten minutes. Confirm the actual interval and quota use. If a platform cannot send a proactive reply, say “AC Check in” to Duet to collect the report.
 
 ## Find your way around the sheet
 

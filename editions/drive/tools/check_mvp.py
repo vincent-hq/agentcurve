@@ -103,10 +103,14 @@ with tempfile.TemporaryDirectory() as folder:
     assert result['Home']['B16'].value == release['notes'][locale]
     assert ('user constraints' in rules and 'If unable' in rules) if english else '對外操作' not in rules and '使用者指定條件' in rules
     assert (english or '無法完成時' in rules) and 'Blocked' in rules
+    wake = 'AC Check in' if english else 'AC 開工'
+    for text in [rules, result['Home']['B9'].value, result['Home']['B12'].value, result['Team']['E6'].value]:
+        assert wake in text
+        assert ('Check in' if english else '開工') not in text.replace(wake, '')
     for i in range(4):
         prompt = result['Home'].cell(i+5, 2).value
         assert ('your own tools' if english else '自己的工具') in prompt and '禁對外' not in prompt and '只執行本團隊內部工作' not in prompt
-        assert url in prompt and result['Team'].cell(i+2, 1).value in prompt and ('Check in' if english else '開工') in prompt
+        assert url in prompt and result['Team'].cell(i+2, 1).value in prompt and wake in prompt
     for r, (_, _, expected, states) in enumerate(cases, 2):
         assert result['Requests'].cell(r, 2).value == expected, r
         for i, code in enumerate(states):

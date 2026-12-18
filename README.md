@@ -28,7 +28,7 @@ For Drive, add members in Team and let the lead append requests and steps as nee
 
 | Your goal | Start here | How the next step starts |
 | --- | --- | --- |
-| Delegate in chat and get a combined result | [Drive · connect your team](editions/drive/README.md) | Each assistant checks the sheet on a supported native schedule or when you say “Check in”. |
+| Delegate in chat and get a combined result | [Drive · connect your team](editions/drive/README.md) | Each assistant checks the sheet on a supported native schedule or when you say “AC Check in”. |
 | Review files and compare revisions | [GitHub · try a two-chat handoff](editions/github/README.md) | You start each chat and point it to the same folder for the brief and previous work. |
 
 The editions work independently and do not sync with each other.

@@ -4,7 +4,7 @@
 
 > Ask Dots to name a 20-minute online reading group that meets on Fridays at lunchtime and write one sentence inviting people. Keep the new name and return a two-line announcement to me. Do not send it.
 
-Say “Check in” to Dots, then to Duet after the draft is ready.
+Say “AC Check in” to Dots, then to Duet after the draft is ready.
 
 ## GitHub · use two separate chats
 

@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.4.1",
   "schema_version": 2,
   "release_date": "2026-12-18",
   "templates": {
@@ -7,7 +7,7 @@
     "en": "111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA"
   },
   "notes": {
-    "zh-TW": "可自由新增成員，依需求增加委託與工作步驟。Settings 記錄此副本的版本與資料結構，方便升級前比對。",
-    "en": "Add your own assistants and extend requests and steps as needed. Settings records this copy’s release and data schema for upgrade checks."
+    "zh-TW": "手動巡檢時，請單獨傳送「AC 開工」。派工照常直接說出需求。",
+    "en": "Send “AC Check in” on its own to check the sheet once. Delegate in your own words as usual."
   }
 }
