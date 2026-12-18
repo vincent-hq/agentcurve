@@ -10,6 +10,8 @@ When Claude writes the copy and ChatGPT draws the illustration, you usually carr
 
 In the [Drive edition](editions/drive/README.md), Duet puts the final draft and art brief in a private Google Sheet. Dots picks up the assignment and adds a link to the image. Duet collects both pieces and reports back. Open the sheet anytime to see who has the next step, which draft they used and what they delivered.
 
+**[Copy the English template](https://docs.google.com/spreadsheets/d/111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA/copy)** · [Setup guide](editions/drive/README.md)
+
 ## How one sheet coordinates the team
 
 - **No infrastructure to run.** No server, database, website or extra API key. The sheet keeps the record, formulas mark work ready and each assistant uses its own tools.
@@ -20,7 +22,7 @@ In the [Drive edition](editions/drive/README.md), Duet puts the final draft and 
 
 | Your goal | Start here | How the next step starts |
 | --- | --- | --- |
-| Delegate in chat and get a combined result | [Drive · copy a spreadsheet template](editions/drive/README.md) | Each assistant checks the sheet on a supported native schedule or when you say “Check in”. |
+| Delegate in chat and get a combined result | [Drive · connect your team](editions/drive/README.md) | Each assistant checks the sheet on a supported native schedule or when you say “Check in”. |
 | Review files and compare revisions | [GitHub · try a two-chat handoff](editions/github/README.md) | You start each chat and point it to the same folder for the brief and previous work. |
 
 The editions work independently and do not sync with each other.

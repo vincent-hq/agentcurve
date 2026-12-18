@@ -10,6 +10,8 @@
 
 用 [Drive 版](editions/drive/README.zh-TW.md)時，Duet 把定稿和繪圖要求寫進私人 Google 試算表。Dots 讀到自己的工作後產圖，把成果連結寫回去。Duet 收件後彙整回覆。想知道進度，打開同一張表就能看到誰在做、用了哪份稿、交了什麼。
 
+**[建立繁中範本副本](https://docs.google.com/spreadsheets/d/1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s/copy)** · [查看設定步驟](editions/drive/README.zh-TW.md)
+
 ## 一張表就能讓團隊合作
 
 - **不用建系統。** 不必架伺服器、建資料庫、做網站或申請額外的 API 金鑰。試算表保存工作紀錄，公式判斷下一棒，AI 用各自的工具執行。
@@ -20,7 +22,7 @@
 
 | 如果你想要 | 從這裡開始 | 如何接棒 |
 | --- | --- | --- |
-| 在對話裡指派工作，由總管收件 | [Drive 版 · 複製試算表範本](editions/drive/README.zh-TW.md) | 各平台依原生排程查表，或在固定對話說「開工」 |
+| 在對話裡指派工作，由總管收件 | [Drive 版 · 設定團隊](editions/drive/README.zh-TW.md) | 各平台依原生排程查表，或在固定對話說「開工」 |
 | 逐檔審閱、比較每輪修改 | [GitHub 版 · 試一次雙人接力](editions/github/README.zh-TW.md) | 你啟動下一個對話，讓它讀取同一個資料夾裡的需求與成果 |
 
 兩版可獨立使用，資料不會自動互傳。

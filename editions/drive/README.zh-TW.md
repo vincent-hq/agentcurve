@@ -6,7 +6,9 @@
 
 ## 1. 複製範本
 
-打開 **AgentCurve 繁體中文 Google 試算表範本**，選「檔案 → 建立副本」。確認副本只有你和信任的成員能存取。將**副本的網址**貼到 Home 的黃色儲存格 B3，表格就會產生每位成員的設定文字。
+**[建立繁中範本副本](https://docs.google.com/spreadsheets/d/1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s/copy)** · [預覽範本](https://docs.google.com/spreadsheets/d/1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s/edit?gid=0#gid=0)
+
+登入 Google 帳戶後建立副本。也可以先預覽，再選「檔案 → 建立副本」。確認副本只有你和信任的成員能存取。將**副本的網址**貼到 Home 的黃色儲存格 B3，表格就會產生每位成員的設定文字。
 
 ## 2. 只連接你要用的成員
 

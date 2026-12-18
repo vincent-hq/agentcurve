@@ -6,7 +6,9 @@
 
 ## 1. Copy the template
 
-Open the **AgentCurve English Google Sheets template** and choose **File → Make a copy**. Keep the copy private. Paste **your copy’s URL** into the yellow cell on Home, B3. The sheet generates a setup message for each assistant.
+**[Copy the English template](https://docs.google.com/spreadsheets/d/111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA/copy)** · [Preview the template](https://docs.google.com/spreadsheets/d/111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA/edit?gid=0#gid=0)
+
+Sign in to Google and make a copy. You can also open the preview and choose **File → Make a copy**. Keep the copy private. Paste **your copy’s URL** into the yellow cell on Home, B3. The sheet generates a setup message for each assistant.
 
 ## 2. Connect just the assistants you need
 
