@@ -1,0 +1,4 @@
+[
+  {"id":"planner", "role":"企劃", "platform":"未指定", "can_write":["tasks/*/r*/01-plan.md"]},
+  {"id":"writer", "role":"撰稿", "platform":"未指定", "can_write":["tasks/*/r*/02-invite.md"]}
+]
