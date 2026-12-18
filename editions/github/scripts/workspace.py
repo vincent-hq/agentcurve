@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 from fnmatch import fnmatchcase
 from pathlib import Path
 
@@ -156,8 +157,11 @@ class Workspace:
         path = self.path(rel)
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path(rel)  # recheck after creating folders
-        temp = path.parent / (".%s.%d.tmp" % (path.name, os.getpid()))
-        temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        # mkstemp creates a new, unpredictable file exclusively and never follows a link.
+        handle, name = tempfile.mkstemp(dir=str(path.parent), prefix="." + path.name + ".", suffix=".tmp")
+        temp = Path(name)
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            stream.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
         try:
             os.link(temp, path)
         except FileExistsError:

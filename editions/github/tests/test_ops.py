@@ -208,6 +208,18 @@ class Ops(unittest.TestCase):
         self.deliver("planner", "R001-1", ok=False)
         self.assertEqual(list(outside.iterdir()), [])
 
+    def test_planted_temp_link_is_not_followed(self):
+        self.dispatch()
+        target = self.root.parent / "victim.txt"
+        target.write_text("unchanged")
+        folder = self.root / "outputs/planner"
+        folder.mkdir(parents=True)
+        for pid in range(os.getpid() - 5, os.getpid() + 5):
+            (folder / (".R001-1.json.%d.tmp" % pid)).symlink_to(target)
+        self.deliver("planner", "R001-1")
+        self.assertEqual(target.read_text(), "unchanged")
+        self.assertFalse((folder / "R001-1.json").is_symlink())
+
     def test_roster_rejects_escalation(self):
         base = json.loads((self.root / "agents/roster.json").read_text())
         bad = [
