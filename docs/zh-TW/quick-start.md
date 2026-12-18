@@ -1,10 +1,10 @@
 # 先試一次接力
 
-如果兩個 AI 對話都能存取同一個資料夾，選 GitHub 版即可在本機試用。若想從固定對話查進度，選 Drive 版。以下路徑以 AgentCurve 根目錄為準。
+想在對話裡交辦，選 Drive 版。兩個 AI 都能讀寫同一個資料夾，也可以選 GitHub 版。只有 GitHub 版需要本機檔案。
 
 ## Drive 版
 
-1. 依[建置說明](../../editions/drive/README.zh-TW.md)產生空白檔，匯入 Google 試算表並確認權限為私人。
+1. 打開 [Drive 版](../../editions/drive/README.zh-TW.md)介紹的繁中 Google 試算表範本，選「檔案 → 建立副本」。確認副本為私人，將副本網址貼入 Home 的 B3。
 2. 把這份試算表的網址貼到 Home 的 B3。把 B6 的整格文字給 Dots，B5 給 Duet。第一次都附上「不要排程」。確認 Team 的兩列都回報 Manual。
 3. 把[共讀邀請](../../prompts/zh-TW/run.md)交給 Duet。依序對 Dots、Duet 說「開工」。核對活動名稱是否從第一棒傳到最後兩行公告。
 

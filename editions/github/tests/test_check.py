@@ -15,7 +15,8 @@ class WorkspaceTests(unittest.TestCase):
         for name in ("docs", "templates", "examples", "prompts"):
             shutil.copytree(ROOT / name, self.root / name)
         for name in ("README.md", "README.zh-TW.md", "SETUP.md", "CONTRIBUTING.md",
-                     "SECURITY.md", "AGENTS.md", "LICENSE", "USER.md", "pm/priorities.md",
+                     "SECURITY.md", "SECURITY.zh-TW.md", "CONTRIBUTING.zh-TW.md",
+                     "AGENTS.md", "LICENSE", "USER.md", "pm/priorities.md",
                      "knowledge/feedback.md", "decisions/README.md", "tasks/README.md"):
             path = self.root / name
             path.parent.mkdir(exist_ok=True)

@@ -57,6 +57,6 @@ mkdir .trial/demo && cp examples/first-relay/brief.md .trial/demo/
 
 ## 檢查與安全
 
-有 Python 3.9 以上即可選用 `python3 scripts/check.py` 檢查名冊、任務結構及文件連結。執行 `python3 -m unittest discover tests` 可跑測試。名冊無法隔離讀寫權限。請只邀請能看見整份工作區的可信任成員，並參閱[安全說明](SECURITY.md)。
+有 Python 3.9 以上即可選用 `python3 scripts/check.py` 檢查名冊、任務結構及文件連結。執行 `python3 -m unittest discover tests` 可跑測試。名冊無法隔離讀寫權限。請只邀請能看見整份工作區的可信任成員，並參閱[安全說明](SECURITY.zh-TW.md)。
 
-採用 [MIT 授權](LICENSE)，由作者獨立維護。歡迎透過 Issues 回報問題、建議與案例。目前不接受外部 PR。詳見[參與方式](CONTRIBUTING.md)。
+採用 [MIT 授權](LICENSE)，由作者獨立維護。歡迎透過 Issues 回報問題、建議與案例。目前不接受外部 PR。詳見[參與方式](CONTRIBUTING.zh-TW.md)。

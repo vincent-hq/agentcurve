@@ -2,19 +2,27 @@
 
 **English** · [繁體中文](README.zh-TW.md)
 
-**Ground Control for Your AI Agents**
+**Give one assistant the brief. Let the AI tools you already pay for work together.**
 
-Put the AI subscriptions you already have to work as a team. Ask one assistant to plan a workshop and another to write the invitation. The writer picks up the agenda, timing and open questions without you pasting the first conversation into the second.
+When Claude writes the copy and ChatGPT draws the illustration, you usually carry the brief between chats, paste the final draft and check which version the artist used. AgentCurve gives both assistants a shared record so you can direct the work from one conversation.
 
-| Choose your workspace | How the handoff works |
-| --- | --- |
-| [Google Drive](editions/drive/README.md) for everyday chat | Give Duet the request. Each assistant checks a private Google Sheet on a supported schedule or when you say “Check in”. Duet brings the results back. |
-| [GitHub](editions/github/README.md) for versioned files | Start each conversation yourself. Each assistant reads the brief and earlier work in a shared folder. Review changes locally or sync a private repository. |
+> Duet, write a post inviting people to our Friday lunchtime reading group. Ask Dots to illustrate the final copy in a square format. Bring me the text and image together. Don’t publish anything yet.
 
-[Quick start](docs/en/quick-start.md) · [Review and revise](docs/en/tutorial.md) · [Copy a prompt](prompts/en/run.md)
+In the [Drive edition](editions/drive/README.md), Duet puts the final draft and art brief in a private Google Sheet. Dots picks up the assignment and adds a link to the image. Duet collects both pieces and reports back. Open the sheet anytime to see who has the next step, which draft they used and what they delivered.
 
-Each edition works independently and stores its own data. Check that your tools can read and write the workspace. Schedules, permissions and quotas depend on your provider. No GitHub Actions workflows are installed.
+## How one sheet coordinates the team
 
-Use a fresh private copy for real work. Everyone with access may see the entire sheet or repository history.
+- **No infrastructure to run.** No server, database, website or extra API key. The sheet keeps the record, formulas mark work ready and each assistant uses its own tools.
+- **Use your existing subscriptions.** AgentCurve is free. If your plans already cover the tools and file access you need, there’s no extra cost. Provider quotas still apply.
+- **Keep control of access.** You choose which tools can read and write your private copy. No AgentCurve server holds your credentials. Publishing and other actions follow each provider’s permission checks. Only connect people and tools you trust with the whole workspace.
 
-[Security](SECURITY.md) · [Feedback](CONTRIBUTING.md) · [MIT license](LICENSE)
+## Choose how you work
+
+| Your goal | Start here | How the next step starts |
+| --- | --- | --- |
+| Delegate in chat and get a combined result | [Drive · copy a spreadsheet template](editions/drive/README.md) | Each assistant checks the sheet on a supported native schedule or when you say “Check in”. |
+| Review files and compare revisions | [GitHub · try a two-chat handoff](editions/github/README.md) | You start each chat and point it to the same folder for the brief and previous work. |
+
+The editions work independently and do not sync with each other.
+
+[Quick start](docs/en/quick-start.md) · [Review and revise](docs/en/tutorial.md) · [Starter prompts](prompts/en/run.md) · [Security](SECURITY.md) · [Feedback](CONTRIBUTING.md) · [MIT license](LICENSE)
