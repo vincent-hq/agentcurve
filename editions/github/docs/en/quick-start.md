@@ -1,16 +1,25 @@
-# A two-chat workshop
+# Quick start
 
-Open two fresh chats in the directory containing AGENTS.md and scripts/check.py. Turn off automatic sync and commits. From that directory run the following in a POSIX shell.
+Try a fictional request: Duet dispatches, Dots designs, Muse reviews and Duet reports back. You only talk in your chats.
 
-```sh
-mkdir -p .trial
-round=$(mktemp -d .trial/workshop-XXXXXX) && cp examples/first-relay/brief.md "$round/" && echo "$round"
-```
+## 1. Create a private repository
 
-Replace ROUND in both prompts with the same printed path. Start the second chat only when the plan exists.
+Copy the contents of the GitHub edition folder, including .gitignore, into a fresh private repository and confirm GitHub shows Private. The default roster already has duet (lead), dots and muse, all set to manual check-ins.
 
-> You are planner. Read AGENTS.md and ROUND/brief.md. Work in English. Create only ROUND/01-plan.md. Design a 30-minute online workshop with three segments ending in five minutes of Q&A. Give the fictional demo a distinctive title. Do not sync.
+## 2. Connect your assistants
 
-> You are writer. Read AGENTS.md and ROUND/brief.md, then read ROUND/01-plan.md yourself. Stop if the plan is missing or timing is wrong. Create only ROUND/02-invite.md. Write the invitation in English in at most 150 words. Use the exact demo title. Do not sync, send or publish.
+Give three AI chats read and write access to this private repository. They can be different platforms or three chats on one platform. Paste the matching [setup message](../../prompts/en/setup.md) into each chat and wait until each confirms it can read and write the workspace. If a tool can only search files, it will say so and you hand files over for that member.
 
-Check the title, audience, duration, Q&A and no-code format. Date and registration URL must remain undecided. Record your own decision in review.md. Use a new folder for another trial.
+## 3. Delegate
+
+Tell Duet:
+
+> Duet, have Dots draft the copy for a one-page site for our Friday lunchtime reading group, then have Muse review it, and bring me the result. Keep the date and sign-up link undecided. Drafts only, do not publish.
+
+Then send “AC Check in” by itself to Dots, then Muse, so each does its step. Finally send “AC Check in” to Duet to collect and reply in your chat.
+
+## Follow progress
+
+Ask Duet at any time. Or open the repository: requests/ holds requests, outputs/ each member’s deliveries and reports/ Duet’s reports. Check that Muse kept the event name Dots chose and that the date and link are still undecided.
+
+Next: [add members or change grants](requests.md), [set up wake-ups](wake.md), [round-by-round relay (advanced)](relay.md).

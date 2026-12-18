@@ -2,51 +2,46 @@
 
 **English** · [繁體中文](README.zh-TW.md)
 
-Give two assistants access to one folder. The planner writes a workshop agenda. The writer reads it and turns it into an invitation. You start each step and decide whether to accept the work.
+**Give one assistant the brief. Let the AI tools you already pay for work together.**
 
-[Try it locally](docs/en/quick-start.md) · [Create a private team](docs/en/setup.md) · [Start a role](prompts/en/run.md)
+The record lives in your own private GitHub repository. Each assistant picks up the same request, reads the previous step’s work and Git keeps the history of every handoff. No server to run and no API key needed for the template.
 
-## Delegate once to a lead
+## 1. Create a private repository
 
-Once you trust the relay, let a lead do the dispatching. Tell the lead what you need. It writes one complete request in requests/. Each worker reads only its own job and the earlier work it needs, then adds its delivery to outputs/. The lead collects everything and replies in your chat. States and fields match the Drive edition. See [Requests and handoffs](docs/en/requests.md).
+Copy the contents of this folder, including .gitignore, into a fresh private repository and confirm GitHub shows Private. The default team is Duet, the lead, with two workers, Dots and Muse.
+
+## 2. Connect your assistants
+
+Give each assistant read and write access to the same private repository, then paste its [setup message](prompts/en/setup.md) into its dedicated chat. They can be different platforms or separate chats on one platform.
+
+## 3. Delegate
+
+> Duet, have Dots draft the copy for a one-page site for our Friday lunchtime reading group, then have Muse review it, and bring me the result. Keep the date and sign-up link undecided. Drafts only.
+
+Say “AC Check in” to Dots, then Muse, then Duet to collect. That’s it. See the [quick start](docs/en/quick-start.md) for a full first run.
+
+## Follow progress
+
+Ask Duet. Or open the repository: requests/ holds requests, outputs/ each member’s deliveries and reports/ the lead’s reports. States match the Drive edition, such as Ready, Waiting, Returned, Blocked and Done.
+
+## What is supported
 
 | | What |
 | --- | --- |
-| Tested offline | Dispatch, check-in, delivery, blocking and closing with `scripts/ac.py`. Read and write grants, path and symlink refusal, no overwrites, the change check against a trusted roster, the legacy roster, and an end-to-end run in an independent copy. The [shared cases](protocol/cases.json) also pass in Drive. |
+| Tested offline | Dispatch, check-in, delivery, blocking and closing. Read and write grants, path and symlink refusal, no overwrites, the change check against a trusted roster, the legacy roster, and an end-to-end run in an independent copy. The [shared cases](protocol/cases.json) also pass in Drive. |
 | Optional, untested | Native platform schedules, GitHub connectors and the [GitHub Actions example](docs/en/wake.md). |
 | Not supported | Waking an existing chat window, verifying who acted, and read isolation inside one repository. Use [GitHub permissions](docs/en/permissions.md) for that. |
 
-## How it works
+## Advanced
 
-Use the directory containing this README as the workspace root. For real work, copy its contents, including .gitignore, into a fresh private repository. The template needs no API keys or background service.
+- [Requests and handoffs](docs/en/requests.md): members, roles, commands and working without the tool
+- [Permissions](docs/en/permissions.md): what the tools limit and what only GitHub can
+- [Wake-up options](docs/en/wake.md): manual, platform schedules and optional Actions
+- [Round-by-round relay](docs/en/relay.md): start each step yourself and review every round
+- [Set up a private team](docs/en/setup.md), [sync and review](docs/en/workflows.md), [workspace design](docs/en/architecture.md)
 
-| File | Purpose |
-| --- | --- |
-| [Owner settings](config/owner.json) and [roster](agents/roster.json) | Set language, time zone and distinct output paths. |
-| [Brief](templates/brief.md) and [delivery](templates/delivery.md) | Keep the request, constraints, sources and open questions together. |
-| [Review](templates/review.md) and [feedback](knowledge/feedback.md) | Record decisions and reusable lessons. |
+## Checks and security
 
-The starter files and role templates use Traditional Chinese. The English prompts request English deliverables. See [workspace design](docs/en/architecture.md) and [sync and review](docs/en/workflows.md).
+Assistants run `scripts/ac.py` with Python 3.9 or later. Maintainers can run `python3 -B scripts/check.py` to validate the roster, requests and links, and `python3 -B -m unittest discover tests` for the tests. Roster grants limit only what goes through the tools. They cannot replace GitHub account permissions or prove who acted. Only invite trusted members who may see the whole workspace. See [Security](SECURITY.md).
 
-## Add more assistants
-
-Any assistant with read/write access to the same private repository or working directory can participate. The planner and writer are examples. Append an object like this reviewer to the [roster](agents/roster.json) array. Give each assistant a unique lowercase ID and distinct output paths.
-
-```json
-{"id":"reviewer","role":"reviewer","platform":"custom","can_write":["tasks/*/r*/03-notes.md"]}
-```
-
-In brief.md, have the reviewer read the first two outputs and deliver 03-notes.md. To bring the writer back, add `tasks/*/r*/04-revision.md` to the writer’s can_write list. Run `python3 -B scripts/check.py` to validate the roster. Start each step yourself and sync the same branch between devices. To take part in requests, a member also needs `duty`, `pickup`, `can_read` and `outputs/<ID>/*.json` in `can_write`, as in the [example team](examples/team/roster.json).
-
-## Verify a clean copy
-
-With Python 3.9 or later, run these commands before adding private work. Omit `--public` once you have real tasks.
-
-```sh
-python3 -B scripts/check.py --public
-python3 -B -m unittest discover tests
-```
-
-The roster’s grants limit only what goes through the tools. They cannot stop an account with repository access or prove who acted. Check each tool’s permissions before sharing files, and see [Permissions](docs/en/permissions.md).
-
-[Security](SECURITY.md) · [Feedback](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Feedback](CONTRIBUTING.md) · [MIT license](LICENSE)

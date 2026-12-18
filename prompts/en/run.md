@@ -6,18 +6,10 @@
 
 Say “AC Check in” to Dots, then to Duet after the draft is ready.
 
-## GitHub · use two separate chats
+## GitHub · send to Duet
 
-[Create a trial folder](../../editions/github/docs/en/quick-start.md) and replace ROUND with the printed path.
+Connect Duet, Dots and Muse with the [GitHub quick start](../../editions/github/docs/en/quick-start.md), then tell Duet:
 
-> You are planner. Read AGENTS.md and ROUND/brief.md. Work in English. Create only ROUND/01-plan.md. Do not sync.
+> Duet, have Dots draft the copy for a one-page site for our Friday lunchtime reading group, then have Muse review it, and bring me the result. Keep the date and sign-up link undecided. Drafts only, do not publish.
 
-> You are writer. Read AGENTS.md, ROUND/brief.md and ROUND/01-plan.md. Stop and report missing inputs. Write in English. Create only ROUND/02-invite.md. Do not sync or send anything.
-
-## GitHub · delegate through a lead
-
-After setting up each chat with [Requests and handoffs](../../editions/github/docs/en/requests.md), tell the lead:
-
-> Have planner design a 30-minute online workshop for small shop owners, then have writer write an invitation of at most 150 words from the agenda, then have planner check the timing. Keep date and URL undecided. Drafts only.
-
-Say “AC Check in” to planner, writer and planner in turn, then to the lead.
+Send “AC Check in” by itself to Dots, Muse and Duet in turn. To start each step yourself instead, see the [round-by-round relay](../../editions/github/docs/en/relay.md).

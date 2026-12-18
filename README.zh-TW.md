@@ -29,7 +29,7 @@ Drive 版在 Team 新增成員，委託和工作步驟會隨派工增加。GitHu
 | 如果你想要 | 從這裡開始 | 如何接棒 |
 | --- | --- | --- |
 | 在對話裡指派工作，由總管收件 | [Drive 版 · 設定團隊](editions/drive/README.zh-TW.md) | 各平台依原生排程查表，或在固定對話說「AC 開工」 |
-| 逐檔審閱，用 Git 保留每次交接 | [GitHub 版 · 試一次雙人接力](editions/github/README.zh-TW.md) | 你啟動下一個對話，或在各對話說「AC 開工」讓它巡檢私人儲存庫 |
+| 交辦一次，用 Git 保留每次交接 | [GitHub 版 · 連接團隊](editions/github/README.zh-TW.md) | 在各對話說「AC 開工」，讓它巡檢同一個私人儲存庫 |
 
 兩版可獨立使用，資料不會自動互傳，但遵守同一套[交接協議](protocol/README.zh-TW.md)。
 

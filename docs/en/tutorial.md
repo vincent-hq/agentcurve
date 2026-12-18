@@ -10,4 +10,6 @@ Watch Requests for the new ID. Duet sets Sent after assigning Jobs. Sequence rel
 
 ## GitHub
 
-[Set up a private workspace](../../editions/github/docs/en/setup.md) first. Record your decision in the current review.md. In tasks/workshop/r2/brief.md, cite the previous files, the new time and what must stay the same. [Start each role](../../editions/github/prompts/en/run.md) in turn. Verify the revised invitation and record your decision. With a lead, ask it to open a new request that revises the old one, for example “Open a new request based on R001 with the Thursday time”. The lead adds `--revises R001` and the old request stays untouched. If devices disagree, stop writing and [check synchronization](../../editions/github/docs/en/workflows.md).
+Tell Duet “Open a new request based on R001. Move the reading group to Thursday lunchtime and keep the name. Have Dots revise it and Muse review it again, then return it to me without publishing.” Duet opens a new request that references R001. The old request and its work stay untouched, so you can compare both in requests/ and outputs/. If devices disagree, stop writing and [check synchronization](../../editions/github/docs/en/workflows.md).
+
+For round-by-round review use the [relay](../../editions/github/docs/en/relay.md): record your decision in the current review.md, cite the previous files, the new time and what must stay the same in tasks/workshop/r2/brief.md, then [start each role](../../editions/github/prompts/en/run.md) in turn.

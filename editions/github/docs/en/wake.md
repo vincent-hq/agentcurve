@@ -15,9 +15,9 @@ An Actions run cannot wake your existing chat window. It is a separate session t
 The template ships no workflow. If you add one, keep it on your private repository, bound to a trusted identity and branch, with minimal permissions, and have it check the inbox again before acting. Do not trigger on issue or pull request comments: that would let public text dispatch work and expose secrets to untrusted content.
 
 ```yaml
-# Example only. Save as .github/workflows/agentcurve-writer.yml in YOUR private copy
+# Example only. Save as .github/workflows/agentcurve-muse.yml in YOUR private copy
 # after reviewing it. Not tested by AgentCurve.
-name: agentcurve-writer
+name: agentcurve-muse
 on:
   workflow_dispatch:
   schedule:
@@ -25,7 +25,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: agentcurve-writer
+  group: agentcurve-muse
   cancel-in-progress: false
 jobs:
   check-in:
@@ -36,7 +36,7 @@ jobs:
       - name: Look for a Ready job
         id: inbox
         run: |
-          python3 -B scripts/ac.py --workspace . --trusted-ref HEAD checkin --as writer | tee inbox.txt
+          python3 -B scripts/ac.py --workspace . --trusted-ref HEAD checkin --as muse | tee inbox.txt
           grep -q '^Ready:' inbox.txt && echo "ready=true" >> "$GITHUB_OUTPUT" || true
       - name: Do the job
         if: steps.inbox.outputs.ready == 'true'
@@ -44,8 +44,8 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: >-
-            You are writer. Follow AGENTS.md and docs/en/requests.md. Send yourself
+            You are muse. Follow AGENTS.md and docs/en/requests.md. Send yourself
             "AC Check in": run checkin, read and deliver your first Ready job only.
-            Run verify-change against HEAD, commit with the [writer] prefix and push.
+            Run verify-change against HEAD, commit with the [muse] prefix and push.
             Never edit other files.
 ```

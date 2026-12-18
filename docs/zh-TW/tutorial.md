@@ -10,4 +10,6 @@
 
 ## GitHub 版
 
-正式工作請先[建立私人副本](../../editions/github/SETUP.md)。由本人把修改理由寫在原輪 review.md，在 tasks/workshop/r2/brief.md 指出上一輪檔名、新時間與不變條件，再逐棒使用[啟動指令](../../editions/github/prompts/zh-TW/run.md)。確認 writer 沿用新時間後，由本人記錄驗收。使用總管派工時，請總管以舊委託為底另開新單，例如「請以 R001 為底稿另開新單，改成週四」。總管會加上 `--revises R001`，舊委託保持原樣。若兩台裝置看到不同版本，先停止寫入並[核對同步狀態](../../editions/github/docs/zh-TW/workflows.md)。
+對 Duet 說「請以 R001 為底稿另開新單，把共讀改為週四午休，保留活動名，請 Dots 修改後由 Muse 再審一次，回覆我，不要發布」。Duet 會另開委託並引用 R001，舊委託與成果保持原樣，你可以在 requests/ 和 outputs/ 比較兩版。若兩台裝置看到不同版本，先停止寫入並[核對同步狀態](../../editions/github/docs/zh-TW/workflows.md)。
+
+想逐輪驗收時改用[分輪接力](../../editions/github/docs/zh-TW/relay.md)：由本人把修改理由寫在原輪 review.md，在 tasks/workshop/r2/brief.md 指出上一輪檔名、新時間與不變條件，再逐棒使用[啟動指令](../../editions/github/prompts/zh-TW/run.md)。

@@ -1,6 +1,6 @@
 # 先試一次接力
 
-想在對話裡交辦，選 Drive 版。兩個 AI 都能讀寫同一個資料夾，也可以選 GitHub 版。只有 GitHub 版需要本機檔案。
+兩版都能在對話裡交辦。想用私人試算表選 Drive 版，想在私人 GitHub 儲存庫保留每次交接選 GitHub 版。
 
 ## Drive 版
 
@@ -10,9 +10,8 @@
 
 ## GitHub 版
 
-1. 在 editions/github 開啟終端機，依[雙人接力](../../editions/github/docs/zh-TW/quick-start.md)建立一次性的示範目錄。
-2. 在兩個新對話分別啟動 planner 與 writer。兩者都從 editions/github 讀寫同一輪資料。
-3. 比對 01-plan.md 和 02-invite.md。標題應完全相同，邀請保留 30 分鐘總長和 5 分鐘問答，日期與網址仍待定。
-4. 想交代一次就好，依[委託與交接](../../editions/github/docs/zh-TW/requests.md)設定總管與承辦者，再把[總管派工範例](../../editions/github/prompts/zh-TW/run.md)交給總管。
+1. 把 editions/github 的內容複製到全新的私人儲存庫，確認顯示 Private。
+2. 讓 Duet、Dots、Muse 三個對話都能讀寫這個儲存庫，各貼一次[設定訊息](../../editions/github/prompts/zh-TW/setup.md)。
+3. 把 [GitHub 版的交辦範例](../../prompts/zh-TW/run.md)交給 Duet，依序對 Dots、Muse、Duet 說「AC 開工」。核對 Muse 是否沿用 Dots 取的活動名稱。詳見 [GitHub 版快速開始](../../editions/github/docs/zh-TW/quick-start.md)。
 
 接著看[如何驗收與改稿](tutorial.md)。

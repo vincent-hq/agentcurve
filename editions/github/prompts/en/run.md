@@ -1,4 +1,6 @@
-# Start one role
+# Starter prompts
+
+## Round mode: start one role
 
 Replace the role and path for each fresh conversation.
 
@@ -6,8 +8,8 @@ Replace the role and path for each fresh conversation.
 
 ## Delegate through the lead
 
-Set up each chat once with the messages in [Requests and handoffs](../../docs/en/requests.md). Then tell the lead:
+For everyday work use the request mode: connect each chat with the [setup messages](setup.md), then tell Duet, for example:
 
-> Have planner design a 30-minute online workshop for small shop owners, then have writer write an invitation of at most 150 words from the agenda, then have planner check the timing. Keep date and URL undecided. Drafts only, do not send anything.
+> Duet, have Dots draft the copy for a one-page site for our Friday lunchtime reading group, then have Muse review it, and bring me the result. Keep the date and sign-up link undecided. Drafts only.
 
-Send “AC Check in” by itself to planner, then writer, then planner again, and finally to the lead to collect the report.
+Send “AC Check in” by itself to Dots, then Muse, and finally to Duet to collect.

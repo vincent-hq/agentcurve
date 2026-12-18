@@ -1,11 +1,11 @@
 {
-  "original_request": "Plan a fictional 30-minute online workshop for small shop owners, have writer turn it into an invitation, then have planner check the timing. Drafts only.",
+  "original_request": "Have dots design a one-page site for a fictional Friday lunchtime reading group, have muse review the copy, then bring both to me. Drafts only.",
   "source": "This request, v1",
-  "constraints": "30 minutes with 5 minutes of Q&A. No code. Date and registration URL stay undecided. Do not send or publish.",
+  "constraints": "Fictional event. Date and sign-up link stay undecided. Do not publish, deploy or send anything.",
   "mode": "Sequence",
   "jobs": [
-    {"agent": "planner", "role": "planner", "assignment": "Write a three-part agenda with a distinctive demo title."},
-    {"agent": "writer", "assignment": "Write an invitation of at most 150 words that keeps the exact demo title."},
-    {"agent": "planner", "role": "reviewer", "assignment": "Check the invitation against the agenda timing and list any mismatch."}
+    {"agent": "dots", "role": "designer", "assignment": "Draft the page structure and copy with a distinctive event name."},
+    {"agent": "muse", "role": "reviewer", "assignment": "Review the copy against the request and list concrete fixes. Keep the exact event name."},
+    {"agent": "dots", "assignment": "Apply muse's fixes and return the final draft."}
   ]
 }

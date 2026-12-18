@@ -28,6 +28,27 @@ def text_arg(value, path):
     return value
 
 
+def worker_needs(ws, request, index):
+    """Grants a worker needs for one job: its delivery, the request and, in Sequence, earlier deliveries."""
+    jobs = workflow.job_list(request)
+    job = jobs[index]
+    needs = [("write", ws.output_path(job)), ("read", "requests/%s.json" % request.get("id"))]
+    if request.get("mode") == "Sequence":
+        needs += [("read", ws.output_path(prior)) for prior in jobs[:index]]
+    return job.get("agent"), needs
+
+
+def lead_needs(ws, request):
+    rid = request.get("id")
+    return ([("read", "requests/%s.json" % rid), ("write", "reports/%s.json" % rid)]
+            + [("read", ws.output_path(job)) for job in workflow.job_list(request)])
+
+
+def demand_all(ws, actor, needs):
+    for mode, rel in needs:
+        ws.demand(actor, mode, rel)
+
+
 def visible(ws, actor, rid):
     """Requests an actor may list: all for owner and lead, assigned ones for workers."""
     if actor == ws.owner:
@@ -35,6 +56,9 @@ def visible(ws, actor, rid):
     member = ws.member(actor)
     if member.get("duty") == "lead":
         return ws.can(actor, "read", "requests/%s.json" % rid)
+    if member.get("duty") == "observer":
+        rel = "reports/%s.json" % rid
+        return ws.can(actor, "read", rel) and ws.path(rel).exists()
     request = ws.request(rid)
     return any(j.get("agent") == actor for j in workflow.job_list(request))
 
@@ -65,7 +89,15 @@ def cmd_checkin(ws, args):
     actor = args.actor
     member = ws.member(actor)
     duty = member.get("duty")
-    require(duty in ("lead", "worker"), "%s has no lead or worker duty" % actor)
+    require(duty in ("lead", "worker", "observer"), "%s has no duty. Ask the owner to update the roster." % actor)
+    if duty == "observer":
+        found = [rid for rid in ws.request_ids() if ws.can(actor, "read", "reports/%s.json" % rid)
+                 and ws.path("reports/%s.json" % rid).exists()]
+        for rid in found:
+            say("Report: %s. Next: summary --request %s" % (rid, rid))
+        if not found:
+            say("Idle: no report you may read")
+        return
     require(member.get("pickup") in workflow.PICKUP, "%s is not connected. Ask the owner to set pickup." % actor)
     if duty == "worker":
         for rid in ws.request_ids():
@@ -133,10 +165,6 @@ def cmd_dispatch(ws, args):
             item = {"id": "%s-%d" % (rid, n), "agent": agent, "assignment": task}
             if workflow.filled(job.get("role")):
                 item["role"] = job["role"]
-            require(ws.can(agent, "write", ws.output_path(item)),
-                    "%s cannot write %s (read-only member?)" % (agent, ws.output_path(item)))
-            require(ws.can(agent, "read", "requests/%s.json" % rid),
-                    "%s cannot read requests/%s.json" % (agent, rid))
             planned.append(item)
         request = {"schema_version": SCHEMA, "id": rid, "created_by": actor,
                    "original_request": plan["original_request"], "source": plan["source"],
@@ -144,6 +172,15 @@ def cmd_dispatch(ws, args):
                    "job_count": len(planned), "jobs": planned, "dispatch": "Sent"}
         if revises:
             request["revises"] = revises
+        # Check every grant the whole chain will need before anything is written.
+        for index in range(len(planned)):
+            agent, needs = worker_needs(ws, request, index)
+            for mode, path in needs:
+                require(ws.can(agent, mode, path), "%s cannot %s %s, so step %d could never finish"
+                        % (agent, mode, path, index + 1))
+        for mode, path in lead_needs(ws, request):
+            require(ws.can(actor, mode, path), "%s cannot %s %s, so the request could never close"
+                    % (actor, mode, path))
         rel = "requests/%s.json" % rid
         ws.demand(actor, "write", rel)
         try:
@@ -164,16 +201,18 @@ def own_job(ws, actor, jid, states_ok):
     job = jobs[index]
     require(job.get("agent") == actor, "%s is assigned to %s, not %s" % (jid, job.get("agent"), actor))
     require(states[index] in states_ok, "%s is %s" % (jid, states[index]))
+    if states[index] == "Ready":
+        require(progress == "Active", "%s is %s. Stop and ask the lead." % (request.get("id"), progress))
+    else:
+        require(progress != "Invalid", "%s is Invalid. Stop and ask the lead." % request.get("id"))
     return request, progress, jobs, states, index
 
 
 def cmd_read(ws, args):
     request, _, jobs, states, index = own_job(ws, args.actor, args.job, ("Ready", "Returned", "Blocked"))
     rid = request["id"]
-    ws.demand(args.actor, "read", "requests/%s.json" % rid)
+    demand_all(ws, args.actor, [n for n in worker_needs(ws, request, index)[1] if n[0] == "read"])
     upstream = jobs[:index] if request.get("mode") == "Sequence" else []
-    for job in upstream:
-        ws.demand(args.actor, "read", ws.output_path(job))
     say("Request %s (%s)" % (rid, request.get("mode")),
         "Original request: " + request.get("original_request", ""),
         "Source and version: " + request.get("source", ""),
@@ -195,7 +234,7 @@ def cmd_deliver(ws, args, blocked=False):
     request, _, jobs, _, index = own_job(ws, actor, args.job, ("Ready",))
     job = jobs[index]
     rel = ws.output_path(job)
-    ws.demand(actor, "write", rel)
+    demand_all(ws, actor, worker_needs(ws, request, index)[1])
     if blocked:
         reason = text_arg(args.reason, args.reason_file)
         require(workflow.filled(reason), "Give the reason")
@@ -206,7 +245,8 @@ def cmd_deliver(ws, args, blocked=False):
         for key in workflow.REPLY_FIELDS:
             require(workflow.filled(reply[key]), "Missing %s (write None when empty)" % key)
     # Re-read just before writing. The create call refuses an existing file.
-    own_job(ws, actor, args.job, ("Ready",))
+    request, _, _, _, _ = own_job(ws, actor, args.job, ("Ready",))
+    demand_all(ws, actor, worker_needs(ws, request, index)[1])
     ws.create(rel, dict({"schema_version": SCHEMA, "reply_id": job["id"], "agent": actor}, **reply))
     _, progress, _, states = ws.state(request["id"])
     say("%s %s. Request %s is %s." % (job["id"], states[index], request["id"], progress))
@@ -235,16 +275,24 @@ def cmd_report(ws, args):
     rid = args.request
     request, progress, handoff, _ = ws.state(rid)
     require(progress in ("Returned", "Blocked"), "%s is %s, not ready to close" % (rid, progress))
-    for job in workflow.job_list(request):
-        if ws.path(ws.output_path(job)).exists():
-            ws.demand(actor, "read", ws.output_path(job))
+    demand_all(ws, actor, lead_needs(ws, request))
     text = text_arg(args.summary, args.summary_file)
     require(workflow.filled(text), "Give the report")
     rel = "reports/%s.json" % rid
-    ws.demand(actor, "write", rel)
     ws.create(rel, {"schema_version": SCHEMA, "reply_id": rid, "lead": actor, "report": text})
     _, progress, _, _ = ws.state(rid)
     say("%s %s. Closing does not approve any external action." % (rid, progress))
+
+
+def cmd_summary(ws, args):
+    """Read a lead report. Owner, lead and observers with a reports grant."""
+    rid = args.request
+    rel = "reports/%s.json" % rid
+    ws.demand(args.actor, "read", rel)
+    _, progress, _, _ = ws.state(rid)
+    report = ws.load(rel)
+    require(isinstance(report, dict), "No report yet for " + rid)
+    say("%s %s" % (rid, progress), report.get("report", ""))
 
 
 def cmd_verify(ws, args):
@@ -282,10 +330,11 @@ def check_addition(ws, actor, path):
         require(parts[1] == actor, "delivery for another member")
         jid = parts[2][:-5]
         require(JOB.fullmatch(jid), "not a job ID")
-        _, _, jobs, states, index = ws.find_job(jid)
+        request, progress, jobs, states, index = ws.find_job(jid)
         require(jobs[index].get("agent") == actor, "job assigned to someone else")
         require(states[index] in ("Returned", "Blocked"), "job reads as " + states[index])
-        ws.demand(actor, "write", path)
+        require(progress != "Invalid", "request reads as Invalid")
+        demand_all(ws, actor, worker_needs(ws, request, index)[1])
     elif len(parts) == 2 and parts[0] in ("requests", "reports") and parts[1].endswith(".json"):
         rid = parts[1][:-5]
         require(REQUEST.fullmatch(rid) and member.get("duty") == "lead", "only the lead writes " + parts[0])
@@ -294,6 +343,11 @@ def check_addition(ws, actor, path):
         if parts[0] == "requests":
             require(request.get("created_by") == actor and progress not in ("Invalid", "Draft", "Empty"),
                     "plan reads as " + progress)
+            for index in range(len(workflow.job_list(request))):
+                agent, needs = worker_needs(ws, request, index)
+                for mode, need in needs:
+                    require(ws.can(agent, mode, need), "%s cannot %s %s" % (agent, mode, need))
+            demand_all(ws, actor, lead_needs(ws, request))
         else:
             require(progress in ("Done", "Stopped"), "request reads as " + progress)
     elif parts[0] == "tasks" and len(parts) == 4:
@@ -341,6 +395,7 @@ def main(argv=None):
     p.add_argument("--request", required=True)
     p.add_argument("--summary")
     p.add_argument("--summary-file")
+    command("summary", "Read a lead report you are granted").add_argument("--request", required=True)
     p = command("verify-change", "Check changed files against the roster at a trusted base")
     p.add_argument("--base", required=True)
     args = cli.parse_args(argv)
@@ -350,7 +405,7 @@ def main(argv=None):
         require(args.actor == ws.owner or MEMBER.fullmatch(args.actor or ""), "Invalid ID")
         handler = {"status": cmd_status, "checkin": cmd_checkin, "dispatch": cmd_dispatch,
                    "read": cmd_read, "deliver": cmd_deliver, "collect": cmd_collect,
-                   "report": cmd_report, "verify-change": cmd_verify,
+                   "report": cmd_report, "verify-change": cmd_verify, "summary": cmd_summary,
                    "block": lambda w, a: cmd_deliver(w, a, blocked=True)}[args.command]
         handler(ws, args)
         for note in ws.notes:

@@ -68,9 +68,11 @@ def validate_roster(roster, owner):
             require(member.get("role") is None or isinstance(member.get("role"), str),
                     "Role must be text")
             leads += duty == "lead"
+        require(duty != "observer" or not writes, "Observers are read-only: " + actor)
         for path in writes:
             legacy = isinstance(path, str) and LEGACY.fullmatch(path)
             if isinstance(path, str) and path.startswith("tasks/"):
+                require(duty in (None, "worker"), "Only workers write task rounds: " + actor)
                 require(legacy and legacy[1] not in {"brief.md", "review.md"} | outputs,
                         "Invalid, reserved or overlapping output")
                 outputs.add(legacy[1])

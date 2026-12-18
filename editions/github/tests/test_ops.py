@@ -53,12 +53,12 @@ class Ops(unittest.TestCase):
     def roster(self, members):
         (self.root / "agents/roster.json").write_text(json.dumps(members), encoding="utf-8")
 
-    def dispatch(self, mode="Sequence", jobs=(("planner", "Plan"), ("writer", "Write"))):
+    def dispatch(self, mode="Sequence", jobs=(("dots", "Plan"), ("muse", "Write"))):
         args = ["dispatch", "--request", "Fictional request", "--source", "v1",
                 "--constraints", "Draft only", "--mode", mode]
         for agent, task in jobs:
             args += ["--job", agent, task]
-        return self.ac("lead", *args)
+        return self.ac("duet", *args)
 
     def deliver(self, actor, job, ok=True, output="Result"):
         return self.ac(actor, "deliver", "--job", job, "--output", output,
@@ -74,46 +74,46 @@ class Ops(unittest.TestCase):
 
         run("scripts/check.py", "--public")
         tool = ["scripts/ac.py", "--workspace", "."]
-        self.assertIn("Dispatched R001", run(*tool, "dispatch", "--as", "lead", "--plan", "examples/team/plan.json"))
-        self.assertIn("Idle", run(*tool, "checkin", "--as", "writer"))
-        self.assertIn("Ready: R001-1", run(*tool, "checkin", "--as", "planner"))
-        self.assertIn("Constraints: 30 minutes", run(*tool, "read", "--as", "planner", "--job", "R001-1"))
-        run(*tool, "deliver", "--as", "planner", "--job", "R001-1", "--output", "Agenda: Reply Clinic",
-            "--rationale", "Three parts", "--open-questions", "None")
-        upstream = run(*tool, "read", "--as", "writer", "--job", "R001-2")
-        self.assertIn("Agenda: Reply Clinic", upstream)
-        run(*tool, "deliver", "--as", "writer", "--job", "R001-2", "--output", "Join Reply Clinic",
-            "--rationale", "Used agenda", "--open-questions", "Date undecided")
-        self.assertIn("as reviewer", run(*tool, "read", "--as", "planner", "--job", "R001-3"))
-        run(*tool, "deliver", "--as", "planner", "--job", "R001-3", "--output", "Timing matches",
-            "--rationale", "Compared", "--open-questions", "None")
-        self.assertIn("Collect: R001 is Returned", run(*tool, "checkin", "--as", "lead"))
-        self.assertIn("Join Reply Clinic", run(*tool, "collect", "--as", "lead", "--request", "R001"))
-        self.assertIn("R001 Done", run(*tool, "report", "--as", "lead", "--request", "R001",
-                                       "--summary", "Agenda and invitation ready"))
+        self.assertIn("Dispatched R001", run(*tool, "dispatch", "--as", "duet", "--plan", "examples/team/plan.json"))
+        self.assertIn("Idle", run(*tool, "checkin", "--as", "muse"))
+        self.assertIn("Ready: R001-1", run(*tool, "checkin", "--as", "dots"))
+        self.assertIn("Constraints: Fictional event", run(*tool, "read", "--as", "dots", "--job", "R001-1"))
+        run(*tool, "deliver", "--as", "dots", "--job", "R001-1", "--output", "Page: Noon Pages",
+            "--rationale", "Short and friendly", "--open-questions", "Date undecided")
+        self.assertIn("as reviewer", run(*tool, "read", "--as", "muse", "--job", "R001-2"))
+        self.assertIn("Page: Noon Pages", run(*tool, "read", "--as", "muse", "--job", "R001-2"))
+        run(*tool, "deliver", "--as", "muse", "--job", "R001-2", "--output", "Keep Noon Pages, shorten intro",
+            "--rationale", "Checked against request", "--open-questions", "None")
+        self.assertIn("shorten intro", run(*tool, "read", "--as", "dots", "--job", "R001-3"))
+        run(*tool, "deliver", "--as", "dots", "--job", "R001-3", "--output", "Final Noon Pages draft",
+            "--rationale", "Applied review", "--open-questions", "Date undecided")
+        self.assertIn("Collect: R001 is Returned", run(*tool, "checkin", "--as", "duet"))
+        self.assertIn("Final Noon Pages draft", run(*tool, "collect", "--as", "duet", "--request", "R001"))
+        self.assertIn("R001 Done", run(*tool, "report", "--as", "duet", "--request", "R001",
+                                       "--summary", "Site draft and review ready"))
         self.assertIn("R001  Done", run(*tool, "status", "--as", "owner"))
         run("scripts/check.py")
         run("scripts/check.py", "--public", code=1)
 
     def test_early_duplicate_and_cross_member_delivery(self):
         self.dispatch()
-        self.deliver("writer", "R001-2", ok=False)
-        self.deliver("writer", "R001-1", ok=False)
-        self.ac("writer", "read", "--job", "R001-1", ok=False)
-        self.ac("writer", "read", "--job", "R001-2", ok=False)
-        self.deliver("planner", "R001-1")
+        self.deliver("muse", "R001-2", ok=False)
+        self.deliver("muse", "R001-1", ok=False)
+        self.ac("muse", "read", "--job", "R001-1", ok=False)
+        self.ac("muse", "read", "--job", "R001-2", ok=False)
+        self.deliver("dots", "R001-1")
         before = snapshot(self.root)
-        self.deliver("planner", "R001-1", ok=False, output="Overwrite attempt")
+        self.deliver("dots", "R001-1", ok=False, output="Overwrite attempt")
         self.assertEqual(before, snapshot(self.root))
         check(self.root)
 
     def test_repeat_check_in_changes_nothing(self):
         self.dispatch()
-        self.deliver("planner", "R001-1")
+        self.deliver("dots", "R001-1")
         before = snapshot(self.root)
-        for member in ("lead", "planner", "writer"):
+        for member in ("duet", "dots", "muse"):
             self.assertEqual(len({self.ac(member, "checkin") for _ in range(3)}), 1)
-        self.assertIn("Ready: R001-2", self.ac("writer", "checkin"))
+        self.assertIn("Ready: R001-2", self.ac("muse", "checkin"))
         self.assertEqual(before, snapshot(self.root))
 
     def test_parallel_deliveries_do_not_overwrite(self):
@@ -129,107 +129,179 @@ class Ops(unittest.TestCase):
                 errors.append(error)
 
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            threads = [threading.Thread(target=worker, args=a) for a in (("planner", "R001-1"), ("writer", "R001-2"))]
+            threads = [threading.Thread(target=worker, args=a) for a in (("dots", "R001-1"), ("muse", "R001-2"))]
             for t in threads:
                 t.start()
             for t in threads:
                 t.join()
         self.assertFalse(errors)
-        for actor, job in (("planner", "R001-1"), ("writer", "R001-2")):
+        for actor, job in (("dots", "R001-1"), ("muse", "R001-2")):
             data = json.loads((self.root / "outputs" / actor / (job + ".json")).read_text())
             self.assertEqual(data["output"], actor + " result")
-        self.assertIn("R001  Returned", self.ac("lead", "status"))
+        self.assertIn("R001  Returned", self.ac("duet", "status"))
 
     def test_blocked_request_stops(self):
         self.dispatch()
-        self.ac("lead", "report", "--request", "R001", "--summary", "Too early", ok=False)
-        self.ac("planner", "block", "--job", "R001-1", "--reason", "Source missing")
-        self.assertIn("Collect: R001 is Blocked", self.ac("lead", "checkin"))
-        self.assertIn("R001 Stopped", self.ac("lead", "report", "--request", "R001", "--summary", "Stopped"))
-        self.ac("lead", "report", "--request", "R001", "--summary", "Again", ok=False)
+        self.ac("duet", "report", "--request", "R001", "--summary", "Too early", ok=False)
+        self.ac("dots", "block", "--job", "R001-1", "--reason", "Source missing")
+        self.assertIn("Collect: R001 is Blocked", self.ac("duet", "checkin"))
+        self.assertIn("R001 Stopped", self.ac("duet", "report", "--request", "R001", "--summary", "Stopped"))
+        self.ac("duet", "report", "--request", "R001", "--summary", "Again", ok=False)
 
     def test_revision_references_old_request(self):
-        self.dispatch(jobs=(("writer", "Write"),))
-        self.ac("lead", "dispatch", "--request", "Revise", "--source", "R001 v1", "--constraints", "None",
-                "--revises", "R001", "--job", "writer", "Change the day")
-        self.assertIn("Revises: R001", self.ac("writer", "read", "--job", "R002-1"))
-        self.ac("lead", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
-                "--revises", "R009", "--job", "writer", "x", ok=False)
+        self.dispatch(jobs=(("muse", "Write"),))
+        self.ac("duet", "dispatch", "--request", "Revise", "--source", "R001 v1", "--constraints", "None",
+                "--revises", "R001", "--job", "muse", "Change the day")
+        self.assertIn("Revises: R001", self.ac("muse", "read", "--job", "R002-1"))
+        self.ac("duet", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+                "--revises", "R009", "--job", "muse", "x", ok=False)
 
     def test_only_lead_dispatches_registered_workers(self):
-        self.ac("planner", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
-                "--job", "writer", "x", ok=False)
-        for agent in ("lead", "nobody", "owner"):
-            self.ac("lead", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+        self.ac("dots", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+                "--job", "muse", "x", ok=False)
+        for agent in ("duet", "nobody", "owner"):
+            self.ac("duet", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
                     "--job", agent, "x", ok=False)
-        self.ac("lead", "dispatch", "--request", "x", "--source", "", "--constraints", "x",
-                "--job", "writer", "x", ok=False)
+        self.ac("duet", "dispatch", "--request", "x", "--source", "", "--constraints", "x",
+                "--job", "muse", "x", ok=False)
         self.assertFalse(list((self.root / "requests").glob("R*.json")))
 
     def test_read_only_members(self):
         shutil.copy(self.root / "examples/team/roster.json", self.root / "agents/roster.json")
-        self.ac("lead", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+        self.ac("duet", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
                 "--job", "auditor", "x", ok=False)
-        self.ac("auditor", "checkin", ok=False)
+        self.assertIn("Idle", self.ac("auditor", "checkin"))
+        self.dispatch(jobs=(("dots", "Plan"),))
+        self.ac("auditor", "status", "--request", "R001", ok=False)
+        self.ac("auditor", "summary", "--request", "R001", ok=False)
+        self.assertIn("No requests", self.ac("auditor", "status"))
+        self.deliver("dots", "R001-1")
+        self.ac("duet", "report", "--request", "R001", "--summary", "Fictional summary")
+        # Codex review: an observer must be able to read the reports it is granted, and nothing else.
+        self.assertIn("Report: R001", self.ac("auditor", "checkin"))
+        self.assertIn("Fictional summary", self.ac("auditor", "summary", "--request", "R001"))
+        self.assertIn("R001  Done", self.ac("auditor", "status"))
+        self.assertNotIn("R001-1", self.ac("auditor", "status"))
+        self.ac("auditor", "read", "--job", "R001-1", ok=False)
+        self.ac("auditor", "collect", "--request", "R001", ok=False)
+        self.ac("auditor", "deliver", "--job", "R001-1", "--output", "x", "--rationale", "x",
+                "--open-questions", "x", ok=False)
+        self.ac("auditor", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+                "--job", "dots", "x", ok=False)
         members = json.loads((self.root / "agents/roster.json").read_text())
         members[2]["can_write"] = []
         self.roster(members)
-        self.ac("lead", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
-                "--job", "writer", "x", ok=False)
-        self.dispatch(jobs=(("planner", "Plan"),))
-        self.ac("auditor", "status", "--request", "R001", ok=False)
-        self.assertIn("No requests", self.ac("auditor", "status"))
+        self.ac("duet", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+                "--job", "muse", "x", ok=False)
+
+    def test_observer_cannot_hold_write_grants(self):
+        members = json.loads((self.root / "examples/team/roster.json").read_text())
+        for grant in ("tasks/*/r*/03-notes.md", "outputs/auditor/*.json", "reports/*.json"):
+            with self.subTest(grant):
+                members[3]["can_write"] = [grant]
+                self.roster(members)
+                with self.assertRaises(ValueError):
+                    check(self.root)
+        members[3]["can_write"] = []
+        members[0]["can_write"].append("tasks/*/r*/09-lead.md")
+        self.roster(members)
+        with self.assertRaises(ValueError):
+            check(self.root)
+
+    def test_missing_upstream_grant_blocks_dispatch_delivery_and_close(self):
+        """Codex review: a worker that cannot read the earlier step must not deliver or let the lead close."""
+        members = json.loads((self.root / "agents/roster.json").read_text())
+        members[2]["can_read"] = ["requests/*.json"]
+        self.roster(members)
+        text = self.ac("duet", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+                       "--job", "dots", "Plan", "--job", "muse", "Write", ok=False)
+        self.assertIn("could never finish", text)
+        self.assertFalse(list((self.root / "requests").glob("R*.json")))
+        # Parallel jobs need no upstream, so the same roster may dispatch them.
+        self.dispatch("Parallel")
+        # Grants removed after dispatch are caught again at delivery.
+        members[2]["can_read"] = ["requests/*.json", "outputs/*/*.json"]
+        self.roster(members)
+        self.dispatch()
+        self.deliver("dots", "R002-1")
+        members[2]["can_read"] = ["requests/*.json"]
+        self.roster(members)
+        self.ac("muse", "read", "--job", "R002-2", ok=False)
+        self.deliver("muse", "R002-2", ok=False)
+        self.ac("muse", "block", "--job", "R002-2", "--reason", "x", ok=False)
+        self.assertFalse((self.root / "outputs/muse/R002-2.json").exists())
+        self.ac("duet", "report", "--request", "R002", "--summary", "x", ok=False)
+        members[0]["can_read"] = ["requests/*.json", "reports/*.json"]
+        self.roster(members)
+        self.ac("duet", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+                "--job", "dots", "Plan", ok=False)
+
+    def test_invalid_request_refuses_work(self):
+        """Codex review: a Ready job inside an Invalid request must not be read or delivered."""
+        self.dispatch()
+        early = dict(reply_id="R001-2", agent="muse", status="Submitted", output="o", rationale="r",
+                     open_questions="None")
+        folder = self.root / "outputs/muse"
+        folder.mkdir(parents=True)
+        (folder / "R001-2.json").write_text(json.dumps(early))
+        self.assertIn("R001  Invalid", self.ac("duet", "status"))
+        self.assertIn("Idle", self.ac("dots", "checkin"))
+        self.ac("dots", "read", "--job", "R001-1", ok=False)
+        self.deliver("dots", "R001-1", ok=False)
+        self.ac("dots", "block", "--job", "R001-1", "--reason", "x", ok=False)
+        self.assertFalse((self.root / "outputs/dots/R001-1.json").exists())
+        self.ac("duet", "report", "--request", "R001", "--summary", "x", ok=False)
 
     def test_unauthorized_read(self):
         members = json.loads((self.root / "agents/roster.json").read_text())
         self.dispatch()
-        self.deliver("planner", "R001-1")
+        self.deliver("dots", "R001-1")
         members[2]["can_read"] = ["requests/*.json"]
         self.roster(members)
-        self.ac("writer", "read", "--job", "R001-2", ok=False)
+        self.ac("muse", "read", "--job", "R001-2", ok=False)
         members[2]["can_read"] = ["outputs/*/*.json"]
         self.roster(members)
-        self.ac("writer", "read", "--job", "R001-2", ok=False)
-        self.ac("writer", "status", "--request", "R001")
-        self.ac("planner", "collect", "--request", "R001", ok=False)
+        self.ac("muse", "read", "--job", "R001-2", ok=False)
+        self.ac("muse", "status", "--request", "R001")
+        self.ac("dots", "collect", "--request", "R001", ok=False)
 
     def test_path_escape_and_symlinks(self):
         self.dispatch()
         for job in ("../R001-1", "R001-1/../../x", "R001-9"):
-            self.deliver("planner", job, ok=False)
+            self.deliver("dots", job, ok=False)
         outside = self.root.parent / "outside"
         outside.mkdir()
-        (self.root / "outputs/planner").symlink_to(outside, target_is_directory=True)
-        self.deliver("planner", "R001-1", ok=False)
+        (self.root / "outputs/dots").symlink_to(outside, target_is_directory=True)
+        self.deliver("dots", "R001-1", ok=False)
         self.assertEqual(list(outside.iterdir()), [])
-        (self.root / "outputs/planner").unlink()
+        (self.root / "outputs/dots").unlink()
         (self.root / "outputs").rename(self.root / "outputs-real")
         (self.root / "outputs").symlink_to(outside, target_is_directory=True)
-        self.deliver("planner", "R001-1", ok=False)
+        self.deliver("dots", "R001-1", ok=False)
         self.assertEqual(list(outside.iterdir()), [])
 
     def test_planted_temp_link_is_not_followed(self):
         self.dispatch()
         target = self.root.parent / "victim.txt"
         target.write_text("unchanged")
-        folder = self.root / "outputs/planner"
+        folder = self.root / "outputs/dots"
         folder.mkdir(parents=True)
         for pid in range(os.getpid() - 5, os.getpid() + 5):
             (folder / (".R001-1.json.%d.tmp" % pid)).symlink_to(target)
-        self.deliver("planner", "R001-1")
+        self.deliver("dots", "R001-1")
         self.assertEqual(target.read_text(), "unchanged")
         self.assertFalse((folder / "R001-1.json").is_symlink())
 
     def test_roster_rejects_escalation(self):
         base = json.loads((self.root / "agents/roster.json").read_text())
         bad = [
-            ("writer", "can_write", "outputs/planner/*.json"),
-            ("writer", "can_write", "requests/*.json"),
-            ("writer", "can_write", "agents/roster.json"),
-            ("lead", "can_write", "outputs/lead/*.json"),
-            ("writer", "can_read", "outputs/../secret.json"),
-            ("writer", "can_read", "config/owner.json"),
-            ("writer", "can_write", "outputs/writer/../../x.json"),
+            ("muse", "can_write", "outputs/dots/*.json"),
+            ("muse", "can_write", "requests/*.json"),
+            ("muse", "can_write", "agents/roster.json"),
+            ("duet", "can_write", "outputs/duet/*.json"),
+            ("muse", "can_read", "outputs/../secret.json"),
+            ("muse", "can_read", "config/owner.json"),
+            ("muse", "can_write", "outputs/muse/../../x.json"),
         ]
         index = {m["id"]: m for m in base}
         for actor, key, grant in bad:
@@ -240,38 +312,38 @@ class Ops(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check(self.root)
         members = json.loads(json.dumps(base))
-        members.append(dict(index["planner"], id="lead2", duty="lead", can_write=[]))
+        members.append(dict(index["dots"], id="lead2", duty="lead", can_write=[]))
         self.roster(members)
         with self.assertRaises(ValueError):
             check(self.root)
 
     def test_legacy_roster_keeps_working_without_new_rights(self):
-        self.roster([{"id": "planner", "role": "企劃", "platform": "x", "can_write": ["tasks/*/r*/01-plan.md"]},
-                     {"id": "writer", "role": "撰稿", "platform": "x", "can_write": ["tasks/*/r*/02-invite.md"]}])
+        self.roster([{"id": "dots", "role": "企劃", "platform": "x", "can_write": ["tasks/*/r*/01-plan.md"]},
+                     {"id": "muse", "role": "撰稿", "platform": "x", "can_write": ["tasks/*/r*/02-invite.md"]}])
         round_dir = self.root / "tasks/workshop/r1"
         round_dir.mkdir(parents=True)
         (round_dir / "brief.md").write_text("Fictional brief")
         (round_dir / "01-plan.md").write_text("Plan")
         check(self.root)
-        self.ac("planner", "checkin", ok=False)
-        self.ac("planner", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
-                "--job", "writer", "x", ok=False)
-        self.ac("planner", "read", "--job", "R001-1", ok=False)
+        self.ac("dots", "checkin", ok=False)
+        self.ac("dots", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+                "--job", "muse", "x", ok=False)
+        self.ac("dots", "read", "--job", "R001-1", ok=False)
 
     def test_invalid_data_stops_check(self):
         self.dispatch()
-        orphan = self.root / "outputs/writer/R001-9.json"
+        orphan = self.root / "outputs/muse/R001-9.json"
         orphan.parent.mkdir(parents=True)
         orphan.write_text("{}")
         with self.assertRaises(ValueError):
             check(self.root)
         orphan.unlink()
-        early = dict(reply_id="R001-2", agent="writer", status="Submitted", output="o", rationale="r",
+        early = dict(reply_id="R001-2", agent="muse", status="Submitted", output="o", rationale="r",
                      open_questions="None")
-        (self.root / "outputs/writer/R001-2.json").write_text(json.dumps(early))
+        (self.root / "outputs/muse/R001-2.json").write_text(json.dumps(early))
         with self.assertRaisesRegex(ValueError, "R001 is Invalid"):
             check(self.root)
-        self.ac("writer", "deliver", "--job", "R001-2", "--output", "o", "--rationale", "r",
+        self.ac("muse", "deliver", "--job", "R001-2", "--output", "o", "--rationale", "r",
                 "--open-questions", "None", ok=False)
 
 
@@ -302,15 +374,15 @@ class GitChecks(unittest.TestCase):
     def test_self_escalation_is_refused(self):
         roster = self.root / "agents/roster.json"
         members = json.loads(roster.read_text())
-        members[2]["can_write"].append("outputs/planner/*.json")
+        members[2]["can_write"].append("outputs/dots/*.json")
         members[2]["can_read"].append("reports/*.json")
         roster.write_text(json.dumps(members))
-        code, text = self.ac("checkin", "--as", "writer")
+        code, text = self.ac("checkin", "--as", "muse")
         self.assertEqual(code, 1)
         self.assertIn("Uncommitted roster", text)
         base = self.git("rev-parse", "HEAD")
         self.commit("[writer] widen")
-        code, text = self.ac("verify-change", "--as", "writer", "--base", base)
+        code, text = self.ac("verify-change", "--as", "muse", "--base", base)
         self.assertEqual(code, 1)
         self.assertIn("agents/roster.json", text)
         code, text = self.ac("verify-change", "--as", "owner", "--base", base)
@@ -318,24 +390,24 @@ class GitChecks(unittest.TestCase):
         self.assertIn("Review every grant", text)
 
     def test_delivery_change_checked_against_base(self):
-        self.assertEqual(self.ac("dispatch", "--as", "lead", "--plan", "examples/team/plan.json")[0], 0)
+        self.assertEqual(self.ac("dispatch", "--as", "duet", "--plan", "examples/team/plan.json")[0], 0)
         base = self.commit("[lead] R001")
-        code, text = self.ac("verify-change", "--as", "lead", "--base", base + "~1")
+        code, text = self.ac("verify-change", "--as", "duet", "--base", base + "~1")
         self.assertEqual(code, 0, text)
-        self.assertEqual(self.ac("deliver", "--as", "planner", "--job", "R001-1", "--output", "o",
+        self.assertEqual(self.ac("deliver", "--as", "dots", "--job", "R001-1", "--output", "o",
                                  "--rationale", "r", "--open-questions", "None")[0], 0)
-        self.assertEqual(self.ac("verify-change", "--as", "planner", "--base", base)[0], 0)
-        code, text = self.ac("verify-change", "--as", "writer", "--base", base)
+        self.assertEqual(self.ac("verify-change", "--as", "dots", "--base", base)[0], 0)
+        code, text = self.ac("verify-change", "--as", "muse", "--base", base)
         self.assertEqual(code, 1)
         self.assertIn("another member", text)
         self.commit("[planner] R001-1")
         # A forged second delivery and an edit of history are both refused.
-        forged = self.root / "outputs/writer/R001-3.json"
+        forged = self.root / "outputs/muse/R001-3.json"
         forged.parent.mkdir()
         forged.write_text(json.dumps({"reply_id": "R001-3", "status": "Submitted", "output": "o",
                                       "rationale": "r", "open_questions": "None"}))
         (self.root / "requests/R001.json").write_text("{}")
-        code, text = self.ac("verify-change", "--as", "writer", "--base", "HEAD")
+        code, text = self.ac("verify-change", "--as", "muse", "--base", "HEAD")
         self.assertEqual(code, 1)
         self.assertIn("M requests/R001.json", text)
         self.assertIn("R001-3", text)

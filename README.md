@@ -29,7 +29,7 @@ For Drive, add members in Team and let the lead append requests and steps as nee
 | Your goal | Start here | How the next step starts |
 | --- | --- | --- |
 | Delegate in chat and get a combined result | [Drive · connect your team](editions/drive/README.md) | Each assistant checks the sheet on a supported native schedule or when you say “AC Check in”. |
-| Review files and keep every handoff in Git | [GitHub · try a two-chat handoff](editions/github/README.md) | You start each chat, or each assistant checks the private repository when you say “AC Check in”. |
+| Delegate once and keep every handoff in Git | [GitHub · connect your team](editions/github/README.md) | Each assistant checks the same private repository when you say “AC Check in”. |
 
 The editions work independently and do not sync with each other. Both follow the same [handoff protocol](protocol/README.md).
 

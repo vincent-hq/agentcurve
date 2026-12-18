@@ -1,6 +1,6 @@
 # Try your first handoff
 
-Choose Drive for a chat-based handoff or GitHub for a shared folder. Only the GitHub route needs local files.
+Both editions let you delegate in chat. Choose Drive for a private sheet or GitHub to keep every handoff in a private repository.
 
 ## Google Drive
 
@@ -10,9 +10,8 @@ Choose Drive for a chat-based handoff or GitHub for a shared folder. Only the Gi
 
 ## GitHub
 
-1. Open editions/github and [create a disposable round](../../editions/github/docs/en/quick-start.md).
-2. Give the planner and writer separate chats with access to the same folder. Start the writer after the plan is saved.
-3. Compare 01-plan.md with 02-invite.md. Check for the same demo title, a 30-minute session including five minutes of Q&A, and no invented date or sign-up link.
-4. To delegate once instead, set up a lead and workers with [Requests and handoffs](../../editions/github/docs/en/requests.md) and give the lead the [GitHub request](../../editions/github/prompts/en/run.md).
+1. Copy editions/github into a fresh private repository and confirm it shows Private.
+2. Give the Duet, Dots and Muse chats read and write access and paste each [setup message](../../editions/github/prompts/en/setup.md) once.
+3. Give Duet the [GitHub request](../../prompts/en/run.md), then say “AC Check in” to Dots, Muse and Duet in turn. Check that Muse kept the event name Dots chose. See the [GitHub quick start](../../editions/github/docs/en/quick-start.md).
 
 Next, [review the draft and request changes](tutorial.md).

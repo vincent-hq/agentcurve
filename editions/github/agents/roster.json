@@ -1,11 +1,11 @@
 [
-  {"id":"lead", "duty":"lead", "platform":"未指定", "pickup":"Manual",
+  {"id":"duet", "duty":"lead", "platform":"未指定", "pickup":"Manual",
    "can_read":["requests/*.json", "outputs/*/*.json", "reports/*.json"],
    "can_write":["requests/*.json", "reports/*.json"]},
-  {"id":"planner", "duty":"worker", "role":"企劃", "platform":"未指定", "pickup":"Manual",
+  {"id":"dots", "duty":"worker", "platform":"未指定", "pickup":"Manual",
    "can_read":["requests/*.json", "outputs/*/*.json"],
-   "can_write":["outputs/planner/*.json", "tasks/*/r*/01-plan.md"]},
-  {"id":"writer", "duty":"worker", "role":"撰稿", "platform":"未指定", "pickup":"Manual",
+   "can_write":["outputs/dots/*.json"]},
+  {"id":"muse", "duty":"worker", "platform":"未指定", "pickup":"Manual",
    "can_read":["requests/*.json", "outputs/*/*.json"],
-   "can_write":["outputs/writer/*.json", "tasks/*/r*/02-invite.md"]}
+   "can_write":["outputs/muse/*.json"]}
 ]

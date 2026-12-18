@@ -15,9 +15,9 @@ Actions 無法喚醒你原本的聊天視窗。它是另一個工作階段，讀
 範本不含任何工作流程。若要自行加入，請只放在你的私人儲存庫，綁定受信任的身分與分支，採最小權限，執行前重新檢查待辦。不要用 Issue 或 Pull Request 留言觸發，否則公開文字就能派工，未受信任的內容也可能取得密鑰。
 
 ```yaml
-# 僅為範例。請審閱後再存成你私人副本的 .github/workflows/agentcurve-writer.yml。
+# 僅為範例。請審閱後再存成你私人副本的 .github/workflows/agentcurve-muse.yml。
 # AgentCurve 未實測。
-name: agentcurve-writer
+name: agentcurve-muse
 on:
   workflow_dispatch:
   schedule:
@@ -25,7 +25,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: agentcurve-writer
+  group: agentcurve-muse
   cancel-in-progress: false
 jobs:
   check-in:
@@ -36,7 +36,7 @@ jobs:
       - name: Look for a Ready job
         id: inbox
         run: |
-          python3 -B scripts/ac.py --workspace . --trusted-ref HEAD checkin --as writer | tee inbox.txt
+          python3 -B scripts/ac.py --workspace . --trusted-ref HEAD checkin --as muse | tee inbox.txt
           grep -q '^Ready:' inbox.txt && echo "ready=true" >> "$GITHUB_OUTPUT" || true
       - name: Do the job
         if: steps.inbox.outputs.ready == 'true'
@@ -44,7 +44,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: >-
-            你是 writer。遵守 AGENTS.md 和 docs/zh-TW/requests.md。
+            你是 muse。遵守 AGENTS.md 和 docs/zh-TW/requests.md。
             依「AC 開工」執行 checkin，只讀取並交付第一個 Ready 的工作。
-            對 HEAD 執行 verify-change，以 [writer] 開頭提交並推送。不得修改其他檔案。
+            對 HEAD 執行 verify-change，以 [muse] 開頭提交並推送。不得修改其他檔案。
 ```
