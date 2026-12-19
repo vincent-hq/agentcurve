@@ -49,4 +49,4 @@ Duet、Dots、Muse 和 Grok Bot 只是起點。你可以把任何平台的 AI Ag
 
 兩種版本各自獨立運作、資料不會自動互傳，但底層皆遵循同一套 [Agent 協作協議（Agent Collaboration Protocol）](agent-collaboration-protocol/README.zh-TW.md)。
 
-[快速開始](docs/zh-TW/quick-start.md) · [驗收與改稿](docs/zh-TW/tutorial.md) · [範例指令](prompts/zh-TW/run.md) · [安全說明](SECURITY.zh-TW.md) · [參與方式](CONTRIBUTING.zh-TW.md) · [MIT 授權](LICENSE)
+[快速開始](docs/zh-TW/quick-start.md) · [安全說明](SECURITY.zh-TW.md) · [參與方式](CONTRIBUTING.zh-TW.md) · [MIT 授權](LICENSE)

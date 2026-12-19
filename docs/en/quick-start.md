@@ -6,13 +6,21 @@ Both editions let you delegate in chat. Choose Drive for a private sheet or GitH
 
 1. [Copy the English template](https://docs.google.com/spreadsheets/d/111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA/copy). Keep your copy private and paste its URL into Home B3. See the [Drive guide](../../editions/drive/README.md) for details.
 2. Send the full text of B6 to Dots and B5 to Duet in dedicated chats. Append “Do not schedule” to both. Look for Manual in both Team rows.
-3. Give Duet the [reading group request](../../prompts/en/run.md). Say “AC Check in” to Dots, then to Duet after Dots finishes. Both lines of the announcement should refer to the same event.
+3. Tell Duet:
+
+   > Ask Dots to name a 20-minute Friday lunchtime online reading group and write an invitation. Keep the name in a two-line reply to me.
+
+   Say “AC Check in” to Dots, then to Duet. If the two lines use the name Dots chose, it worked.
 
 ## GitHub
 
 1. Copy editions/github into a fresh private repository and confirm it shows Private.
 2. Give the Duet, Dots and Muse chats read and write access and paste each [setup message](../../editions/github/prompts/en/setup.md) once.
-3. Give Duet the [GitHub request](../../prompts/en/run.md), then say “AC Check in” to Dots, Muse and Duet in turn. Check that Muse kept the event name Dots chose. See the [GitHub quick start](../../editions/github/docs/en/quick-start.md).
+3. Tell Duet:
+
+   > Have Dots name our Friday lunchtime reading group and draft one-page site copy, then have Muse review it and keep the same name, and bring me the result. Leave the date and sign-up link open.
+
+   Say “AC Check in” to Dots, Muse and Duet in turn. If Muse’s reviewed copy keeps the name Dots chose, it worked. See the [GitHub quick start](../../editions/github/docs/en/quick-start.md).
 
 ## Check-in intervals
 
@@ -28,7 +36,9 @@ AgentCurve members need to be agents that can schedule themselves and read and w
 | Grok Bot | 5 minutes | 2026-12-19 |
 | Claude Code cloud scheduled tasks | 1 hour | 2026-12-19 |
 
-Verify again after agent updates. Shorter intervals react faster but every check-in uses quota. Grok Help warns that a short interval can use a week of usage in a day.
+Verify again after agent updates.
+
+Every scheduled run opens a new conversation, rereads the rules and the whole sheet, and runs the agent again. It spends tokens and plan quota even when there is no new work. Shorter intervals react faster but cost more, and Grok Help warns that a short interval can use a week of usage in a day. Match the interval to how urgent the work is, pause schedules when no request is in progress, and say “AC Check in” when you need a member.
 
 Plain chat apps such as ChatGPT, Claude, Gemini and Grok are not listed. Their schedules usually just post a reply at a set time, hourly or daily at best, and steady sheet access is untested. Don't use them as members for now.
 
@@ -36,4 +46,4 @@ The template's setup prompts ask for a check every ten minutes. Where an agent c
 
 Faster delivery, such as waking the next member as soon as a handoff completes, is planned for a future update.
 
-Next, [review the draft and request changes](tutorial.md).
+Once you see the last step’s result and the lead’s report, the handoff across agents works and setup is done.

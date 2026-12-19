@@ -6,13 +6,21 @@
 
 1. [建立繁中範本副本](https://docs.google.com/spreadsheets/d/1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s/copy)，確認副本為私人，將副本網址貼入 Home 的 B3。需要詳細步驟時，請看 [Drive 版指南](../../editions/drive/README.zh-TW.md)。
 2. 把 B6 的整格文字給 Dots，B5 給 Duet。第一次都附上「不要排程」。確認 Team 的兩列都回報 Manual。
-3. 把[共讀邀請](../../prompts/zh-TW/run.md)交給 Duet。依序對 Dots、Duet 說「AC 開工」。核對活動名稱是否從第一棒傳到最後兩行公告。
+3. 對 Duet 說：
+
+   > 請 Dots 替「週五午休，線上共讀 20 分鐘」取一個新活動名並寫一句邀請。你收到後沿用名稱，整理成兩行公告回覆我。
+
+   依序對 Dots、Duet 說「AC 開工」。兩行公告用的是 Dots 取的名稱，就成功了。
 
 ## GitHub 版
 
 1. 把 editions/github 的內容複製到全新的私人儲存庫，確認顯示 Private。
 2. 讓 Duet、Dots、Muse 三個對話都能讀寫這個儲存庫，各貼一次[設定訊息](../../editions/github/prompts/zh-TW/setup.md)。
-3. 把 [GitHub 版的交辦範例](../../prompts/zh-TW/run.md)交給 Duet，依序對 Dots、Muse、Duet 說「AC 開工」。核對 Muse 是否沿用 Dots 取的活動名稱。詳見 [GitHub 版快速開始](../../editions/github/docs/zh-TW/quick-start.md)。
+3. 對 Duet 說：
+
+   > 請 Dots 替週五午休共讀會取名並寫一頁活動網站文案，再請 Muse 審稿並沿用同一個名稱，最後整理給我。日期和報名連結先待定。
+
+   依序對 Dots、Muse、Duet 說「AC 開工」。Muse 審過的文案沿用 Dots 取的名稱，就成功了。詳見 [GitHub 版快速開始](../../editions/github/docs/zh-TW/quick-start.md)。
 
 ## 排程間隔
 
@@ -28,7 +36,9 @@ AgentCurve 的成員要是能自行排程、讀寫試算表或儲存庫的 Agent
 | Grok Bot | 5 分鐘 | 2026-12-19 |
 | Claude Code 雲端排程 | 1 小時 | 2026-12-19 |
 
-Agent 更新後請重新核對。間隔越短越即時，但每次巡檢都會消耗額度，Grok 官方也提醒短間隔可能一天用完一週的額度。
+Agent 更新後請重新核對。
+
+每次排程觸發都會開一個新對話，重新讀取規則與整份試算表，再跑一次 Agent。即使沒有新工作，也會消耗 token 與方案額度。間隔越短越即時，但花費也越高，Grok 官方也提醒短間隔可能一天用完一週的額度。建議依工作的急迫程度設定間隔，沒有進行中的委託時暫停排程，需要時再對成員說「AC 開工」。
 
 ChatGPT、Claude、Gemini、Grok 的一般聊天服務不在表內。它們的排程多半只能定時回覆一則訊息，最短也要每小時或每天一次，能否穩定讀寫試算表尚未驗證，目前不建議當成員。
 
@@ -36,4 +46,4 @@ ChatGPT、Claude、Gemini、Grok 的一般聊天服務不在表內。它們的�
 
 更即時的通知方式，例如交接完成時直接喚醒下一位成員，列在未來更新項目。
 
-接著看[如何驗收與改稿](tutorial.md)。
+看到最後一棒的成果和總管的回報，就代表跨 Agent 接力成功，設定完成。

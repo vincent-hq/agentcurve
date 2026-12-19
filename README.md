@@ -49,4 +49,4 @@ In the Drive edition, add members in the `Team` tab and let the lead agent spin 
 
 Both editions run independently and do not sync with each other, but they share the same underlying [Agent Collaboration Protocol](agent-collaboration-protocol/README.md).
 
-[Quick start](docs/en/quick-start.md) · [Review and revise](docs/en/tutorial.md) · [Starter prompts](prompts/en/run.md) · [Security](SECURITY.md) · [Feedback](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Quick start](docs/en/quick-start.md) · [Security](SECURITY.md) · [Feedback](CONTRIBUTING.md) · [MIT license](LICENSE)
