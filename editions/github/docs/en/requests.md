@@ -29,6 +29,10 @@ Run from the workspace root. `--workspace` is required so the tools never depend
 
 Dispatch first checks that every member in the chain holds the grants its step needs, so no step can be planned that could never finish. Every write re-reads the latest state, refuses an existing file and reads back the result. Repeated check-ins write nothing. Conflicts stop the tool. Run `python3 -B scripts/check.py` to validate the roster and every request.
 
+Closing follows one rule on both paths. The report command and a report file added by hand and checked with `verify-change` both need the lead duty, every grant the lead needs for that request in the trusted roster, a matching `reply_id` and `lead` set to the reporter. The ID itself still proves nothing about who acted.
+
+A missing report means the lead still has to collect. A report file that exists but is empty, unreadable, lacks `reply_id` or `report`, or names another request is damaged: check-in, `check.py` and `report` name the file and the reason and change nothing. Do not redo any job. The owner keeps a copy or relies on Git history, removes the damaged file in its own commit, and the lead reports again.
+
 ## Without the tool
 
 If an assistant can read and write files but cannot run Python, it follows the same rules by hand. The lead adds `requests/R001.json` with `id`, `created_by`, `original_request`, `source`, `constraints`, `mode`, `job_count`, `jobs` (each with `id`, `agent`, `assignment` and optional `role`) and `dispatch` set to `Sent` last. A worker adds `outputs/<own ID>/<job ID>.json` with `reply_id`, `agent`, `status` (`Submitted` or `Blocked`), `output`, `rationale` and `open_questions`. The lead adds `reports/R001.json` with `reply_id` and `report`. Never edit an existing file. Someone who can run the check should confirm the result.

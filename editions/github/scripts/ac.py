@@ -44,6 +44,21 @@ def lead_needs(ws, request):
             + [("read", ws.output_path(job)) for job in workflow.job_list(request)])
 
 
+def close_checks(ws, actor, rid, request, report=None):
+    """One closing rule for the report command and for verify-change."""
+    require(actor != ws.owner and ws.member(actor).get("duty") == "lead", "Only the lead reports")
+    require(request.get("id") == rid, "Report does not match request " + rid)
+    demand_all(ws, actor, lead_needs(ws, request))
+    if report is not None:
+        require(isinstance(report, dict) and report.get("reply_id") == rid, "Report reply_id is not " + rid)
+        require(report.get("lead") == actor, "Report was not written by " + actor)
+
+
+def show_problems(ws, rid):
+    for rel, reason, repair in ws.problems(rid):
+        say("Repair: %s is damaged (%s). %s" % (rel, reason, repair))
+
+
 def demand_all(ws, actor, needs):
     for mode, rel in needs:
         ws.demand(actor, mode, rel)
@@ -115,7 +130,10 @@ def cmd_checkin(ws, args):
         if not ws.can(actor, "read", "requests/%s.json" % rid):
             continue
         _, progress, _, states = ws.state(rid)
-        if progress in ("Returned", "Blocked"):
+        if ws.problems(rid):
+            show_problems(ws, rid)
+            found = True
+        elif progress in ("Returned", "Blocked"):
             say("Collect: %s is %s. Next: collect --request %s" % (rid, progress, rid))
             found = True
         elif progress in ("Active", "Invalid"):
@@ -271,11 +289,14 @@ def cmd_collect(ws, args):
 
 def cmd_report(ws, args):
     actor = args.actor
-    require(actor != ws.owner and ws.member(actor).get("duty") == "lead", "Only the lead reports")
     rid = args.request
     request, progress, handoff, _ = ws.state(rid)
+    problems = ws.problems(rid)
+    if problems:
+        show_problems(ws, rid)
+        raise Refused("%s has a damaged report. Nothing was changed." % rid)
     require(progress in ("Returned", "Blocked"), "%s is %s, not ready to close" % (rid, progress))
-    demand_all(ws, actor, lead_needs(ws, request))
+    close_checks(ws, actor, rid, request)
     text = text_arg(args.summary, args.summary_file)
     require(workflow.filled(text), "Give the report")
     rel = "reports/%s.json" % rid
@@ -290,6 +311,8 @@ def cmd_summary(ws, args):
     rel = "reports/%s.json" % rid
     ws.demand(args.actor, "read", rel)
     _, progress, _, _ = ws.state(rid)
+    for _, reason, repair in ws.problems(rid):
+        raise Refused("%s is damaged (%s). %s" % (rel, reason, repair))
     report = ws.load(rel)
     require(isinstance(report, dict), "No report yet for " + rid)
     say("%s %s" % (rid, progress), report.get("report", ""))
@@ -349,7 +372,10 @@ def check_addition(ws, actor, path):
                     require(ws.can(agent, mode, need), "%s cannot %s %s" % (agent, mode, need))
             demand_all(ws, actor, lead_needs(ws, request))
         else:
+            reasons = [reason for _, reason, _ in ws.problems(rid)]
+            require(not reasons, "damaged report: " + "; ".join(reasons))
             require(progress in ("Done", "Stopped"), "request reads as " + progress)
+            close_checks(ws, actor, rid, request, ws.load(path))
     elif parts[0] == "tasks" and len(parts) == 4:
         require(re.fullmatch(r"r[1-9][0-9]*", parts[2]) and MEMBER.fullmatch(parts[1]), "not a task round")
         allowed = [p for p in member.get("can_write", []) if LEGACY.fullmatch(p)]

@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import workflow  # noqa: E402
-from workspace import JOB, REQUEST, validate_roster  # noqa: E402
+from workspace import JOB, REPAIR, REQUEST, report_problem, validate_roster  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ID = r"[a-z][a-z0-9-]*"
@@ -63,7 +63,14 @@ def check_protocol(root, roster, public):
                 reply = dict(reply, reply_id=None)
             replies.append(reply)
         report_path = root / "reports" / (rid + ".json")
-        report = load(report_path) if report_path.is_file() else None
+        report = None
+        if report_path.is_file():
+            try:
+                report = json.loads(report_path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                report = {"unreadable": True}
+            reason = report_problem(report, rid)
+            require(not reason, "reports/%s.json is damaged (%s). %s" % (rid, reason, REPAIR % ("reports/%s.json" % rid)))
         progress, _, states = workflow.evaluate(request, replies, roster, report)
         require(progress not in ("Invalid", "Empty"),
                 "%s is %s (jobs: %s). Stop and ask the owner." % (rid, progress, ", ".join(states)))

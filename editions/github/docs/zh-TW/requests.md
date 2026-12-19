@@ -29,6 +29,10 @@
 
 派工前先確認整條工作鏈的每位成員都有該步驟需要的權限，不會排出無法完成的步驟。每次寫入前都會重讀最新狀態，檔案已存在就拒絕，寫完再讀回確認。重複巡檢不寫入任何資料。遇到衝突就停止。執行 `python3 -B scripts/check.py` 可檢查名冊和所有委託。
 
+結案的兩個入口套用同一條規則。report 指令，以及手動新增後用 `verify-change` 檢查的報告檔，都要符合：總管職責、受信任名冊中總管處理該委託所需的全部權限、`reply_id` 相符、`lead` 是回報者本人。代號本身仍無法證明是誰做的。
+
+沒有報告檔代表總管尚未收件。報告檔存在但內容空白、無法讀取、缺少 `reply_id` 或 `report`，或指向其他委託，就是損壞。巡檢、`check.py` 和 `report` 會指出檔名與原因，不改動任何檔案。不要重做任何工作。由本人保留副本或依靠 Git 歷史，在獨立提交中移除損壞的檔案，再請總管重新回報。
+
 ## 沒有工具時
 
 能讀寫檔案但無法執行 Python 的 AI，照同樣規則手動建立檔案。總管新增 `requests/R001.json`，填 `id`、`created_by`、`original_request`、`source`、`constraints`、`mode`、`job_count`、`jobs`（每筆含 `id`、`agent`、`assignment`，`role` 選填），最後才把 `dispatch` 設為 `Sent`。承辦者新增 `outputs/自己的代號/工作編號.json`，填 `reply_id`、`agent`、`status`（`Submitted` 或 `Blocked`）、`output`、`rationale`、`open_questions`。總管新增 `reports/R001.json`，填 `reply_id` 和 `report`。不得修改既有檔案。之後請能執行檢查的成員確認結果。

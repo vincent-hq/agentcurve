@@ -25,6 +25,25 @@ DATA = ("requests", "outputs", "reports", "tasks")
 TRUSTED = ("agents/roster.json", "config/owner.json")
 
 
+REPAIR = ("Keep the deliveries as they are and do not redo any job. The owner reviews %s, "
+          "keeps a copy outside the workspace or relies on Git history, removes the file in its own commit, "
+          "then the lead runs report again.")
+
+
+def report_problem(report, rid):
+    """Why an existing report file cannot close the request, or None when it is valid."""
+    if not isinstance(report, dict):
+        return "not a JSON object"
+    if report.get("unreadable"):
+        return "not readable as UTF-8 JSON"
+    missing = [k for k in ("reply_id", "report") if not workflow.filled(report.get(k))]
+    if missing:
+        return "missing " + " and ".join(missing)
+    if report["reply_id"] != rid:
+        return "reply_id %s does not match %s" % (report["reply_id"], rid)
+    return None
+
+
 class Refused(ValueError):
     """An operation the protocol or the roster does not allow."""
 
@@ -219,7 +238,20 @@ class Workspace:
             replies.append(reply)
         report = self.load("reports/%s.json" % rid)
         progress, handoff, states = workflow.evaluate(request, replies, self.roster, report)
+        if report is not None and report_problem(report, rid):
+            # A report file that exists but cannot close the request is not "waiting to collect".
+            progress = "Invalid"
         return request, progress, handoff, states
+
+    def problems(self, rid):
+        """Files that exist but are damaged: (path, reason, safe repair). The tools never change them."""
+        found = []
+        rel = "reports/%s.json" % rid
+        report = self.load(rel)
+        reason = report_problem(report, rid) if report is not None else None
+        if reason:
+            found.append((rel, reason, REPAIR % rel))
+        return found
 
     def find_job(self, jid):
         match = JOB.fullmatch(jid or "")
