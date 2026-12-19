@@ -52,6 +52,10 @@ Where supported, the default setup requests a native check every ten minutes. Co
 | Fixes | Corrections that preserve the original. Follow Counted in Jobs to find the effective version. |
 | Settings | This copy’s version, release date, data schema and official template links |
 
+## Optional read-only board
+
+If you would rather check progress on one screen, deploy the [read-only handoff board](docs/en/dashboard.md) with your own account. It shows who picks up next, what is stuck and where results are, and never writes to the sheet. Try the local demo first; the sheet works the same without it.
+
 ## One request can have many steps
 
 > Have Dots outline the post, Muse research it, Dots write the draft, Review-05 review it and Dots revise it. Bring me the result without publishing.

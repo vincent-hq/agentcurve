@@ -27,6 +27,10 @@ python3 tools/check_mvp.py cases.xlsx
 
 Choose an unused filename. Substitute zh-TW for Traditional Chinese. The check also recalculates the shared handoff cases in [protocol/cases.json](../../protocol/cases.json), which the GitHub edition must pass too. Keep this copy identical to the one in the AgentCurve root. The harness also runs every correction case through the Fixes sheet and recalculates twice for row order: clean, then after a partial sort of Requests C:G, a full row sort, a sort restored by a second sort, a deleted request row, a partial sort of Jobs D:E and a deleted job row. It checks that the moved rows read Invalid, that nothing anywhere is Ready during the hold and that Home warns. The offline View is an array area of fixed size whose unused cells read #N/A; Sheets spills it natively. All of this is offline: the formulas have not yet been checked on a native Google Sheets copy by this harness.
 
+## Read-only board
+
+The optional board lives in dashboard/. Edit dashboard/src only, run `node dashboard/build.mjs` to regenerate the Apps Script files and the demo, then `node --test dashboard/tests` and `node dashboard/build.mjs --check`. The board reads the column headers and Settings keys above; when they change, update dashboard/src/model.js and its tests in the same release. See the [board guide](dashboard.md).
+
 ## Release a version
 
 Both languages share [release.json](../../release.json). Update the semantic version, release date and both summaries together. Increment schema_version when record layout or interpretation changes. Keep the keys and order of Settings stable because Home references those cells. Verify both previews and copy links before release. Apply targeted edits to existing masters to preserve their URLs. Version 0.5.0 uses schema_version 3. Retain the old sheet for reference and reconnect in a new copy.

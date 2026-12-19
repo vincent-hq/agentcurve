@@ -52,6 +52,10 @@ Team 已列好 Claude Duet、ChatGPT Dots、Muse 和 Grok Bot。這次只用 Due
 | Fixes | 記錄補件並保留原稿，依 Jobs 的 Counted 欄找到有效版本 |
 | Settings | 查看副本版號、發布日期、資料結構版本與官方範本連結 |
 
+## 選配：唯讀交接看板
+
+想在一個畫面查看進度時，可以用自己的帳號部署[唯讀交接看板](docs/zh-TW/dashboard.md)。它顯示誰該接手、卡在哪裡、成果在哪，不會寫入試算表。可以先開本機示範，不裝看板也能照常使用。
+
 ## 一筆委託可以安排多個步驟
 
 > 請 Dots 擬大綱、Muse 查資料、Dots 寫初稿、Review-05 審稿，最後請 Dots 依建議定稿。把成果交給我，不要發布。
