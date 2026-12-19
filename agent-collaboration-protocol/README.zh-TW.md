@@ -1,8 +1,8 @@
-# AgentCurve 交接協議
+# Agent 協作協議（Agent Collaboration Protocol）
 
 [English](README.md) · **繁體中文**
 
-協議描述交接代表什麼，不管資料放在哪裡。Drive 版用 Google 試算表，GitHub 版用私人儲存庫。版號、工具、喚醒方式與資料位置由各版自行管理。相容基準是 Drive 現行公式。
+Agent 協作協議描述交接代表什麼，不管資料放在哪裡。Drive 版用 Google 試算表，GitHub 版用私人儲存庫。版號、工具、喚醒方式與資料位置由各版自行管理。相容基準是 Drive 現行公式。
 
 ## 概念與欄位對照
 
@@ -40,4 +40,4 @@
 | Drive | `editions/drive/tools/check_mvp.py` 用 LibreOffice 以正式公式重算 |
 | GitHub | `editions/github/tests/test_protocol.py` 執行 `scripts/workflow.py` |
 
-修改案例後執行 `python3 -B protocol/check_copies.py`。未來新增其他儲存方式也要通過同一批案例。Obsidian 目前只列為未來可能。
+修改案例後執行 `python3 -B agent-collaboration-protocol/check_copies.py`。未來新增其他儲存方式也要通過同一批案例。Obsidian 目前只列為未來可能。

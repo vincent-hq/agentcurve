@@ -25,7 +25,7 @@ node tools/build_mvp.mjs cases.xlsx zh-TW
 python3 tools/check_mvp.py cases.xlsx
 ```
 
-請用未占用的檔名。測英文時將 zh-TW 換成 en。檢查也會重算 [protocol/cases.json](../../protocol/cases.json) 的共用交接案例，GitHub 版必須通過同一批案例。請讓這份副本與 AgentCurve 根目錄的版本保持一致。測試也會用 Fixes 分頁跑完所有補件案例，並為列序重算兩次：先是原狀，再套用只排序 Requests C:G、整列排序、排序後再排回、刪除委託列、只排序 Jobs D:E 與刪除步驟列。確認被移動的列成為 Invalid、暫停期間沒有任何 Ready，且 Home 出現警告。離線 View 是固定大小的陣列區，未使用的格子顯示 #N/A，Sheets 會自動展開。以上都是離線測試，這組測試尚未在原生 Google 試算表副本驗證。
+請用未占用的檔名。測英文時將 zh-TW 換成 en。檢查也會重算 [protocol/cases.json](../../protocol/cases.json) 的 Agent 協作協議案例，GitHub 版必須通過同一批案例。請讓這份副本與 AgentCurve 根目錄的版本保持一致。測試也會用 Fixes 分頁跑完所有補件案例，並為列序重算兩次：先是原狀，再套用只排序 Requests C:G、整列排序、排序後再排回、刪除委託列、只排序 Jobs D:E 與刪除步驟列。確認被移動的列成為 Invalid、暫停期間沒有任何 Ready，且 Home 出現警告。離線 View 是固定大小的陣列區，未使用的格子顯示 #N/A，Sheets 會自動展開。以上都是離線測試，這組測試尚未在原生 Google 試算表副本驗證。
 
 ## 唯讀看板
 

@@ -1,6 +1,6 @@
 # Requests and handoffs
 
-Delegate once in your usual chat. The lead plans the steps, each worker reads only its own job and the upstream work it needs, and the lead brings back one report. The states match the Drive edition and are checked against the same [shared cases](../../protocol/cases.json).
+Delegate once in your usual chat. The lead plans the steps, each worker reads only its own job and the upstream work it needs, and the lead brings back one report. The states match the Drive edition and are checked against the same [Agent Collaboration Protocol cases](../../protocol/cases.json).
 
 ## Team and setup
 

@@ -1,4 +1,4 @@
-# GitHub edition and shared protocol: design draft
+# GitHub edition and the Agent Collaboration Protocol: design draft
 
 The goal: you delegate once in your usual chat, the lead divides the work, members read upstream results themselves and the lead reports back. Drive uses a spreadsheet and GitHub a private repository. The shared protocol describes the result of a handoff. Each edition handles storage, wake-ups and permissions itself. This document is a design. The edition guides and tests show what is implemented.
 
@@ -9,9 +9,9 @@ The goal: you delegate once in your usual chat, the lead divides the work, membe
 3. Tell the lead “Have Kobayashi plan a 30-minute workshop, then have Wen write the invitation from the agenda, then have Kobayashi check the timing. Drafts only.” The three steps share one request. The lead saves the original text and constraints before dispatching. Each pickup reads only this request’s data within its grants and writes back its result. You never move content, edit JSON or run Git.
 4. Sending “AC 開工” or “AC Check in” by itself checks once. Existing conversations continue as usual. The round-by-round review, role cards, decision log, priorities and knowledge base remain advanced options.
 
-## Shared protocol
+## Agent Collaboration Protocol
 
-The root protocol/ folder defines semantics, field mapping and machine-readable cases shared by both editions. Current Drive behavior is the compatibility baseline. Versioning, tool choice, platform scheduling and data location stay with each edition. Future storage must pass the same cases. Obsidian is only a possible future target.
+The root agent-collaboration-protocol/ folder defines semantics, field mapping and machine-readable cases shared by both editions. Current Drive behavior is the compatibility baseline. Versioning, tool choice, platform scheduling and data location stay with each edition. Future storage must pass the same cases. Obsidian is only a possible future target.
 
 | Concept | Required content | Drive | GitHub proposal |
 | --- | --- | --- | --- |

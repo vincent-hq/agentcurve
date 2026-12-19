@@ -28,7 +28,7 @@ Ask Duet. Or open the repository: requests/ holds requests, outputs/ each member
 
 | | What |
 | --- | --- |
-| Tested offline | Dispatch, check-in, delivery, blocking and closing. Read and write grants, path and symlink refusal, no overwrites, the change check against a trusted roster, the legacy roster, and an end-to-end run in an independent copy. The [shared cases](protocol/cases.json) also pass in Drive. |
+| Tested offline | Dispatch, check-in, delivery, blocking and closing. Read and write grants, path and symlink refusal, no overwrites, the change check against a trusted roster, the legacy roster, and an end-to-end run in an independent copy. The [Agent Collaboration Protocol cases](protocol/cases.json) also pass in Drive. |
 | Optional, untested | Native platform schedules, GitHub connectors and the [GitHub Actions example](docs/en/wake.md). |
 | Not supported | Waking an existing chat window, verifying who acted, and read isolation inside one repository. Use [GitHub permissions](docs/en/permissions.md) for that. |
 

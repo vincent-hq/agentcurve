@@ -1,8 +1,8 @@
-# AgentCurve handoff protocol
+# Agent Collaboration Protocol
 
 **English** · [繁體中文](README.zh-TW.md)
 
-The protocol describes what a handoff means, not where it is stored. The Drive edition keeps it in a Google Sheet and the GitHub edition in a private repository. Each edition manages its own version, tools, wake-up schedule and data location. The current Drive formulas are the compatibility baseline.
+The Agent Collaboration Protocol describes what a handoff means, not where it is stored. The Drive edition keeps it in a Google Sheet and the GitHub edition in a private repository. Each edition manages its own version, tools, wake-up schedule and data location. The current Drive formulas are the compatibility baseline.
 
 ## Concepts and field mapping
 
@@ -40,4 +40,4 @@ Repeated check-ins change nothing. Revisions are new requests that reference the
 | Drive | `editions/drive/tools/check_mvp.py` recalculates them in LibreOffice with the published formulas |
 | GitHub | `editions/github/tests/test_protocol.py` runs `scripts/workflow.py` |
 
-Run `python3 -B protocol/check_copies.py` after changing the cases. Any future storage must pass the same cases. Obsidian is only a possible future target.
+Run `python3 -B agent-collaboration-protocol/check_copies.py` after changing the cases. Any future storage must pass the same cases. Obsidian is only a possible future target.
