@@ -340,5 +340,44 @@ class Recovery(Base):
         self.assertTrue(base)
 
 
+    def test_only_canonical_correction_names(self):
+        """Independent review of ef4da68: R001-4.a02.json passed checks and crashed read."""
+        self.five_steps()
+        self.write("outputs/muse/R001-4.json", dict(reply_id="R009-4", agent="muse", status="Submitted",
+                                                     output="WRONG ORIGINAL", rationale="r", open_questions="None"))
+        base = self.commit("[muse] wrong delivery")
+        self.assertEqual(self.correct("muse", "R001-4")[0], 0)
+        good = self.root / "outputs/muse/R001-4.a2.json"
+        for odd in ("R001-4.a02.json", "R001-4.a002.json", "R001-4.a1.json", "R001-4.a2.json.bak", "R001-4.a2.JSON"):
+            with self.subTest(odd):
+                good.rename(good.parent / odd)
+                self.assertIn("R001-4  Invalid", self.ok("duet", "status"))
+                code, text = self.run_ac("dots", "read", "--job", "R001-5")
+                self.assertEqual(code, 1, text)
+                self.assertNotIn("Traceback", text)
+                self.assertIn("non-canonical correction file " + odd, self.ok("muse", "recover", "--job", "R001-4"))
+                with self.assertRaisesRegex(ValueError, "non-canonical correction file"):
+                    check(self.root)
+                self.refused("muse", "verify-change", "--base", base)
+                (good.parent / odd).rename(good)
+        self.ok("dots", "read", "--job", "R001-5")
+        self.ok("muse", "verify-change", "--base", base)
+
+    def test_verify_change_applies_the_same_correction_rules(self):
+        """Security review: verify-change checks the write grant, expiry and turn exactly like correct."""
+        self.dispatch(("dots", "1"), ("muse", "2"))
+        self.write("outputs/dots/R001-1.json", dict(reply_id="R001-1", agent="dots", status="Submitted"))
+        base = self.commit("[dots] wrong delivery")
+        self.assertEqual(self.correct("dots", "R001-1")[0], 0)
+        self.ok("dots", "verify-change", "--base", base)
+        self.roster(lambda m: m["dots"].update(can_write=["outputs/dots/R001-1.json"]))
+        narrowed = self.commit("owner allows only the original file name")
+        self.git("rm", "-q", "--cached", "outputs/dots/R001-1.a2.json")
+        self.git("commit", "-qm", "untrack correction")
+        text = self.refused("dots", "verify-change", "--base", "HEAD")
+        self.assertIn("no write grant for outputs/dots/R001-1.a2.json", text)
+        self.assertTrue(narrowed)
+
+
 if __name__ == "__main__":
     unittest.main()

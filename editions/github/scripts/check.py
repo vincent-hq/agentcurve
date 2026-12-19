@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import workflow  # noqa: E402
-from workspace import JOB, REPAIR, REQUEST, parse, report_problem, validate_roster  # noqa: E402
+from workspace import JOB, REPAIR, REQUEST, correction_files, parse, report_problem, validate_roster  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ID = r"[a-z][a-z0-9-]*"
@@ -60,12 +60,13 @@ def check_protocol(root, roster, public):
             reply = load(target) if re.fullmatch(ID, agent) and target.is_file() else None
             corrections = []
             folder = root / "outputs" / agent
-            if re.fullmatch(ID, agent) and JOB.fullmatch(jid) and folder.is_dir():
-                for path in folder.glob(jid + ".a*.json"):
-                    match = re.fullmatch(re.escape(jid) + r"\.a([0-9]+)\.json", path.name)
-                    if match:
-                        expected.add("outputs/%s/%s" % (agent, path.name))
-                        corrections.append((int(match[1]), load(path)))
+            if re.fullmatch(ID, agent) and JOB.fullmatch(jid):
+                good, odd = correction_files(folder, jid)
+                require(not odd, "%s: non-canonical correction file %s (only %s.a2.json, %s.a3.json). "
+                        "Stop and ask the owner." % (jid, ", ".join(odd), jid, jid))
+                for n, name in good:
+                    expected.add("outputs/%s/%s" % (agent, name))
+                    corrections.append((n, load(folder / name)))
             reply, conflict = workflow.resolve(job, reply, corrections)
             require(not conflict, "%s: %s. Stop and ask the owner." % (jid, conflict))
             if reply is not None and reply.get("agent") not in (None, job.get("agent")):

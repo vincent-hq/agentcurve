@@ -57,6 +57,25 @@ def report_problem(report, rid):
     return None
 
 
+# The only accepted spelling of a correction: <job>.a2.json, <job>.a3.json ... (no leading zeros).
+CORRECTION = r"\.a([2-9]|[1-9][0-9]+)\.json"
+
+
+def correction_files(folder, jid):
+    """([(attempt, file name)], [other names starting with '<job>.a']) inside one member folder."""
+    good, odd = [], []
+    if folder.is_dir():
+        for path in sorted(folder.iterdir()):
+            if not path.name.startswith(jid + ".a"):
+                continue
+            match = re.fullmatch(re.escape(jid) + CORRECTION, path.name)
+            if match and path.is_file() and not path.is_symlink():
+                good.append((int(match[1]), path.name))
+            else:
+                odd.append(path.name)
+    return good, odd
+
+
 class Refused(ValueError):
     """An operation the protocol or the roster does not allow."""
 
@@ -234,29 +253,32 @@ class Workspace:
         return "outputs/%s/%s.json" % (job.get("agent"), job.get("id"))
 
     def records(self, job):
-        """(original, [(attempt, correction)], counted reply, conflict) for one job."""
+        """(original, [(attempt, correction)], counted reply, conflict, counted path) for one job.
+
+        The counted path is the real file name that was read, never a rebuilt one.
+        """
         agent, jid = job.get("agent"), job.get("id")
         if not (isinstance(agent, str) and MEMBER.fullmatch(agent) and isinstance(jid, str) and JOB.fullmatch(jid)):
-            return None, [], None, None
-        original = self.load(self.output_path(job))
-        corrections = []
-        folder = self.path("outputs/" + agent)
-        if folder.is_dir():
-            for path in folder.glob(jid + ".a*.json"):
-                match = re.fullmatch(re.escape(jid) + r"\.a([0-9]+)\.json", path.name)
-                if match:
-                    corrections.append((int(match[1]), self.load("outputs/%s/%s" % (agent, path.name))))
+            return None, [], None, None, None
+        original_path = self.output_path(job)
+        original = self.load(original_path)
+        good, odd = correction_files(self.path("outputs/" + agent), jid)
+        names = dict(good)
+        corrections = [(n, self.load("outputs/%s/%s" % (agent, name))) for n, name in good]
         reply, conflict = workflow.resolve(job, original, corrections)
+        if odd:
+            reply, conflict = workflow.REJECTED, "non-canonical correction file %s (only %s.a2.json, %s.a3.json)" % (
+                ", ".join(odd), jid, jid)
         if isinstance(reply, dict) and reply.get("agent") not in (None, agent):
             reply = dict(reply, reply_id=None)
-        return original, corrections, reply, conflict
+        counted = original_path
+        if corrections and not conflict:
+            counted = "outputs/%s/%s" % (agent, names[max(names)])
+        return original, corrections, reply, conflict, counted
 
     def counted_path(self, job):
-        """The file whose content counts for a job: the original or its latest valid-sequence correction."""
-        _, corrections, _, conflict = self.records(job)
-        if corrections and not conflict:
-            return "outputs/%s/%s.a%d.json" % (job.get("agent"), job.get("id"), max(n for n, _ in corrections))
-        return self.output_path(job)
+        """The real file whose content counts for a job."""
+        return self.records(job)[4] or self.output_path(job)
 
     def state(self, rid):
         request = self.request(rid)
@@ -286,10 +308,7 @@ class Workspace:
             agent, jid = job.get("agent"), job.get("id")
             if not (isinstance(agent, str) and MEMBER.fullmatch(agent) and isinstance(jid, str) and JOB.fullmatch(jid)):
                 continue
-            original, corrections, reply, conflict = self.records(job)
-            rel = self.output_path(job)
-            if corrections:
-                rel = "outputs/%s/%s.a%d.json" % (agent, jid, max(n for n, _ in corrections))
+            original, corrections, reply, conflict, rel = self.records(job)
             reason = conflict or (workflow.reply_problem(job, reply) if reply is not None else None)
             if reason:
                 found.append((rel, reason, "Do not overwrite it or redo finished steps. %s runs "

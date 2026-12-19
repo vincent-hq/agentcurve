@@ -6,13 +6,14 @@ writes. They do not replace GitHub permissions. Nothing here commits or pushes.
 """
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import workflow  # noqa: E402
-from workspace import JOB, LEGACY, MEMBER, REQUEST, Refused, Workspace, git, matches, require  # noqa: E402
+from workspace import CORRECTION, JOB, LEGACY, MEMBER, REQUEST, Refused, Workspace, git, matches, require  # noqa: E402
 
 SCHEMA = 1
 
@@ -250,6 +251,7 @@ def cmd_read(ws, args):
         rel = ws.counted_path(prior)
         ws.demand(args.actor, "read", rel)
         reply = ws.load(rel)
+        require(isinstance(reply, dict) and not reply.get("unreadable"), "Cannot read %s. Ask the lead." % rel)
         say("", "Upstream %s by %s (%s)" % (prior["id"], prior["agent"], rel))
         for key in workflow.REPLY_FIELDS:
             say("  %s: %s" % (key, reply.get(key, "")))
@@ -300,7 +302,7 @@ def cmd_recover(ws, args):
         member = ws.member(actor)
         require(job.get("agent") == actor or (member.get("duty") == "lead" and
                 ws.can(actor, "read", "requests/%s.json" % request.get("id"))), "%s cannot diagnose %s" % (actor, args.job))
-    original, corrections, reply, conflict = ws.records(job)
+    original, corrections, reply, conflict, _ = ws.records(job)
     used = 1 + len(corrections)
     say("%s %s (request %s, attempt %d of %d)" % (job["id"], states[index], progress, used, workflow.MAX_ATTEMPTS))
     if conflict:
@@ -322,6 +324,18 @@ def cmd_recover(ws, args):
             % (workflow.reply_problem(job, reply), job["agent"], job["id"], used + 1, workflow.MAX_ATTEMPTS))
 
 
+def correction_open(ws, request, jobs, index, reported=None):
+    """A correction counts only before the report and while its job is the next open step."""
+    rid = request["id"]
+    if reported is None:
+        reported = ws.path("reports/%s.json" % rid).exists()
+    require(not reported, "%s is already reported. Corrections expired." % rid)
+    replies = [ws.records(other)[2] for other in jobs]
+    replies[index] = None
+    _, _, pending = workflow.evaluate(request, replies, ws.roster)
+    require(pending[index] == "Ready", "%s is not the next open step (%s). Ask the owner." % (jobs[index]["id"], pending[index]))
+
+
 def cmd_correct(ws, args):
     """Add a correction record for a written but wrong delivery. Never replaces a file."""
     actor = args.actor
@@ -331,18 +345,14 @@ def cmd_correct(ws, args):
     rid = request["id"]
     require(job.get("agent") == actor, "%s is assigned to %s, not %s" % (job["id"], job.get("agent"), actor))
     require(workflow.filled(args.reason), "Give the reason for the correction")
-    original, corrections, reply, conflict = ws.records(job)
+    original, corrections, reply, conflict, _ = ws.records(job)
     require(original is not None, "Nothing was written for %s. Use deliver." % job["id"])
     require(not conflict, "%s has a conflict (%s). Ask the owner." % (job["id"], conflict))
     problem = workflow.reply_problem(job, reply)
     require(problem, "%s already counts as %s, which is final. Nothing was written." % (job["id"], reply.get("status")))
     attempt = 1 + len(corrections) + 1
     require(attempt <= workflow.MAX_ATTEMPTS, "Attempt limit of %d reached. Ask the owner." % workflow.MAX_ATTEMPTS)
-    require(not ws.path("reports/%s.json" % rid).exists(), "%s is already reported. Corrections expired." % rid)
-    replies = [ws.records(other)[2] for other in jobs]
-    replies[index] = None
-    _, _, pending = workflow.evaluate(request, replies, ws.roster)
-    require(pending[index] == "Ready", "%s is not the next open step (%s). Ask the owner." % (job["id"], pending[index]))
+    correction_open(ws, request, jobs, index)
     demand_all(ws, actor, worker_needs(ws, request, index)[1])
     previous = ws.output_path(job) if attempt == 2 else "outputs/%s/%s.a%d.json" % (actor, job["id"], attempt - 1)
     record = dict({"schema_version": SCHEMA, "reply_id": job["id"], "agent": actor, "operator": actor,
@@ -424,7 +434,7 @@ def cmd_verify(ws, args):
             continue
         try:
             require(status == "A", "only new files are allowed")
-            check_addition(ws, actor, path)
+            check_addition(ws, actor, path, args.base)
         except Refused as error:
             problems.append("%s %s: %s" % (status, path, error))
     if problems:
@@ -432,21 +442,27 @@ def cmd_verify(ws, args):
     say("Change allowed for %s by the roster at %s (%d files). The ID is not verified." % (actor, args.base, len(changes)))
 
 
-def check_addition(ws, actor, path):
+def check_addition(ws, actor, path, base):
     member = ws.member(actor)
     parts = path.split("/")
     ws.path(path)
-    correction = re.fullmatch(r"(R[0-9]{3,}-[1-9][0-9]*)\.a([0-9]+)\.json", parts[-1]) if len(parts) == 3 else None
+    correction = re.fullmatch(r"(R[0-9]{3,}-[1-9][0-9]*)" + CORRECTION, parts[-1]) if len(parts) == 3 else None
     if correction and parts[0] == "outputs":
         require(parts[1] == actor, "correction for another member")
+        require(member.get("duty") == "worker", "%s is not a worker" % actor)
         request, progress, jobs, states, index = ws.find_job(correction[1])
         require(jobs[index].get("agent") == actor, "job assigned to someone else")
-        _, corrections, _, conflict = ws.records(jobs[index])
+        _, corrections, _, conflict, counted = ws.records(jobs[index])
         require(not conflict, conflict or "")
-        require(int(correction[2]) == max(n for n, _ in corrections), "not the latest attempt")
+        require(counted == path, "not the counted attempt (%s)" % counted)
         require(states[index] in ("Returned", "Blocked"), "job reads as " + states[index])
         require(progress != "Invalid", "request reads as Invalid")
-        demand_all(ws, actor, worker_needs(ws, request, index)[1])
+        ws.demand(actor, "write", path)
+        rid = request["id"]
+        reported = subprocess.run(["git", "-C", str(ws.root), "cat-file", "-e",
+                                   "%s:./reports/%s.json" % (base, rid)], capture_output=True).returncode == 0
+        correction_open(ws, request, jobs, index, reported)
+        demand_all(ws, actor, [n for n in worker_needs(ws, request, index)[1] if n[0] == "read"])
     elif len(parts) == 3 and parts[0] == "outputs" and parts[2].endswith(".json"):
         require(parts[1] == actor, "delivery for another member")
         jid = parts[2][:-5]

@@ -1198,6 +1198,79 @@
      "Invalid"
     ]
    }
+  },
+  {
+   "id": "conflicting-second-attempt-by-another-member",
+   "covers": [
+    "correction",
+    "overreach"
+   ],
+   "requires": [
+    "corrections"
+   ],
+   "mode": "Sequence",
+   "steps": [
+    {
+     "agent": "dots",
+     "reply": "incomplete",
+     "corrections": [
+      {
+       "reply": "submitted",
+       "agent": "muse"
+      },
+      {
+       "reply": "submitted"
+      }
+     ]
+    },
+    [
+     "muse",
+     "none"
+    ]
+   ],
+   "expect": {
+    "progress": "Invalid",
+    "jobs": [
+     "Invalid",
+     "Waiting"
+    ]
+   }
+  },
+  {
+   "id": "conflicting-second-attempt-without-reason",
+   "covers": [
+    "correction"
+   ],
+   "requires": [
+    "corrections"
+   ],
+   "mode": "Sequence",
+   "steps": [
+    {
+     "agent": "dots",
+     "reply": "incomplete",
+     "corrections": [
+      {
+       "reply": "incomplete",
+       "reason": ""
+      },
+      {
+       "reply": "submitted"
+      }
+     ]
+    },
+    [
+     "muse",
+     "none"
+    ]
+   ],
+   "expect": {
+    "progress": "Invalid",
+    "jobs": [
+     "Invalid",
+     "Waiting"
+    ]
+   }
   }
  ],
  "corrections": {
