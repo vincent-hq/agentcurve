@@ -56,6 +56,12 @@ Off by default. Only the owner turns them on in config/owner.json:
 
 The owner picks channel and recipient, as names, never links. by names a roster member with duty notifier, who may only write `notices/*.json` and sends only through an integration its platform already has, such as LINE, Slack or Discord.
 
+Add this member to the array in `agents/roster.json`. Choose a trusted tool because it needs to read every request, delivery and report.
+
+```json
+{"id":"bell","duty":"notifier","platform":"Manual","pickup":"Manual","can_read":["requests/*.json","outputs/*/*.json","reports/*.json"],"can_write":["notices/*.json"]}
+```
+
 1. `notice --as bell` lists new events: the next Sequence step can start (`R001-1.delivered`), the lead can collect (`R001.collect`) or the request is reported (`R001.reported`).
 2. `notice --as bell --claim R001-1.delivered` adds a record holding only the event and the member, and shows the fixed message this one time, such as “R001-1 is delivered. Say AC Check in to muse.” Messages carry IDs only, never request text, results or links.
 3. A claimed event cannot be claimed again and its message is never shown again. If sending fails, tell the owner and do not retry.
@@ -64,7 +70,7 @@ With sync set to local, only one workspace may send notices. With a shared remot
 
 ## Without the tool
 
-If an assistant can read and write files but cannot run Python, it follows the same rules by hand. The lead adds `requests/R001.json` with `id`, `created_by`, `original_request`, `source`, `constraints`, `mode`, `job_count`, `jobs` (each with `id`, `agent`, `assignment` and optional `role`) and `dispatch` set to `Sent` last. A worker adds `outputs/<own ID>/<job ID>.json` with `reply_id`, `agent`, `status` (`Submitted` or `Blocked`), `output`, `rationale` and `open_questions`. The lead adds `reports/R001.json` with `reply_id` and `report`. Never edit an existing file. Someone who can run the check should confirm the result.
+If an assistant can read and write files but cannot run Python, it follows the same rules by hand. The lead adds `requests/R001.json` with `id`, `created_by`, `original_request`, `source`, `constraints`, `mode`, `job_count`, `jobs` (each with `id`, `agent`, `assignment` and optional `role`) and `dispatch` set to `Sent` last. A worker adds `outputs/<own ID>/<job ID>.json` with `reply_id`, `agent`, `status` (`Submitted` or `Blocked`), `output`, `rationale` and `open_questions`. The lead adds `reports/R001.json` with `lead` (the lead ID), `reply_id` and `report`. Never edit an existing file. Someone who can run the check should confirm the result.
 
 ## Sync
 

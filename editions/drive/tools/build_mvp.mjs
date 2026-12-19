@@ -46,7 +46,7 @@ rules.splice(1,8,...[
  ['PM-01 · Dispatch','只在使用者委託時派工。先完成自己負責的前置工作。讀 Team 和 Requests，指定成員的 C 欄須為 Manual 或 Scheduled，否則停下請本人連接。在 Requests 最後一筆下方的空列開單。依序填 Requests C:F 原始委託、定稿全文與版本或可讀來源、使用者指定條件與未知（無填無）、預設 Sequence（明確要求獨立同時做才用 Parallel）。保留必要全文和依據，不能只給另一平台看不到的連結。'],
  ['PM-01 · Dispatch','填 Requests L 為預計步驟數。讀回 A，在 Jobs 末尾按順序新增每個步驟，成員可重複。填 B 委託編號、D 成員代號、E 具體工作，按指定順序分工。確認資料與原委託一致、G 尚空。先確認 Home 列序檢查正常，把 Requests N 與每個步驟 Jobs N 的顯示值逐字抄到同列 M，最後才寫 Requests G 為 Sent。回讀 B 為 Active 才報已派工。改稿另開新單附原編號。使用者查進度時也巡檢。'],
  ['Worker','巡檢 Jobs，找 D 等於自己且 C 為 Ready、Requests B 為 Active 的第一列。依 B 讀 Requests A:G 原文與限制。Sequence 須讀同單所有前棒，確認已 Returned，依前棒 Jobs L 讀 G:I 或 Fixes 指定列 F:H。Parallel 只依原委託。依原委託用自己的工具執行 E。確認仍 Active、Ready 且 F:J 全空，填 F 為本列 A、G 實際結果與可用連結或成果全文、H 依據及決策、I 未決事項（無填無），最後填 J 為 Submitted。無法完成時只填 F、I 原因，最後 J 填 Blocked。回讀 C。'],
- ['PM-01 · Return','巡檢 Requests，優先處理第一筆 Returned 或 Blocked。重讀同單全部 Jobs 和原文，核對回覆碼，依 Jobs L 讀算數的版本。Returned 時整合成果、連結、依據與待決事項。Blocked 時說明原因及已完成部分。確認 B 未變且 H:I 空，填 H 為 A、I 為完整回報，回讀 B 為 Done 或 Stopped。將結果回覆原對話，不能主動回覆就保留在 I，使用者說「AC 開工」時一併帶回最新回報。無新回件則告知進度。不要重新派工。'],
+ ['PM-01 · Return','巡檢 Requests，優先處理第一筆 Returned 或 Blocked。重讀同單全部 Jobs 和原文，核對回覆碼，依 Jobs L 讀有效版本。Returned 時整合成果、連結、依據與待決事項。Blocked 時說明原因及已完成部分。確認 B 未變且 H:I 空，填 H 為 A、I 為完整回報，回讀 B 為 Done 或 Stopped。將結果回覆原對話，不能主動回覆就保留在 I，使用者說「AC 開工」時一併帶回最新回報。無新回件則告知進度。不要重新派工。'],
  ['All · Growth','只在末尾追加，勿插入、刪除、排序或搬移原始列，也不要只排序部分欄位。要依狀態查看請用 View。Home 的列序檢查出現警告時立即停止派工與交付，請本人用復原或版本記錄還原。若剩餘空列不足，總管先在分頁底部新增足夠列，再確認公式延伸。依使用者要求可在 Team 末尾填 A 唯一英數或連字號代號、B 平台，請新成員使用 E 的設定。保留 Team E、Requests A:B、J:K、N，Jobs A、C、K、L、N 與 Fixes J:K 的公式。依輸入欄判斷空列，不整列寫入。若無擴列權限，請本人在底部加列。'],
  ['All · Recovery','只有自己已寫入但錯誤的交付（Jobs C 為 Invalid 且 F:J 有值）才修正。不改 Jobs，在 Fixes 末尾新增一列：A 原工作編號、B 填 2（第二次修正填 3）、C 本人代號、D 原因、E 原工作編號、F:H 完整成果，最後 I 填 Submitted 或 Blocked。最多修正兩次。Returned 與 Blocked 不修正。指令或寫入被拒而沒有留下資料時，直接重做同一步。外部動作結果不明時填 Blocked 並請本人確認，禁止自動重發。讀前棒或收件時依 Jobs L：Jobs 讀該列 G:I，Fixes row N 讀 Fixes 第 N 列 F:H。']
 ]);
@@ -89,7 +89,7 @@ const [checkLabel, checkOk, checkWarn] = locale === 'en' ? rowCheck
   : ['列序檢查', '列序正常', '列與戳記不符，已暫停放行新步驟。請停止派工與交付，復原排序或刪除，或還原版本。'];
 home.push([checkLabel, `=IF(${ROW_CHECK}>0,${ROW_CHECK}&" ${checkWarn}","${checkOk}")`]);
 home.push([locale === 'en' ? 'View' : '依狀態查看', locale === 'en' ? viewTitle
-  : 'View 分頁依狀態列出步驟、指派、狀態與算數版本，不顯示成果。成果請依 Jobs L 讀取，填寫只在 Jobs 與 Fixes。']);
+  : 'View 分頁依狀態列出步驟、指派、狀態與有效版本，不顯示成果。成果請依 Jobs L 讀取，填寫只在 Jobs 與 Fixes。']);
 
 // AC-01: correction records keep the original delivery and link by job ID.
 const fixSheet = grid('Fixes', [14,10,16,30,15,52,38,35,14,14,16], 2, 65,
