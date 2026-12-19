@@ -25,7 +25,7 @@ Progress is derived from the plan, the deliveries and the report. Nobody writes 
 - **Sequence** opens only the first unfinished job. Later jobs wait as **Waiting**. **Parallel** makes every job **Ready** at once.
 - A delivery counts as **Returned** only with the matching reply ID, status Submitted and output, rationale and open questions filled. **Blocked** needs the matching ID and a reason. A delivery to a job that is not Ready yet makes it **Invalid**.
 - In Sequence a Blocked job stops the rest and the request reads **Blocked**. In Parallel the request stays **Active** until every other job has ended.
-- When every job is Returned the request reads **Returned**. The lead's report turns Returned into **Done** and Blocked into **Stopped**. A report written earlier makes the request Invalid. Closing a request never approves an external action.
+- When every job is Returned the request reads **Returned**. The lead's report turns Returned into **Done** and Blocked into **Stopped**. A report written earlier makes the request Invalid.
 
 Only a written but wrong delivery may be corrected, by the same assigned member, with a new record naming the job, the attempt (2 or 3) and the reason. The original stays. Returned and Blocked are final. A command refused before writing needs no correction. An external action with an unknown result is reported as Blocked and the owner decides. Conflicts (a correction without a wrong original, after a valid attempt, with a gap or repeated number, beyond three attempts, by another member or without a reason) make the job Invalid. A correction before the job’s turn stays Invalid like an early delivery. The next step and the lead always read the counted version.
 

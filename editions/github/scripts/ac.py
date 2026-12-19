@@ -399,7 +399,7 @@ def cmd_report(ws, args):
     rel = "reports/%s.json" % rid
     ws.create(rel, {"schema_version": SCHEMA, "reply_id": rid, "lead": actor, "report": text})
     _, progress, _, _ = ws.state(rid)
-    say("%s %s. Closing does not approve any external action." % (rid, progress))
+    say("%s %s." % (rid, progress))
 
 
 MESSAGES = {

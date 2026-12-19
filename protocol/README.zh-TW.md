@@ -25,7 +25,7 @@
 - **Sequence** 只開放第一個未完成的步驟，其餘為 **Waiting**。**Parallel** 讓所有步驟同時 **Ready**。
 - 回覆編號相符、狀態 Submitted，且成果、依據、未決事項都有內容，才算 **Returned**。**Blocked** 要有相符編號與原因。工作還沒 Ready 就交付，該步驟成為 **Invalid**。
 - Sequence 遇到 Blocked 會擋下後續，委託成為 **Blocked**。Parallel 則維持 **Active**，等其他步驟結束。
-- 全部 Returned 時委託為 **Returned**。總管回報後，Returned 成為 **Done**，Blocked 成為 **Stopped**。太早回報會讓委託變成 Invalid。結案不代表使用者核准任何對外行動。
+- 全部 Returned 時委託為 **Returned**。總管回報後，Returned 成為 **Done**，Blocked 成為 **Stopped**。太早回報會讓委託變成 Invalid。
 
 只有已寫入但錯誤的交付可以修正。由同一位獲派者新增修正紀錄，寫明工作、第幾次（2 或 3）與原因，原始資料保留。Returned 與 Blocked 是最終結果。寫入前就被拒絕的指令不需要修正。外部動作結果不明時回報 Blocked，交由本人決定。修正沒有錯誤的原始交付、在有效嘗試之後再修正、次數跳號或重複、超過三次、由他人代寫或缺少原因，都屬衝突，該工作成為 Invalid。還沒輪到就修正，和提早交付一樣是 Invalid。下一棒與總管一律讀取有效版本。
 
