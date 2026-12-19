@@ -10,7 +10,7 @@
   var source = {
     config: function () { return call('dashboardConfig'); },
     snapshot: function () { return call('dashboardSnapshot'); },
-    detail: function (id) { return call('dashboardDetail', id); },
+    detail: function (id, sheetId) { return call('dashboardDetail', {requestId: id, sheetId: sheetId}); },
     bind: function (url) { return call('dashboardBind', url); },
     forget: function () { return call('dashboardForget'); }
   };

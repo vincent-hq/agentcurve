@@ -20,11 +20,11 @@ The demo and the web app share the same interface code. Only the data source dif
 | Closed with results | Done and Stopped requests. The report is read only when you open it |
 | Team | Members, pickup mode and last check from Team. A check without a time reads Time unknown. Ready means a step can be picked up, not that the member is working or online |
 
-Lists hold only IDs, members, assignments and states. Results, rationale, open questions, correction reasons and lead reports are read only when you open the details, from the version named in the Counted column of Jobs. Only https links are listed, with their domain.
+Lists include request text, IDs, members, assignments and states. The server reads the full ranges. It sends results, rationale, open questions, correction reasons and lead reports to the browser only when you open details. Jobs Counted identifies the effective version. Only https links are listed, with their domain.
 
 The Copy “AC Check in” button only puts those words on the clipboard for you to paste into that member’s chat. It is not offered while rows are on hold or when the latest read failed.
 
-A failed read is shown as a failure, never as an empty queue. If an earlier read succeeded, that data stays on screen with its read time and the reason for the failure.
+A failed read is shown as a failure, never as an empty queue. Going offline retains the last snapshot and its timestamp. Access denial, a missing sheet or an incompatible schema clears the old view. Reopen details after a successful refresh.
 
 ## Personal or shared deployment
 

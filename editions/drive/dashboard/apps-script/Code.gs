@@ -256,7 +256,10 @@ function doGet() {
 }
 
 function dashboardConfig() {
-  return {bound: !!boundId_(), appUrl: ScriptApp.getService().getUrl() || ''};
+  var url = '';
+  // The optional Home shortcut must not prevent the board from opening.
+  try { url = ScriptApp.getService().getUrl() || ''; } catch (e) {}
+  return {bound: !!boundId_(), appUrl: url};
 }
 
 function dashboardBind(value) {
@@ -279,9 +282,11 @@ function dashboardSnapshot() {
   return id ? read_(id) : {ok: false, code: 'unbound'};
 }
 
-function dashboardDetail(requestId) {
+function dashboardDetail(query) {
   var id = boundId_();
   if (!id) return {ok: false, code: 'unbound'};
+  if (!query || query.sheetId !== id) return {ok: false, code: 'unbound'};
+  var requestId = query.requestId;
   if (!/^R[0-9]{3,}$/.test(String(requestId))) return {ok: false, code: 'gone'};
   var raw = fetch_(id);
   if (!raw.ok) return raw;
@@ -300,7 +305,9 @@ function read_(id) {
   var raw = fetch_(id);
   if (!raw.ok) return raw;
   try {
-    return AgentCurveModel.snapshot(raw.values, {title: raw.title, readAt: new Date().toISOString()});
+    var snapshot = AgentCurveModel.snapshot(raw.values, {title: raw.title, readAt: new Date().toISOString()});
+    snapshot.sheetId = id;
+    return snapshot;
   } catch (e) {
     return failure_(e);
   }

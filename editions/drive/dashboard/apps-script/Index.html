@@ -802,30 +802,67 @@ var AgentCurveUI = (function (Model, Text) {
     function failure(result) {
       return {ok: false, code: (result && result.code) || 'unknown', why: (result && result.why) || ''};
     }
+    // A request number is unique only within a single sheet and snapshot.
+    // Replacing the detail map also invalidates any pending detail callbacks.
+    var generation = 0;
+    function clearBoard() {
+      generation++;
+      state.snap = state.view = state.error = null;
+      state.details = {};
+      state.openDetail = {};
+      state.loading = state.showClosed = false;
+    }
+    function clearOnFailure(code) {
+      if (['denied', 'notfound', 'schema', 'master', 'unbound'].indexOf(code) !== -1) {
+        clearBoard();
+        return true;
+      }
+      return false;
+    }
+    function forget() {
+      clearBoard();
+      state.loading = true;
+      var token = generation;
+      render();
+      source.forget().then(function () {
+        if (token !== generation) return;
+        state.bound = state.loading = false;
+        render();
+      }, function () {
+        if (token !== generation) return;
+        state.loading = false;
+        state.error = failure({code: 'network'});
+        render();
+      });
+    }
     function load(promise) {
+      var token = ++generation;
       state.loading = true;
       render();
       return promise.then(function (result) {
+        if (token !== generation) return;
         if (result && result.ok) {
           state.snap = result;
           state.view = Model.derive(result);
           state.error = null;
           state.bound = true;
           state.details = {};
+          state.openDetail = {};
           say(f(t().readAt, {t: time(result.readAt)}));
         } else if (result && result.code === 'unbound') {
+          clearBoard();
           state.bound = false;
-          state.snap = null;
-          state.view = null;
-          state.error = null;
         } else {
+          clearOnFailure(result && result.code);
           state.error = failure(result);
           say(t().errors.title);
         }
       }, function () {
+        if (token !== generation) return;
         state.error = failure({code: 'network'});
         say(t().errors.title);
       }).then(function () {
+        if (token !== generation && state.loading) return;
         state.loading = false;
         render();
       });
@@ -1045,8 +1082,15 @@ var AgentCurveUI = (function (Model, Text) {
       var open = !state.openDetail[flow.id];
       state.openDetail[flow.id] = open;
       if (open && !state.details[flow.id]) {
-        source.detail(flow.id).then(function (d) { state.details[flow.id] = d || {ok: false}; },
-          function () { state.details[flow.id] = {ok: false}; }).then(render);
+        var details = state.details;
+        source.detail(flow.id, state.snap.sheetId).catch(function () {
+          return {ok: false, code: 'network'};
+        }).then(function (d) {
+          if (details !== state.details) return;
+          if (d && !d.ok && clearOnFailure(d.code)) state.error = failure(d);
+          else details[flow.id] = d || {ok: false};
+          render();
+        });
       }
       render();
       var el = document.getElementById('d-' + flow.id);
@@ -1123,7 +1167,7 @@ var AgentCurveUI = (function (Model, Text) {
         render();
         source.bind(input.value).then(function (res) {
           state.setupBusy = false;
-          if (res && res.ok) { state.snap = res; state.view = Model.derive(res); state.bound = true; state.error = null; }
+          if (res && res.ok) { clearBoard(); state.snap = res; state.view = Model.derive(res); state.bound = true; state.error = null; }
           else state.setupError = message(failure(res));
           render();
         }, function () { state.setupBusy = false; state.setupError = message({code: 'network'}); render(); });
@@ -1135,13 +1179,11 @@ var AgentCurveUI = (function (Model, Text) {
     }
     function homeLink() {
       var T = t(), S = T.setup;
-      if (!state.appUrl || !state.view) return null;
+      if (!state.view || (!state.appUrl && !source.forget)) return null;
       var formula = '=HYPERLINK("' + state.appUrl + '","' + (lang() === 'en' ? 'Dashboard' : '查看進度') + '")';
       return h('details', {class: 'homelink'}, h('summary', {text: S.linkTitle}),
-        h('p', {text: S.linkBody}), h('code', {class: 'formula', text: formula}),
-        source.forget ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: function () {
-          source.forget().then(function () { state.bound = false; state.snap = null; state.view = null; render(); });
-        }, text: S.forget}) : null);
+        state.appUrl ? [h('p', {text: S.linkBody}), h('code', {class: 'formula', text: formula})] : null,
+        source.forget ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: forget, text: S.forget}) : null);
     }
     function failed() {
       var T = t(), e = state.error;
@@ -1150,9 +1192,7 @@ var AgentCurveUI = (function (Model, Text) {
         h('h2', {text: T.errors.title}), h('p', {text: message(e)}),
         h('div', {class: 'row'},
           h('button', {class: 'btn btn-act', type: 'button', onclick: refresh, text: T.errors.retry}),
-          rebind ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: function () {
-            source.forget().then(function () { state.bound = false; state.error = null; render(); });
-          }, text: T.errors.rebind}) : null));
+          rebind ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: forget, text: T.errors.rebind}) : null));
     }
     function skeleton() {
       return h('section', {class: 'bay skeleton', 'aria-busy': 'true'}, h('p', {class: 'sr', text: t().reading}),
@@ -1179,7 +1219,7 @@ var AgentCurveUI = (function (Model, Text) {
     var api = {
       refresh: refresh, render: render, state: state,
       setLang: function (l) { state.lang = l; render(); },
-      reset: function () { state.snap = null; state.view = null; state.error = null; state.bound = true; state.details = {}; state.openDetail = {}; }
+      reset: function () { clearBoard(); state.bound = true; }
     };
     render();
     Promise.resolve(source.config ? source.config() : {bound: true}).then(function (cfg) {
@@ -1206,7 +1246,7 @@ var AgentCurveUI = (function (Model, Text) {
   var source = {
     config: function () { return call('dashboardConfig'); },
     snapshot: function () { return call('dashboardSnapshot'); },
-    detail: function (id) { return call('dashboardDetail', id); },
+    detail: function (id, sheetId) { return call('dashboardDetail', {requestId: id, sheetId: sheetId}); },
     bind: function (url) { return call('dashboardBind', url); },
     forget: function () { return call('dashboardForget'); }
   };

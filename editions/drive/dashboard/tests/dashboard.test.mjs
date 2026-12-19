@@ -185,10 +185,11 @@ test('each account binds and reads only its own copy', () => {
   gs.as('b');
   assert.equal(ctx.dashboardSnapshot().code, 'unbound', 'account b never sees account a binding');
   assert.equal(ctx.dashboardBind(ID_B).locale, 'en');
+  assert.equal(ctx.dashboardDetail({requestId: 'R001', sheetId: ID_A}).code, 'unbound');
   gs.as('a');
   assert.equal(ctx.dashboardSnapshot().title, zh.title);
-  assert.equal(ctx.dashboardDetail('R002').ok, true);
-  assert.equal(ctx.dashboardDetail('R002"); x').code, 'gone');
+  assert.equal(ctx.dashboardDetail({requestId: 'R002', sheetId: ID_A}).ok, true);
+  assert.equal(ctx.dashboardDetail({requestId: 'R002"); x', sheetId: ID_A}).code, 'gone');
   assert.ok(gs.calls.filter(c => c[1] === 'batchGet').every(c => c[3] === 'FORMATTED_VALUE'));
   assert.ok(gs.calls.every(c => c[2] === ID_A ? c[0] === 'a' : true));
 });
@@ -201,7 +202,7 @@ test('revoked access and deleted copies read as failures, not empty queues', () 
   assert.ok(gs.ctx.dashboardBind(ID_A).ok);
   files[ID_A].readers = [];
   assert.deepEqual(JSON.parse(JSON.stringify(gs.ctx.dashboardSnapshot())), {ok: false, code: 'denied'});
-  assert.equal(gs.ctx.dashboardDetail('R001').code, 'denied');
+  assert.equal(gs.ctx.dashboardDetail({requestId: 'R001', sheetId: ID_A}).code, 'denied');
   delete files[ID_A];
   assert.equal(gs.ctx.dashboardSnapshot().code, 'notfound');
   gs.ctx.dashboardForget();
@@ -237,4 +238,43 @@ test('committed build matches src', () => {
   for (const [name, content] of Object.entries(outputs)) {
     assert.equal(readFileSync(new URL('../' + name, import.meta.url), 'utf8'), content, name + ' is stale');
   }
+});
+
+test('refresh closes old details, ignores late replies and clears data on access loss', async () => {
+  const events = {};
+  function element() {
+    return {style: {setProperty() {}}, appendChild() {}, focus() {},
+      setAttribute(k, v) { if (k === 'id') this.id = v; },
+      addEventListener(k, fn) { if (this.id) events[this.id + ':' + k] = fn; }};
+  }
+  const document = {createElement: element, createElementNS: element, createTextNode: element,
+    documentElement: {}, getElementById: () => null};
+  const ctx = {AgentCurveModel: Model, AgentCurveText: Text, document, window: {scrollTo() {}}, setTimeout};
+  vm.runInNewContext(readFileSync(new URL('../src/ui.js', import.meta.url), 'utf8'), ctx);
+  let response = {...Model.snapshot(sheet()), sheetId: ID_A}, finish;
+  const ui = ctx.AgentCurveUI.start(element(), {
+    snapshot: async () => response,
+    detail: (id, copy) => {
+      assert.equal(id, 'R001');
+      assert.equal(copy, ID_A);
+      return new Promise(resolve => { finish = resolve; });
+    }
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  events['d-R001:click']();
+  assert.equal(ui.state.openDetail.R001, true);
+  response = {...Model.snapshot(sheet('en')), sheetId: ID_B};
+  await ui.refresh();
+  assert.equal(ui.state.openDetail.R001, undefined);
+  finish({ok: true, report: 'old sheet'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ui.state.details.R001, undefined);
+  response = {ok: false, code: 'network'};
+  await ui.refresh();
+  assert.equal(ui.state.snap.sheetId, ID_B);
+  response = {ok: false, code: 'denied'};
+  await ui.refresh();
+  assert.equal(ui.state.snap, null);
+  assert.equal(ui.state.view, null);
+  assert.equal(ui.state.error.code, 'denied');
 });
