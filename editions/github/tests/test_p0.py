@@ -379,5 +379,130 @@ class Recovery(Base):
         self.assertTrue(narrowed)
 
 
+class Notices(Base):
+    """AC-02: the owner chooses a channel and recipient; one fixed message per event, never repeated."""
+    use_git = True
+
+    def enable(self, enabled=True, **notify):
+        self.roster(lambda m: None)
+        path = self.root / "agents/roster.json"
+        members = json.loads(path.read_text())
+        members.append({"id": "bell", "duty": "notifier", "platform": "Fictional chat", "pickup": "Manual",
+                        "can_read": ["requests/*.json", "outputs/*/*.json", "reports/*.json"],
+                        "can_write": ["notices/*.json"]})
+        path.write_text(json.dumps(members))
+        config = self.root / "config/owner.json"
+        data = json.loads(config.read_text())
+        data["notify"] = dict(dict(enabled=enabled, channel="Fictional chat", recipient="team room", by="bell"), **notify)
+        config.write_text(json.dumps(data, ensure_ascii=False))
+        return self.commit("owner turns notices on")
+
+    def test_off_by_default_and_owner_only(self):
+        self.refused("dots", "notice")
+        self.enable(enabled=False)
+        self.assertIn("Notices are off", self.refused("bell", "notice"))
+
+    def test_link_as_recipient_is_rejected(self):
+        self.enable(recipient="https://example.com/hook")
+        self.assertIn("not a link", self.refused("bell", "notice"))
+
+    def test_one_message_per_event_without_content(self):
+        self.enable()
+        self.dispatch()
+        self.assertIn("No new notices", self.ok("bell", "notice"))
+        self.deliver("dots", "R001-1", output="Secret draft text")
+        base = self.commit("[dots] delivery")
+        listed = self.ok("bell", "notice")
+        self.assertIn("R001-1.delivered  R001-1 已交付，請對 muse 說 AC 開工", listed)
+        self.assertNotIn("Secret", listed)
+        self.assertNotIn("Fictional request", listed)
+        claimed = self.ok("bell", "notice", "--claim", "R001-1.delivered")
+        self.assertIn("team room", claimed)
+        self.assertNotIn("Secret", claimed)
+        self.assertIn("already claimed", self.refused("bell", "notice", "--claim", "R001-1.delivered"))
+        self.assertIn("No new notices", self.ok("bell", "notice"))
+        self.ok("bell", "verify-change", "--base", base)
+        self.refused("dots", "verify-change", "--base", base)
+        check(self.root)
+        self.assertNotIn("team room", (self.root / "notices/R001-1.delivered.json").read_text())
+        self.deliver("muse", "R001-2")
+        self.assertIn("R001.collect  R001 可以收件了，請對 duet 說 AC 開工", self.ok("bell", "notice"))
+        self.assertIn("not a current event", self.refused("bell", "notice", "--claim", "R001-9.delivered"))
+        self.refused("dots", "notice", "--claim", "R001.collect")
+
+    def test_records_hold_only_event_and_member(self):
+        """Independent review: an edited message, an extra field or an invented event must not pass."""
+        self.enable()
+        self.dispatch()
+        self.deliver("dots", "R001-1")
+        base = self.commit("[dots] delivery")
+        self.ok("bell", "notice", "--claim", "R001-1.delivered")
+        record = self.root / "notices/R001-1.delivered.json"
+        self.assertEqual(json.loads(record.read_text()), {"schema_version": 1, "event": "R001-1.delivered", "by": "bell"})
+        good = record.read_text()
+        bad = {"message": dict(schema_version=1, event="R001-1.delivered", by="bell", message="Any text"),
+               "extra": dict(schema_version=1, event="R001-1.delivered", by="bell", channel="x"),
+               "other author": dict(schema_version=1, event="R001-1.delivered", by="dots")}
+        for name, data in bad.items():
+            with self.subTest(name):
+                record.write_text(json.dumps(data))
+                self.refused("bell", "verify-change", "--base", base)
+                with self.assertRaises(ValueError):
+                    check(self.root)
+        record.write_text(good)
+        self.ok("bell", "verify-change", "--base", base)
+        for fake in ("R001-99.delivered", "R001-2.delivered", "R001.reported", "R001.collect"):
+            with self.subTest(fake):
+                path = self.root / ("notices/%s.json" % fake)
+                path.write_text(json.dumps(dict(schema_version=1, event=fake, by="bell")))
+                self.refused("bell", "verify-change", "--base", base)
+                with self.assertRaises(ValueError):
+                    check(self.root)
+                path.unlink()
+
+    def test_parallel_with_a_block_is_one_collect_event(self):
+        self.enable()
+        self.dispatch(("dots", "A"), ("muse", "B"), mode="Parallel")
+        self.ok("dots", "block", "--job", "R001-1", "--reason", "Missing source")
+        self.assertIn("No new notices", self.ok("bell", "notice"))
+        self.deliver("muse", "R001-2")
+        listed = self.ok("bell", "notice")
+        self.assertIn("R001.collect", listed)
+        self.assertNotIn("delivered", listed)
+
+    def test_message_shown_once_and_remote_rule(self):
+        """Independent review: no second way to show the message; remote sends only after its own push."""
+        config = self.root / "config/owner.json"
+        self.enable()
+        config.write_text(json.dumps(dict(json.loads(config.read_text()), sync="remote")))
+        self.commit("owner syncs with a private remote")
+        self.dispatch()
+        self.deliver("dots", "R001-1")
+        self.commit("[dots] delivery")
+        claimed = self.ok("bell", "notice", "--claim", "R001-1.delivered")
+        self.assertIn("Send only if that push succeeds", claimed)
+        self.assertIn("R001-1 已交付，請對 muse 說 AC 開工", claimed)
+        for _ in range(2):
+            again = self.refused("bell", "notice", "--claim", "R001-1.delivered")
+            self.assertIn("already claimed", again)
+            self.assertNotIn("已交付", again)
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            self.run_ac("bell", "notice", "--send", "R001-1.delivered")
+        self.deliver("muse", "R001-2")
+        listed = self.ok("bell", "notice")
+        self.assertNotIn("R001-1", listed)
+        self.assertIn("R001.collect", listed)
+
+    def test_sequence_block_still_reaches_the_lead(self):
+        self.enable()
+        self.dispatch(("dots", "A"), ("muse", "B"), ("dots", "C"))
+        self.ok("dots", "block", "--job", "R001-1", "--reason", "Missing source")
+        self.assertIn("R001.collect  R001 可以收件了，請對 duet 說 AC 開工", self.ok("bell", "notice"))
+        base = self.commit("[dots] block")
+        self.ok("bell", "notice", "--claim", "R001.collect")
+        self.ok("bell", "verify-change", "--base", base)
+        check(self.root)
+
+
 if __name__ == "__main__":
     unittest.main()

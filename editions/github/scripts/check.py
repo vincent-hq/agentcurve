@@ -8,13 +8,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import workflow  # noqa: E402
-from workspace import JOB, REPAIR, REQUEST, correction_files, parse, report_problem, validate_roster  # noqa: E402
+from workspace import EVENT, JOB, event_request, notice_history, notice_problem, REPAIR, REQUEST, correction_files, parse, report_problem, validate_notify, validate_roster  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ID = r"[a-z][a-z0-9-]*"
 ARTIFACT = r"[a-z0-9][a-z0-9-]*\.(?:md|html|txt)"
 LINK = re.compile(r"\]\(([^)\s]+)\)")
-PROTOCOL_DIRS = ("requests", "outputs", "reports")
+PROTOCOL_DIRS = ("requests", "outputs", "reports", "notices")
 
 
 def require(condition, message):
@@ -85,6 +85,21 @@ def check_protocol(root, roster, public):
     for path in (root / "reports").glob("*") if (root / "reports").is_dir() else []:
         require(path.name == "README.md" or (path.suffix == ".json" and path.stem in requests),
                 "Report without a matching request: " + path.name)
+    progress_of = {rid: (progress, states) for rid, progress, _, states in verdicts}
+    for path in (root / "notices").glob("*") if (root / "notices").is_dir() else []:
+        if path.name == "README.md":
+            continue
+        name = path.name[:-5] if path.suffix == ".json" else ""
+        event = EVENT.fullmatch(name)
+        require(event and event_request(event) in requests, "Notice without a matching request: " + path.name)
+        notice = parse(path)
+        problem = notice_problem(notice, name)
+        require(not problem, "notices/%s: %s" % (path.name, problem))
+        require(any(m.get("id") == notice["by"] and m.get("duty") == "notifier" for m in roster),
+                "notices/%s: claimed by %s, who is not a notifier" % (path.name, notice["by"]))
+        rid = event_request(event)
+        require(notice_history(name, requests[rid], *progress_of[rid]),
+                "notices/%s: no such event happened. Stop and ask the owner." % path.name)
     for rid, progress, _, states in verdicts:
         require(progress not in ("Invalid", "Empty"),
                 "%s is %s (jobs: %s). Stop and ask the owner." % (rid, progress, ", ".join(states)))
@@ -103,6 +118,7 @@ def check(root, public=False):
     ), "Incomplete owner configuration")
     roster = json.loads(read("agents/roster.json"))
     validate_roster(roster, config["owner"])
+    validate_notify(config, roster)
     example = root / "examples/team/roster.json"
     if example.is_file():
         validate_roster(json.loads(example.read_text(encoding="utf-8")), config["owner"])
@@ -126,7 +142,7 @@ def check(root, public=False):
                  "examples/first-relay/brief.md", "examples/vibe-coder/brief.md"):
         require(read(name).strip(), f"Missing content in {name}")
     for directory in (root, root / "docs", root / "templates", root / "requests", root / "outputs",
-                      root / "reports", root / "prompts"):
+                      root / "reports", root / "notices", root / "prompts"):
         if not directory.is_dir():
             continue
         docs = directory.glob("*.md") if directory == root else directory.rglob("*.md")
@@ -148,12 +164,13 @@ def check(root, public=False):
             require(path.suffix in {".md", ".json", ".py", ".yml"}
                     or str(rel) in {"LICENSE", ".gitignore"}, "Unexpected file type")
             if rel.parts[0] in {"examples", "decisions", "pm", "knowledge", "agents", "config",
-                                "requests", "outputs", "reports", "protocol"}:
+                                "requests", "outputs", "reports", "notices", "protocol"}:
                 require(rel.as_posix() in {"examples/first-relay/brief.md", "examples/vibe-coder/brief.md",
                         "examples/team/roster.json", "examples/team/plan.json",
                         "decisions/README.md", "pm/priorities.md", "knowledge/feedback.md",
                         "agents/roster.json", "config/owner.json", "protocol/cases.json",
-                        "requests/README.md", "outputs/README.md", "reports/README.md"},
+                        "requests/README.md", "outputs/README.md", "reports/README.md",
+                        "notices/README.md"},
                         "Unexpected workspace file")
             data = read(rel)
             require(not re.search(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_[\w]{20,}|ghp_\w{30,}|/Users/[\w.-]+/", data),

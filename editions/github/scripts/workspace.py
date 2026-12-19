@@ -19,9 +19,42 @@ JOB = re.compile(r"(R[0-9]{3,})-([1-9][0-9]*)")
 ARTIFACT = r"[a-z0-9][a-z0-9-]*\.(?:md|html|txt)"
 LEGACY = re.compile(r"tasks/\*/r\*/(" + ARTIFACT + ")")
 SEGMENT = re.compile(r"[A-Za-z0-9*?._-]+")
-DUTIES = ("lead", "worker", "observer")
+DUTIES = ("lead", "worker", "observer", "notifier")
 PICKUPS = ("", "Manual", "Scheduled")
-DATA = ("requests", "outputs", "reports", "tasks")
+DATA = ("requests", "outputs", "reports", "tasks", "notices")
+# Notice events: R001-1.delivered (Sequence step done, next one Ready), R001.collect (every step
+# answered, lead to collect) and R001.reported (the lead closed it).
+EVENT = re.compile(r"(R[0-9]{3,})-([1-9][0-9]*)\.delivered|(R[0-9]{3,})\.(collect|reported)")
+NOTICE_KEYS = {"schema_version", "event", "by"}
+
+
+def event_request(match):
+    return match[1] or match[3]
+
+
+def notice_history(event, request, progress, states):
+    """Whether an event really happened, judged from the request as it stands now."""
+    match = EVENT.fullmatch(event)
+    if not match or not isinstance(request, dict) or progress == "Invalid":
+        return False
+    if match[2]:
+        index = int(match[2]) - 1
+        return (request.get("mode") == "Sequence" and index + 1 < len(states)
+                and states[index] == "Returned")
+    if match[4] == "collect":
+        # A Sequence block leaves later steps Waiting; the request still waits for the lead.
+        return progress in ("Returned", "Blocked", "Done", "Stopped")
+    return progress in ("Done", "Stopped")
+
+
+def notice_problem(notice, event):
+    if not isinstance(notice, dict) or set(notice) != NOTICE_KEYS:
+        return "a notice record holds exactly schema_version, event and by"
+    if notice.get("schema_version") != 1 or notice.get("event") != event:
+        return "notice record does not match its name"
+    if not (isinstance(notice.get("by"), str) and MEMBER.fullmatch(notice["by"])):
+        return "notice record names no member"
+    return None
 TRUSTED = ("agents/roster.json", "config/owner.json")
 
 
@@ -97,6 +130,23 @@ def valid_pattern(pattern):
             and all(SEGMENT.fullmatch(p) and p not in (".", "..") for p in parts))
 
 
+def validate_notify(config, roster):
+    """The owner's optional notify block: off by default, one channel, one recipient, one notifier."""
+    notify = config.get("notify")
+    if notify is None:
+        return
+    require(isinstance(notify, dict) and isinstance(notify.get("enabled"), bool), "notify needs enabled true or false")
+    if not notify["enabled"]:
+        return
+    for key in ("channel", "recipient"):
+        value = notify.get(key)
+        require(isinstance(value, str) and 0 < len(value.strip()) <= 80 and "://" not in value
+                and "\n" not in value, "notify %s must be a short name, not a link" % key)
+    by = notify.get("by")
+    require(any(m.get("id") == by and m.get("duty") == "notifier" for m in roster if isinstance(m, dict)),
+            "notify by must name a member with duty notifier")
+
+
 def validate_roster(roster, owner):
     """Raise ValueError for an unsafe roster. Members without duty use the legacy relay rules."""
     require(isinstance(roster, list) and roster, "Missing roster")
@@ -131,6 +181,8 @@ def validate_roster(roster, owner):
                 require(valid_pattern(path) and path.startswith("outputs/%s/" % actor)
                         and path.count("/") == 2 and path.endswith(".json"),
                         "Workers may only write their own outputs: " + actor)
+            elif duty == "notifier":
+                require(path == "notices/*.json", "Notifiers may only write notices/*.json: " + actor)
             elif duty == "lead":
                 require(valid_pattern(path) and path.split("/")[0] in ("requests", "reports")
                         and path.count("/") == 1 and path.endswith(".json"),
@@ -181,6 +233,7 @@ class Workspace:
                 "Owner missing from config/owner.json")
         self.owner = self.config["owner"]
         validate_roster(self.roster, self.owner)
+        validate_notify(self.config, self.roster)
 
     # Paths -----------------------------------------------------------------
     def path(self, rel):

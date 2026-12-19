@@ -14,4 +14,16 @@
 2. 讓 Duet、Dots、Muse 三個對話都能讀寫這個儲存庫，各貼一次[設定訊息](../../editions/github/prompts/zh-TW/setup.md)。
 3. 把 [GitHub 版的交辦範例](../../prompts/zh-TW/run.md)交給 Duet，依序對 Dots、Muse、Duet 說「AC 開工」。核對 Muse 是否沿用 Dots 取的活動名稱。詳見 [GitHub 版快速開始](../../editions/github/docs/zh-TW/quick-start.md)。
 
+## 平台能力
+
+接上新平台前，先用虛構副本逐項測讀取、新增、回讀、他人可見、排程與外部觸發，填進自己的表格。狀態分三種：已實測寫明日期與證據，使用者回報註明來源，其他一律是未驗證。
+
+| 平台與方案 | 日期 | 讀取 | 新增 | 回讀 | 他人可見 | 排程 | 外部觸發 | 狀態與證據 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 本機資料夾與 Python（GitHub 版工具） | 2026-12-19 | 可 | 可 | 可 | 同一資料夾 | 無 | 無 | 已實測（離線），editions/github/tests |
+| LibreOffice 重算（Drive 版公式） | 2026-12-19 | 可 | 可 | 可 | 不適用 | 無 | 無 | 已實測（離線），editions/drive/tools/check_mvp.py |
+| 各 AI 平台的 Google Sheets 或 GitHub 連接 | 未測 | 未驗證 | 未驗證 | 未驗證 | 未驗證 | 未驗證 | 未驗證 | 尚無使用者回報 |
+
+依結果分工：能派工也能收件的平台當總管，能讀寫並手動交付的平台當專才，只有合適通知整合的平台可以只負責通知（見 [GitHub 版通知](../../editions/github/docs/zh-TW/requests.md#通知)）。提醒人與真正啟動 Agent 要分開驗收。Drive 版目前沒有通知工具，請維持手動說「AC 開工」。
+
 接著看[如何驗收與改稿](tutorial.md)。

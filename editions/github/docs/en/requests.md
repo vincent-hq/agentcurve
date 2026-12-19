@@ -46,6 +46,22 @@ Run `recover --as ID --job R001-4` first. It changes nothing and tells you which
 
 A correction records the job it corrects, the attempt, the reason and who made it. It counts only while the job is the next open step and the request is not yet reported. Earlier steps are never rerun: after a fix only the next step opens. Later steps, `collect`, `report` and `verify-change` read the counted version and check grants on that file. Anything else, such as a record by another member, a gap or repeat in attempt numbers, a correction of a valid result or a fourth attempt, is a conflict that stops the request for the owner.
 
+## Notices
+
+Off by default. Only the owner turns them on in config/owner.json:
+
+```json
+"notify": {"enabled": true, "channel": "Slack", "recipient": "#team-room", "by": "bell"}
+```
+
+The owner picks channel and recipient, as names, never links. by names a roster member with duty notifier, who may only write `notices/*.json` and sends only through an integration its platform already has, such as LINE, Slack or Discord.
+
+1. `notice --as bell` lists new events: the next Sequence step can start (`R001-1.delivered`), the lead can collect (`R001.collect`) or the request is reported (`R001.reported`).
+2. `notice --as bell --claim R001-1.delivered` adds a record holding only the event and the member, and shows the fixed message this one time, such as “R001-1 is delivered. Say AC Check in to muse.” Messages carry IDs only, never request text, results or links.
+3. A claimed event cannot be claimed again and its message is never shown again. If sending fails, tell the owner and do not retry.
+
+With sync set to local, only one workspace may send notices. With a shared remote, run verify-change after claiming, then commit and push that record, and send only if the push succeeds. If the push is rejected or conflicts, stop, do not send and tell the owner. A notice reminds a person; it does not start an agent, so someone still says AC Check in to the next member. Without notices the manual flow is unchanged.
+
 ## Without the tool
 
 If an assistant can read and write files but cannot run Python, it follows the same rules by hand. The lead adds `requests/R001.json` with `id`, `created_by`, `original_request`, `source`, `constraints`, `mode`, `job_count`, `jobs` (each with `id`, `agent`, `assignment` and optional `role`) and `dispatch` set to `Sent` last. A worker adds `outputs/<own ID>/<job ID>.json` with `reply_id`, `agent`, `status` (`Submitted` or `Blocked`), `output`, `rationale` and `open_questions`. The lead adds `reports/R001.json` with `reply_id` and `report`. Never edit an existing file. Someone who can run the check should confirm the result.

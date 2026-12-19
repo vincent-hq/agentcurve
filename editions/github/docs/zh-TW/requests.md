@@ -46,6 +46,22 @@
 
 修正紀錄會寫明修正哪個工作、第幾次、原因與操作者。只有該工作仍是下一個待辦步驟、委託尚未回報時才算數。前面已成功的步驟不會重跑，修正後只放行下一步。後續步驟、`collect`、`report` 與 `verify-change` 都讀取算數的版本，並對那個檔案檢查權限。其他情況，例如他人代寫的紀錄、次數跳號或重複、修正有效結果、第四次嘗試，都屬於衝突，委託會停下等本人決定。
 
+## 通知
+
+預設關閉，只有本人能在 config/owner.json 開啟：
+
+```json
+"notify": {"enabled": true, "channel": "Slack", "recipient": "#team-room", "by": "bell"}
+```
+
+channel 與 recipient 由本人選定，必須是名稱，不能是連結。by 指向名冊中 duty 為 notifier 的成員，它只能寫 `notices/*.json`，並且只用平台既有的 LINE、Slack 或 Discord 整合傳送。
+
+1. `notice --as bell` 列出新事件：Sequence 的下一棒已可開工（`R001-1.delivered`）、總管可以收件（`R001.collect`）、已回報（`R001.reported`）。
+2. `notice --as bell --claim R001-1.delivered` 新增只含事件與操作者的紀錄，並只顯示這一次固定短文，例如「R001-1 已交付，請對 muse 說 AC 開工」。短文只有代號，不含原文、成果或連結。
+3. 同一事件不能再認領，也不會再顯示短文。傳送失敗就告訴本人，不要重試。
+
+sync 為 local 時只能由單一工作區發通知。有共用遠端時，認領後先執行 verify-change，提交並推送該筆紀錄，推送成功才傳送。推送被拒或衝突就停下，不傳送，交給本人處理。通知只提醒人，不會啟動 Agent，仍要有人對下一位說「AC 開工」。沒有通知時，手動流程完全相同。
+
 ## 沒有工具時
 
 能讀寫檔案但無法執行 Python 的 AI，照同樣規則手動建立檔案。總管新增 `requests/R001.json`，填 `id`、`created_by`、`original_request`、`source`、`constraints`、`mode`、`job_count`、`jobs`（每筆含 `id`、`agent`、`assignment`，`role` 選填），最後才把 `dispatch` 設為 `Sent`。承辦者新增 `outputs/自己的代號/工作編號.json`，填 `reply_id`、`agent`、`status`（`Submitted` 或 `Blocked`）、`output`、`rationale`、`open_questions`。總管新增 `reports/R001.json`，填 `reply_id` 和 `report`。不得修改既有檔案。之後請能執行檢查的成員確認結果。

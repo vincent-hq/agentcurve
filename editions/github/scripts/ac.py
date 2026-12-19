@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import workflow  # noqa: E402
-from workspace import CORRECTION, JOB, LEGACY, MEMBER, REQUEST, Refused, Workspace, git, matches, require  # noqa: E402
+from workspace import CORRECTION, EVENT, JOB, event_request, notice_history, notice_problem, LEGACY, MEMBER, REQUEST, Refused, Workspace, git, matches, require  # noqa: E402
 
 SCHEMA = 1
 
@@ -402,6 +402,92 @@ def cmd_report(ws, args):
     say("%s %s. Closing does not approve any external action." % (rid, progress))
 
 
+MESSAGES = {
+    "zh-TW": {"delivered": "%s 已交付，請對 %s 說 AC 開工", "collect": "%s 可以收件了，請對 %s 說 AC 開工",
+              "reported": "%s 已回報，請到原對話查看總管回覆"},
+    "en": {"delivered": "%s is delivered. Say AC Check in to %s.",
+           "collect": "%s is ready for the lead. Say AC Check in to %s.",
+           "reported": "%s is reported. Read the lead's reply in the original chat."},
+}
+
+
+def notify_settings(ws, actor):
+    require(ws.member(actor).get("duty") == "notifier", "%s is not a notifier" % actor)
+    notify = ws.config.get("notify") or {}
+    require(notify.get("enabled") is True, "Notices are off. Only the owner turns them on in config/owner.json.")
+    require(notify.get("by") == actor, "%s is not the notifier named in config/owner.json" % actor)
+    return notify
+
+
+def message_for(ws, event):
+    """The only text a notice may carry, rebuilt from the event: IDs and member IDs, no content or links."""
+    texts = MESSAGES.get(ws.config.get("language"), MESSAGES["en"])
+    match = EVENT.fullmatch(event)
+    rid = event_request(match)
+    if match[2]:
+        jobs = workflow.job_list(ws.request(rid))
+        return texts["delivered"] % (event[:-len(".delivered")], jobs[int(match[2])]["agent"])
+    if match[4] == "collect":
+        lead = next((m["id"] for m in ws.roster if m.get("duty") == "lead"), ws.owner)
+        return texts["collect"] % (rid, lead)
+    return texts["reported"] % rid
+
+
+def current_events(ws, actor):
+    """Events that can be claimed now, whether or not they were claimed already."""
+    found = []
+    for rid in ws.request_ids():
+        request, progress, _, states = ws.state(rid)
+        if progress == "Invalid" or not states:
+            continue
+        ws.demand(actor, "read", "requests/%s.json" % rid)
+        for job in workflow.job_list(request):
+            ws.demand(actor, "read", ws.counted_path(job))
+        if progress in ("Done", "Stopped"):
+            ws.demand(actor, "read", "reports/%s.json" % rid)
+            events = ["%s.reported" % rid]
+        elif progress in ("Returned", "Blocked"):
+            events = ["%s.collect" % rid]
+        elif request.get("mode") == "Sequence":
+            events = ["%s-%d.delivered" % (rid, i) for i, state in enumerate(states) if state == "Ready" and i > 0]
+        else:
+            events = []
+        found += [e for e in events if notice_history(e, request, progress, states)]
+    return found
+
+
+def cmd_notice(ws, args):
+    """Notifier: list events, or claim one; the claim shows the fixed message once and only once."""
+    actor = args.actor
+    notify = notify_settings(ws, actor)
+    remote = ws.config.get("sync", "local") != "local"
+    current = current_events(ws, actor)
+    if args.claim:
+        event = args.claim
+        require(EVENT.fullmatch(event), "Unknown event name")
+        rel = "notices/%s.json" % event
+        require(not ws.path(rel).exists(), "%s was already claimed. Do not send it again." % event)
+        require(event in current, "%s is not a current event." % event)
+        ws.demand(actor, "write", rel)
+        ws.create(rel, {"schema_version": 1, "event": event, "by": actor})
+        if remote:
+            say("Claimed %s. Before sending, run verify-change, then commit and push only %s." % (event, rel),
+                "Send only if that push succeeds. If it is rejected or conflicts, someone else may own the "
+                "event: stop, do not send, and tell the owner.")
+        else:
+            say("Claimed %s. Local mode: only this one workspace may send notices." % event)
+        say("Message, shown this once. Send it once to %s on %s, nothing more:" % (notify["recipient"], notify["channel"]),
+            message_for(ws, event),
+            "If sending fails, tell the owner. Never claim or send it again.")
+        return
+    pending = [e for e in current if not ws.path("notices/%s.json" % e).exists()]
+    if not pending:
+        say("No new notices.")
+    for event in pending:
+        say("%s  %s" % (event, message_for(ws, event)))
+    say("Claim one with notice --claim EVENT before sending. The tool sends nothing.")
+
+
 def cmd_summary(ws, args):
     """Read a lead report. Owner, lead and observers with a reports grant."""
     rid = args.request
@@ -447,7 +533,15 @@ def check_addition(ws, actor, path, base):
     parts = path.split("/")
     ws.path(path)
     correction = re.fullmatch(r"(R[0-9]{3,}-[1-9][0-9]*)" + CORRECTION, parts[-1]) if len(parts) == 3 else None
-    if correction and parts[0] == "outputs":
+    event = EVENT.fullmatch(parts[1][:-5]) if len(parts) == 2 and parts[0] == "notices" and parts[1].endswith(".json") else None
+    if event:
+        notify_settings(ws, actor)
+        ws.demand(actor, "write", path)
+        problem = notice_problem(ws.load(path), parts[1][:-5])
+        require(not problem, problem or "")
+        require(ws.load(path)["by"] == actor, "notice claimed by someone else")
+        require(parts[1][:-5] in current_events(ws, actor), "not a current event")
+    elif correction and parts[0] == "outputs":
         require(parts[1] == actor, "correction for another member")
         require(member.get("duty") == "worker", "%s is not a worker" % actor)
         request, progress, jobs, states, index = ws.find_job(correction[1])
@@ -548,6 +642,8 @@ def main(argv=None):
     p.add_argument("--summary")
     p.add_argument("--summary-file")
     command("summary", "Read a lead report you are granted").add_argument("--request", required=True)
+    command("notice", "Notifier: list new events, or claim one and get its message once").add_argument(
+        "--claim", metavar="EVENT")
     p = command("verify-change", "Check changed files against the roster at a trusted base")
     p.add_argument("--base", required=True)
     args = cli.parse_args(argv)
@@ -557,7 +653,7 @@ def main(argv=None):
         require(args.actor == ws.owner or MEMBER.fullmatch(args.actor or ""), "Invalid ID")
         handler = {"status": cmd_status, "checkin": cmd_checkin, "dispatch": cmd_dispatch,
                    "read": cmd_read, "deliver": cmd_deliver, "collect": cmd_collect,
-                   "report": cmd_report, "verify-change": cmd_verify, "summary": cmd_summary,
+                   "report": cmd_report, "verify-change": cmd_verify, "summary": cmd_summary, "notice": cmd_notice,
                    "recover": cmd_recover, "correct": cmd_correct,
                    "block": lambda w, a: cmd_deliver(w, a, blocked=True)}[args.command]
         handler(ws, args)

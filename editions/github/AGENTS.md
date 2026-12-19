@@ -20,7 +20,9 @@
 3. 承辦者只處理指派給自己、狀態 Ready、所屬委託為 Active 的第一個工作。先用 read 取得原始需求與必要的上游成果，用自己的工具完成，再 deliver。無法完成時用 block 寫明原因。
 4. 總管收件時用 collect 讀取全部交付，整合成果、連結、依據與未決事項。受阻時說明原因和已完成部分。用 report 結案後回覆原對話。結案不代表使用者核准對外行動。
 5. observer 只用 summary 閱讀被授權的報告，不接單、不寫入。
-6. 同步前執行 `verify-change`。
+6. 步驟出錯先用 recover 判斷。指令被拒就修正後重跑。已寫入但錯誤時，由同一位用 correct 補件，總共最多 3 次。Returned 與 Blocked 不修正。外部動作結果不明時用 `block --external-unknown`，由本人決定，禁止自動重發。
+7. notifier 只在本人於 config/owner.json 開啟通知後，用 `notice --claim` 認領一個事件，透過既有整合傳一次工具顯示的短文。有共用遠端時，認領紀錄推送成功才傳，失敗就停下。不轉傳內容或連結，不啟動其他 Agent。
+8. 同步前執行 `verify-change`。
 
 ## 分輪模式（選用）
 
