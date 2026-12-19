@@ -1,13 +1,13 @@
 {
-  "version": "0.5.0-dev",
+  "version": "0.5.0",
   "schema_version": 3,
-  "release_date": "unreleased",
+  "release_date": "2026-12-19",
   "templates": {
     "zh-TW": "1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s",
     "en": "111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA"
   },
   "notes": {
-    "zh-TW": "開發版，尚未發布，公開母版仍是 0.4.1。新增 Fixes 補件、列序戳記與 View。不要把開發版資料搬回 0.4.1 副本。",
-    "en": "Development build, not released; the public templates remain 0.4.1. Adds Fixes corrections, row stamps and View. Do not move its data back into a 0.4.1 copy."
+    "zh-TW": "View 依狀態顯示工作。Fixes 保留原稿並記錄補件。列序異常時暫停派工。舊表留存查閱，請在新副本重新連接成員。",
+    "en": "View groups jobs by state. Fixes keeps corrections alongside the original record. Row mismatches pause dispatch. Keep the old sheet for reference and reconnect in a new copy."
   }
 }

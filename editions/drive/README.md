@@ -48,6 +48,8 @@ Where supported, the default setup requests a native check every ten minutes. Co
 | Rules | When each assistant should pick up work and where to report it |
 | Requests | The original brief, progress and lead report for each request |
 | Jobs | The assignee, instructions, result and open questions for each step |
+| View | Steps grouped by state, with the assignee and source. Keep the original rows in order. |
+| Fixes | Corrections that preserve the original. Follow Counted in Jobs to find the effective version. |
 | Settings | This copy’s version, release date, data schema and official template links |
 
 ## One request can have many steps

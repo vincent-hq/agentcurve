@@ -23,8 +23,8 @@ Before relying on a platform, test each of read, create, read back, visible to o
 | Local folder with Python (GitHub edition tools) | 2026-12-19 | Yes | Yes | Yes | Same folder | None | None | Tested offline, editions/github/tests |
 | LibreOffice recalculation (Drive formulas) | 2026-12-19 | Yes | Yes | Yes | Not applicable | None | None | Tested offline, editions/drive/tools/check_mvp.py |
 | Google Sheets via Codex (plan unknown) | 2026-12-19 | Yes | Yes | Yes | Unverified | Unverified | Unverified | Tested on a native copy with corrections, sorting and row deletion |
-| Claude Duet (plan unknown) | Unknown | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified | User reported copywriting, individual operations unverified |
-| ChatGPT Dots (plan unknown) | Unknown | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified | User reported image creation, individual operations unverified |
+| Claude Duet (plan unknown) | 2026-12-19 | Yes | Yes | Not isolated | Visible to teammate | Unverified | Unverified | Manual user test in both languages. Verified dispatch and closure in Sheets. |
+| ChatGPT Dots (plan unknown) | 2026-12-19 | Yes | Yes | Not isolated | Visible to teammate | Unverified | Unverified | Manual user test in both languages. Verified pickup and delivery in Sheets. |
 | Muse (plan unknown) | Unknown | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified | Pending |
 | Grok Bot (plan unknown) | Unknown | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified | Pending |
 

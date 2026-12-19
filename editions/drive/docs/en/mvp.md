@@ -8,6 +8,6 @@ Look for the same name in both outputs. A manual check verifies pickup only. If 
 
 Team shows the latest action. For Active, check the Ready job. For Returned, ask Duet to collect it. For Stopped, read the reason before opening a new request. For Invalid or a persistent Draft, inspect missing fields before retrying. Never overlap two checks for one role. Never sort, partly sort or delete rows in Requests or Jobs.
 
-## Development build 0.5.0-dev
+## Tracking and corrections in 0.5.0
 
-The public 0.4.1 template has no View, Fixes or row check. In the development build, use View to see work by state. If the Home row check warns, new steps are on hold: undo the change or restore a version. A member who wrote a wrong delivery appends a Fixes row (attempt 2, then 3) instead of editing Jobs. The next step and the lead read the version named in Jobs L. Returned and Blocked are final. Each platform handles its own tools and permissions.
+Use View to see jobs by state. The lead handles stamps automatically. Leave columns M and N to the team. If the Home row check warns, new steps are on hold: undo the change or restore a version. A member who wrote a wrong delivery appends a Fixes row (attempt 2, then 3) instead of editing Jobs. The next step and the lead read the version named in Jobs L. Returned and Blocked are final. Each platform handles its own tools and permissions.

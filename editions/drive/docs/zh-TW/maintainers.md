@@ -29,4 +29,4 @@ python3 tools/check_mvp.py cases.xlsx
 
 ## 發布新版
 
-兩種語言共用 [release.json](../../release.json)。同步更新語意化版號、發布日期與兩種語言的摘要。資料欄位或解讀方式改變時才遞增 schema_version。Home 會引用 Settings 的儲存格，請保留欄位名稱與順序。發布前核對兩份預覽與複製連結。既有母版只更新必要範圍，保留原網址。版號以 -dev 結尾（例如 0.5.0-dev，schema_version 3）表示尚未發布，公開母版維持 0.4.1，直到本人發布。不要把開發版副本的資料搬回 0.4.1 副本。
+兩種語言共用 [release.json](../../release.json)。同步更新語意化版號、發布日期與兩種語言的摘要。資料欄位或解讀方式改變時才遞增 schema_version。Home 會引用 Settings 的儲存格，請保留欄位名稱與順序。發布前核對兩份預覽與複製連結。既有母版只更新必要範圍，保留原網址。0.5.0 使用 schema_version 3。舊表保留查閱，請在新副本重新連接。
