@@ -14,20 +14,26 @@ Both editions let you delegate in chat. Choose Drive for a private sheet or GitH
 2. Give the Duet, Dots and Muse chats read and write access and paste each [setup message](../../editions/github/prompts/en/setup.md) once.
 3. Give Duet the [GitHub request](../../prompts/en/run.md), then say “AC Check in” to Dots, Muse and Duet in turn. Check that Muse kept the event name Dots chose. See the [GitHub quick start](../../editions/github/docs/en/quick-start.md).
 
-## Platform capabilities
+## Check-in intervals
 
-Before relying on a platform, test each of read, create, read back, visible to others, schedule and external trigger on a fictional copy and record it in your own table. Use three labels: tested, with date and evidence; user-reported, with the source; unverified for everything else.
+A member sees a new handoff only when it checks in. The interval is the longest a step can wait before someone picks it up, and how long the lead waits for the latest results. In a sequence every step waits once, so with hourly check-ins a four-step request can take four to five hours from dispatch to the lead's report. To speed up one step, say “AC Check in” to that member.
 
-| Platform and plan | Date | Read | Create | Read back | Visible to others | Schedule | External trigger | Status and evidence |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Local folder with Python (GitHub edition tools) | 2026-12-19 | Yes | Yes | Yes | Same folder | None | None | Tested offline, editions/github/tests |
-| LibreOffice recalculation (Drive formulas) | 2026-12-19 | Yes | Yes | Yes | Not applicable | None | None | Tested offline, editions/drive/tools/check_mvp.py |
-| Google Sheets via Codex (plan unknown) | 2026-12-19 | Yes | Yes | Yes | Unverified | Unverified | Unverified | Tested on a native copy with corrections, sorting and row deletion |
-| Claude Duet (plan unknown) | 2026-12-19 | Yes | Yes | Not isolated | Visible to teammate | Unverified | Unverified | Manual user test in both languages. Verified dispatch and closure in Sheets. |
-| ChatGPT Dots (plan unknown) | 2026-12-19 | Yes | Yes | Not isolated | Visible to teammate | Unverified | Unverified | Manual user test in both languages. Verified pickup and delivery in Sheets. |
-| Muse (plan unknown) | Unknown | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified | Pending |
-| Grok Bot (plan unknown) | Unknown | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified | Pending |
+AgentCurve members need to be agents that can schedule themselves and read and write the sheet or repository. Each agent sets its own shortest interval and changes it often. The table shows when each figure was checked. Your agent's own schedule settings are the final word.
 
-Assign roles from the results: a platform that can dispatch and collect is the lead, one that can read, write and deliver by hand is a worker, and one with a suitable messaging integration may only send notices (see [GitHub notices](../../editions/github/docs/en/requests.md#notices)). Accept reminding a person and actually starting an agent separately. The Drive edition has no notice tool yet; keep saying AC Check in by hand.
+| Agent | Shortest interval | Checked on |
+| --- | --- | --- |
+| Muse | 10 minutes | 2026-12-18 |
+| ChatGPT Dots | 30 minutes | 2026-12-18 |
+| Claude Duet | 1 hour | 2026-12-18 |
+| Grok Bot | 5 minutes | 2026-12-19 |
+| Claude Code cloud scheduled tasks | 1 hour | 2026-12-19 |
+
+Verify again after agent updates. Shorter intervals react faster but every check-in uses quota. Grok Help warns that a short interval can use a week of usage in a day.
+
+Plain chat apps such as ChatGPT, Claude, Gemini and Grok are not listed. Their schedules usually just post a reply at a set time, hourly or daily at best, and steady sheet access is untested. Don't use them as members for now.
+
+The template's setup prompts ask for a check every ten minutes. Where an agent cannot do that, it uses its shortest allowed interval. Before relying on a schedule, confirm on a fictional copy that the member checks in on time and updates its Team D cell.
+
+Faster delivery, such as waking the next member as soon as a handoff completes, is planned for a future update.
 
 Next, [review the draft and request changes](tutorial.md).
