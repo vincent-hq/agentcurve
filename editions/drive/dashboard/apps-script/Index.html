@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>AgentCurve</title>
+<style>
+/* AgentCurve handoff board. Strips on a bay board: white stock, hairline field boxes,
+   the first box filled in its holder colour. System fonts only, nothing fetched. */
+:root {
+  --ground: oklch(96.6% 0.006 178);
+  --ground-2: oklch(93.4% 0.009 178);
+  --board: oklch(28.5% 0.03 178);
+  --board-2: oklch(33.5% 0.033 178);
+  --board-rule: oklch(42% 0.03 178);
+  --board-ink: oklch(96.5% 0.008 178);
+  --board-dim: oklch(80% 0.022 178);
+  --ink: oklch(23% 0.02 210);
+  --ink-2: oklch(40% 0.02 210);
+  --ink-3: oklch(50% 0.018 210);
+  --rule: oklch(87% 0.009 200);
+  --rule-2: oklch(78% 0.012 200);
+  --stock: oklch(99.6% 0.002 178);
+  --act: oklch(49% 0.165 258);
+  --act-hover: oklch(43% 0.16 258);
+  --act-soft: oklch(93% 0.035 258);
+  --ready: var(--act);
+  --waiting: oklch(89% 0.008 210);
+  --returned: oklch(46% 0.105 162);
+  --returned-soft: oklch(94% 0.03 162);
+  --blocked: oklch(81% 0.14 80);
+  --blocked-ink: oklch(30% 0.06 70);
+  --blocked-soft: oklch(95.5% 0.045 85);
+  --invalid: oklch(51% 0.19 27);
+  --invalid-soft: oklch(95.5% 0.025 27);
+  --done: oklch(37% 0.06 170);
+  --stopped: oklch(44% 0.02 230);
+  --focus: oklch(62% 0.17 258);
+  --sans: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --t-xs: 0.75rem; --t-sm: 0.8125rem; --t-md: 0.9375rem; --t-lg: 1.125rem; --t-xl: 1.375rem; --t-2xl: 1.75rem;
+  --lift: 0 1px 0 oklch(20% 0.02 178 / 0.06), 0 3px 8px -3px oklch(20% 0.02 178 / 0.22);
+  --lift-board: 0 1px 0 oklch(10% 0.02 178 / 0.35), 0 6px 14px -6px oklch(8% 0.02 178 / 0.6);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--ground); }
+body { margin: 0; font-family: var(--sans); font-size: var(--t-md); line-height: 1.55; color: var(--ink); background: var(--ground);
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+::selection { background: oklch(86% 0.075 258); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+h1, h2, h3, h4, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--act); text-underline-offset: 0.2em; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.icon { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.quiet { color: var(--ink-3); font-size: var(--t-sm); }
+.err { color: var(--invalid); font-size: var(--t-sm); min-height: 1.2em; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 var(--s5); }
+
+/* Buttons: one action colour, only on things that do something. */
+.btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s4); border-radius: 6px;
+  border: 1px solid var(--rule-2); background: var(--stock); color: var(--ink); font-size: var(--t-sm); font-weight: 600;
+  cursor: pointer; transition: background 160ms var(--ease), border-color 160ms var(--ease), transform 160ms var(--ease); }
+.btn:hover { border-color: var(--ink-3); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.55; cursor: progress; }
+.btn-act { background: var(--act); border-color: var(--act); color: #fff; }
+.btn-act:hover { background: var(--act-hover); border-color: var(--act-hover); }
+.btn-act.is-done { background: var(--returned); border-color: var(--returned); }
+.btn-quiet { background: transparent; }
+.btn .icon { width: 1rem; height: 1rem; }
+
+/* Demo marker sits above everything so demo data is never mistaken for a real sheet. */
+.demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: var(--s2) var(--s5);
+  background: var(--blocked); color: var(--blocked-ink); font-size: var(--t-sm); }
+.demo-note { font-weight: 700; margin-right: auto; }
+.demo select { min-height: 32px; border-radius: 4px; border: 1px solid oklch(55% 0.08 75); background: oklch(97% 0.03 85); padding: 0 var(--s2); }
+
+/* The bay board: header and attention bay share one dark field. */
+.board, .band { background: var(--board); color: var(--board-ink); }
+.board-bar, .board-head, .sections, .band > .bay { max-width: 1240px; margin: 0 auto; padding-left: var(--s5); padding-right: var(--s5); }
+.board-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 60px; }
+.brand { display: flex; align-items: center; gap: var(--s2); font-weight: 700; letter-spacing: 0.01em; }
+.mark { width: 22px; height: 14px; border-radius: 2px; background: linear-gradient(90deg, var(--act) 0 34%, var(--stock) 34% 100%);
+  box-shadow: 0 0 0 1px oklch(100% 0 0 / 0.15); }
+.ro { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--s2); padding: 2px var(--s2); border-radius: 999px;
+  border: 1px solid var(--board-rule); color: var(--board-dim); font-size: var(--t-xs); font-weight: 600; }
+.ro .icon { width: 0.9rem; height: 0.9rem; }
+.tools { display: flex; align-items: center; gap: var(--s2); }
+.tools .btn, .stamp { white-space: nowrap; }
+.lang-short { display: none; }
+.summary.is-stale { opacity: 0.7; }
+.stamp { color: var(--board-dim); font-size: var(--t-sm); }
+.stamp.is-stale { color: var(--blocked); }
+.board .btn { border-color: var(--board-rule); color: var(--board-ink); background: transparent; }
+.board .btn:hover { background: var(--board-2); border-color: var(--board-dim); }
+.board :focus-visible, .band :focus-visible { outline-color: oklch(82% 0.11 258); }
+.board-head { padding-top: var(--s5); padding-bottom: var(--s4); }
+.title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); font-size: var(--t-md); font-weight: 600; color: var(--board-dim); }
+.ver { font-family: var(--mono); font-size: var(--t-xs); }
+.summary { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--t-2xl); line-height: 1.25;
+  font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; max-width: 34ch; }
+.summary.is-held { color: var(--blocked); }
+.summary.is-calm { color: var(--board-ink); font-weight: 600; }
+.summary .icon { width: 1.6rem; height: 1.6rem; }
+.counts { margin-top: var(--s2); color: var(--board-dim); font-size: var(--t-md); }
+.sections { display: flex; gap: var(--s1); overflow-x: auto; border-bottom: 1px solid var(--board-rule); scrollbar-width: none; }
+.sections a { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s3); color: var(--board-dim);
+  text-decoration: none; font-weight: 600; font-size: var(--t-sm); border-bottom: 2px solid transparent; white-space: nowrap; }
+.sections a:hover { color: var(--board-ink); border-bottom-color: var(--board-dim); }
+.sections .n { min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: var(--board-2); color: var(--board-ink);
+  font-size: var(--t-xs); text-align: center; }
+
+.band { padding-bottom: var(--s6); }
+.bay > h2 { font-size: var(--t-sm); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.band .bay > h2 { padding: var(--s5) 0 var(--s3); color: var(--board-dim); }
+.band.is-stale .strip { filter: saturate(0.35); }
+.band.is-stale .holder::after { content: ""; }
+.band .empty { padding: var(--s4); border: 1px dashed var(--board-rule); border-radius: 4px; color: var(--board-dim); }
+.empty.is-stale { border-color: var(--blocked); color: var(--blocked); }
+
+/* Strips: fixed field boxes on white stock. */
+.strips { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.strip { position: relative; width: calc(100% - var(--cock, 18px)); display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; min-height: 76px;
+  background: var(--stock); color: var(--ink); border-radius: 3px; box-shadow: var(--lift-board); overflow: hidden; }
+.holder { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: var(--s3); background: var(--waiting); color: var(--ink); }
+.holder .id { font-family: var(--mono); font-size: var(--t-md); font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.holder .kind { font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.03em; }
+.field { padding: var(--s3) var(--s4); border-left: 1px solid var(--rule); min-width: 0; }
+.field.what { display: grid; align-content: center; gap: 2px; }
+.field .head { font-weight: 700; font-size: var(--t-md); overflow-wrap: anywhere; }
+.field .next { color: var(--ink-2); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.field .next.quiet { color: var(--ink-3); }
+.field .assign { color: var(--ink-2); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.field.act { display: grid; grid-template-columns: auto auto; align-items: center; align-content: center; gap: 2px var(--s3); min-width: 220px; }
+.field.act .label { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--t-xs); font-weight: 600; }
+.phrase { font-family: var(--sans); font-weight: 800; letter-spacing: 0.01em; font-size: var(--t-lg); user-select: all; }
+.copy-note { grid-column: 1 / -1; color: var(--returned); font-size: var(--t-xs); min-height: 1em; }
+
+.k-ready .holder, .s-Ready .holder { background: var(--ready); color: #fff; }
+.k-collect .holder, .s-Returned .holder { background: var(--returned); color: #fff; }
+.k-blocked .holder, .s-Blocked .holder { background: var(--blocked); color: var(--blocked-ink); }
+.k-invalid .holder, .k-rowcheck .holder, .s-Invalid .holder { background: var(--invalid); color: #fff; }
+.s-Waiting .holder { background: var(--waiting); color: var(--ink-2); }
+
+/* Signature: a strip that needs a person is cocked out of line. */
+.strip.is-cocked { transform: translateX(var(--cock, 18px)); }
+@media (prefers-reduced-motion: no-preference) {
+  .strip.is-cocked { animation: cock 520ms var(--ease) both; }
+  .strips > .strip.is-cocked:nth-child(2) { animation-delay: 60ms; }
+  .strips > .strip.is-cocked:nth-child(3) { animation-delay: 120ms; }
+}
+@keyframes cock { from { transform: translateX(0); } to { transform: translateX(var(--cock, 18px)); } }
+
+/* Banner and failures never look like an empty queue. */
+.banner { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s5); background: var(--blocked-soft); color: var(--blocked-ink);
+  border-bottom: 1px solid oklch(80% 0.09 80); }
+.banner > div { flex: 1; }
+.banner p { font-size: var(--t-sm); }
+.banner .icon { width: 1.4rem; height: 1.4rem; }
+
+/* Light ground: handoffs and team. */
+.layout { max-width: 1240px; margin: 0 auto; padding: var(--s6) var(--s5) var(--s7); display: grid; gap: var(--s6);
+  grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+.layout.is-single { grid-template-columns: minmax(0, 640px); justify-content: center; }
+.layout.is-stale .req, .layout.is-stale .members { filter: saturate(0.35); }
+.layout .bay > h2 { color: var(--ink-2); margin-bottom: var(--s3); }
+.col-main, .col-side { display: grid; gap: var(--s5); min-width: 0; }
+.col-main > *, .col-side > *, .req, .bay { min-width: 0; }
+.layout .empty { padding: var(--s5); border: 1px dashed var(--rule-2); border-radius: 4px; color: var(--ink-2); background: var(--stock); }
+
+.req { background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; margin-bottom: var(--s4); box-shadow: var(--lift); }
+.req-h { padding: var(--s4) var(--s4) var(--s3); display: grid; gap: var(--s1); }
+.req-h h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); font-size: var(--t-lg); }
+.rid { font-family: var(--mono); font-weight: 700; }
+.progress { font-size: var(--t-xs); font-weight: 700; padding: 1px var(--s2); border-radius: 3px; background: var(--waiting); color: var(--ink-2); align-self: center; }
+.p-Active .progress { background: var(--act-soft); color: var(--act); }
+.p-Blocked .progress { background: var(--blocked-soft); color: var(--blocked-ink); }
+.p-Returned .progress { background: var(--returned-soft); color: var(--returned); }
+.p-Invalid .progress { background: var(--invalid-soft); color: var(--invalid); }
+.p-Done .progress { background: var(--returned-soft); color: var(--done); }
+.p-Stopped .progress { background: var(--ground-2); color: var(--stopped); }
+.hint { font-size: var(--t-sm); font-weight: 400; color: var(--ink-3); }
+.mode { font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); letter-spacing: 0.03em; }
+.rtext { color: var(--ink-2); max-width: 75ch; overflow-wrap: anywhere; }
+
+/* Rail: HTML strips over an SVG wire layer with shared coordinates. */
+.rail { overflow-x: auto; padding: var(--s4);
+  /* Scroll shadows: an edge darkens only while more of the rail is hidden that way. */
+  background: linear-gradient(90deg, var(--ground-2) 30%, oklch(93.4% 0.009 178 / 0)) left / 40px 100% no-repeat local,
+    linear-gradient(270deg, var(--ground-2) 30%, oklch(93.4% 0.009 178 / 0)) right / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, oklch(30% 0.03 178 / 0.22), transparent) left / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, oklch(30% 0.03 178 / 0.22), transparent) right / 14px 100% no-repeat scroll,
+    var(--ground-2); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
+.rail::-webkit-scrollbar { height: 8px; }
+.rail::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 4px; }
+.canvas { position: relative; }
+.wires { position: absolute; inset: 0; overflow: visible; }
+.wire { fill: none; stroke: var(--rule-2); stroke-width: 2; stroke-dasharray: 5 5; }
+.wire.is-done { stroke: var(--ink-2); stroke-dasharray: none; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { position: absolute; width: 248px; height: 104px; grid-template-columns: 72px minmax(0, 1fr); min-height: 0; box-shadow: var(--lift); border: 1px solid var(--rule); }
+.step .holder { padding: var(--s2); }
+.step .holder .id { font-size: var(--t-sm); }
+.step .field { padding: var(--s2) var(--s3); }
+.step .who { display: flex; justify-content: space-between; gap: var(--s2); align-items: baseline; font-weight: 700; font-size: var(--t-sm); min-width: 0; }
+.step .who span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aid { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); font-weight: 400; white-space: nowrap; }
+.step .assign { font-size: var(--t-xs); line-height: 1.4; }
+.meta { display: flex; flex-wrap: wrap; gap: 2px var(--s2); font-size: var(--t-xs); color: var(--ink-3); }
+.src { font-size: var(--t-xs); font-weight: 700; padding: 0 6px; border-radius: 3px; background: var(--ground-2); color: var(--ink-2); }
+.src.is-fix { background: var(--act-soft); color: var(--act); }
+.src.is-ready { background: var(--act-soft); color: var(--act); }
+.struck { color: var(--ink-3); }
+.node { position: absolute; width: 96px; height: 56px; display: grid; align-content: center; padding: 0 var(--s2); border-radius: 28px;
+  background: var(--board); color: var(--board-ink); font-size: var(--t-xs); font-weight: 600; text-align: center; line-height: 1.3; }
+.node .label { color: var(--board-dim); font-weight: 400; }
+.node.is-closed { background: var(--done); }
+.btn-open { margin: var(--s3) var(--s4); }
+.btn-open[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.closed > .btn { margin-bottom: var(--s3); }
+.closed > .btn[aria-expanded="true"] .icon { transform: rotate(180deg); }
+
+/* Detail: results only after an explicit open. */
+.detail { padding: 0 var(--s4) var(--s4); }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr); gap: var(--s5); }
+.detail-main, .detail-side { display: grid; gap: var(--s4); align-content: start; min-width: 0; }
+.detail-side { padding-left: var(--s5); border-left: 1px solid var(--rule); }
+.para h4 { font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); letter-spacing: 0.03em; margin-bottom: 2px; }
+.para .body { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 70ch; }
+.para.is-report { padding: var(--s3) var(--s4); background: var(--returned-soft); border-radius: 4px; }
+.para.is-q .body { color: var(--blocked-ink); }
+.jobd { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--rule); }
+.jobd-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); font-size: var(--t-sm); }
+.jobd-h .id { font-family: var(--mono); }
+.jobd-h .kind { font-size: var(--t-xs); color: var(--ink-3); }
+.links { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
+.para, .jobd, .links li { min-width: 0; }
+.links a { display: flex; width: fit-content; align-items: baseline; gap: var(--s2); max-width: 100%; font-size: var(--t-sm); }
+.links .icon { align-self: center; }
+.links .host { font-weight: 700; }
+.links .path { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* Team */
+.members { list-style: none; margin: 0; padding: 0; background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; box-shadow: var(--lift); }
+.member { padding: var(--s3) var(--s4); display: grid; gap: 4px; }
+.member + .member { border-top: 1px solid var(--rule); }
+.m-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s2); }
+.m-name { font-weight: 700; }
+.tag { font-size: var(--t-xs); font-weight: 700; padding: 0 6px; border-radius: 3px; background: var(--board); color: var(--board-ink); }
+.pickup { margin-left: auto; font-size: var(--t-xs); font-weight: 700; color: var(--returned); }
+.member.is-off .pickup { color: var(--invalid); }
+.member.is-off .m-name { color: var(--ink-2); }
+.m-check { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--s2); font-size: var(--t-xs); color: var(--ink-2); }
+.m-check .label { color: var(--ink-3); }
+.m-time { font-family: var(--mono); }
+.m-text { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.m-load { display: flex; gap: var(--s2); }
+.note { margin-top: var(--s3); font-size: var(--t-xs); color: var(--ink-3); }
+.homelink { font-size: var(--t-sm); color: var(--ink-2); }
+.homelink summary { cursor: pointer; font-weight: 700; color: var(--ink); padding: var(--s2) 0; }
+.homelink p { margin-bottom: var(--s2); }
+.formula { display: block; padding: var(--s3); background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; font-family: var(--mono);
+  font-size: var(--t-xs); overflow-wrap: anywhere; user-select: all; margin-bottom: var(--s3); }
+
+/* Setup, failure and loading */
+.setup, .failed { background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; padding: var(--s6); box-shadow: var(--lift); display: grid; gap: var(--s3); }
+.setup h2, .failed h2 { font-size: var(--t-xl); text-transform: none; letter-spacing: -0.01em; color: var(--ink); margin: 0; }
+.setup > p { color: var(--ink-2); }
+.setup-form { display: grid; gap: var(--s2); margin-top: var(--s2); }
+.setup-form label { font-weight: 700; font-size: var(--t-sm); }
+.setup-form input { min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--rule-2); border-radius: 6px; background: var(--stock); }
+.setup-form input:focus-visible { border-color: var(--act); }
+.setup-form .btn { justify-self: start; }
+.failed { border-color: oklch(80% 0.09 80); }
+.failed > .icon { width: 2rem; height: 2rem; color: var(--blocked-ink); }
+.failed p { color: var(--ink-2); }
+.row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.skeleton { display: grid; gap: var(--s2); }
+.bone { height: 76px; border-radius: 3px; background: var(--ground-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .bone { animation: pulse 1.4s ease-in-out infinite alternate; }
+}
+@keyframes pulse { to { opacity: 0.45; } }
+
+/* Tablet: team moves below handoffs. */
+@media (max-width: 1020px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .col-side { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+
+/* Phone: strips stack, the rail becomes a straight list. */
+@media (max-width: 720px) {
+  .board-bar, .board-head, .sections, .band > .bay, .layout, .wrap { padding-left: var(--s4); padding-right: var(--s4); }
+  .board-bar { min-height: 52px; }
+  .ro { display: none; }
+  .btn-text, .lang-long { display: none; }
+  .lang-short { display: inline; }
+  .tools .btn { padding: 0 var(--s3); }
+  .stamp { font-size: var(--t-xs); }
+  .summary { font-size: var(--t-xl); }
+  .strip { grid-template-columns: 84px minmax(0, 1fr); }
+  .strip.is-cocked { --cock: 10px; margin-right: 10px; }
+  .field.act { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule); min-width: 0; grid-template-columns: 1fr auto; }
+  .layout { padding-top: var(--s5); }
+  .rail { padding: var(--s3); overflow: visible; }
+  .canvas { width: auto !important; height: auto !important; }
+  .wires, .node { display: none; }
+  .steps { display: grid; gap: var(--s2); position: relative; padding-left: var(--s4); }
+  .steps::before { content: ""; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; background: var(--rule-2); }
+  .strip { width: calc(100% - var(--cock)); }
+  .step { position: relative; width: auto; height: auto; min-height: 84px; left: auto !important; top: auto !important; }
+  .step .assign { -webkit-line-clamp: 3; }
+  .detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .detail-side { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); padding-top: var(--s3); }
+  .setup, .failed { padding: var(--s5); }
+  .banner { padding: var(--s3) var(--s4); }
+}
+
+/* Closed requests stay findable: one line each, results behind the open button. */
+.closed-list { list-style: none; margin: 0; padding: 0; background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; box-shadow: var(--lift); }
+.closed-item + .closed-item { border-top: 1px solid var(--rule); }
+.closed-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); }
+.closed-row .rtext { font-size: var(--t-sm); }
+.closed-row .btn-open { margin: 0; }
+.closed-item .detail { padding-top: var(--s2); }
+.bay-closed > h2 { margin-top: var(--s2); }
+@media (max-width: 720px) {
+  .closed-row { grid-template-columns: auto minmax(0, 1fr); }
+  .closed-row .btn-open { grid-column: 1 / -1; justify-self: start; }
+}
+
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<script>
+// Interface text. Field, state and ID names stay in English in both languages.
+var AgentCurveText = (function () {
+  'use strict';
+  var zh = {
+    lang: '繁體中文', other: 'English', otherShort: 'EN', otherCode: 'en',
+    app: 'AgentCurve 交接看板', readOnly: '唯讀',
+    readAt: '讀取於 {t}', reading: '讀取中', refresh: '重新讀取', refreshing: '讀取中…',
+    nav: {queue: '待處理', flow: '交接進度', results: '成果', team: '團隊'},
+    summaryNext: '下一步：對 {agent} 說「{phrase}」', summaryHeld: '列序不符，新步驟暫停中',
+    summaryNone: '目前沒有人需要你喚醒', summaryCounts: '{a} 件需處理 · {c} 件待總管收件 · {r} 件可接手 · {d} 筆已有成果',
+    phrase: 'AC 開工',
+    copy: '複製「{phrase}」', copied: '已複製，貼到 {agent} 的對話', copyFail: '無法自動複製，請選取上方文字',
+    sayTo: '對 {agent} 說', notAuto: '只複製文字，不會替你啟動 Agent。',
+    queueTitle: '待處理', queueEmpty: '目前沒有受阻、待收件或可接手的步驟。',
+    queueEmptyStale: '上次讀取時沒有待處理項目。最新讀取失敗，實際狀態未知。',
+    kinds: {rowcheck: '暫停', invalid: '需修正', blocked: '受阻', collect: '待收件', ready: '可接手'},
+    reasons: {
+      rowcheck: ['{n} 列與戳記不符，所有新步驟暫停', '請本人復原排序或刪列，或從版本記錄還原。復原前不要派工或交付。'],
+      badDelivery: ['{job} 的交付不符規則', '請 {agent} 在 Fixes 末尾補第 {n} 次，原稿會保留。'],
+      fixRejected: ['{job} 的補件不符或已達上限', '請本人查看 Fixes，確認後另開新委託。'],
+      fixConflict: ['{job} 的補件紀錄衝突', 'Fixes 的成員、原因或次數不符。請本人查看，不要再補第 3 次。'],
+      notConnected: ['{agent} 尚未連接', '請在 Home 複製 {agent} 的設定文字，貼到該成員的固定對話。'],
+      invalidJob: ['{job} 的派工資料不完整', '請 {agent} 查明缺少的欄位，避免重送。'],
+      badPlan: ['{req} 的派工資料不完整或戳記不符', '請 {agent} 查明缺少的欄位，避免重送。'],
+      badReport: ['{req} 的總管回報不符規則', '請 {agent} 查明回報欄位，不要重新派工。'],
+      blockedRequest: ['{req} 停在 {job}', '請 {agent} 收件並說明受阻原因。'],
+      blockedJob: ['{job} 受阻，後續步驟停住', '原因在詳情。總管收件後會回報，必要時請本人另開新委託。'],
+      parallelBlocked: ['{job} 受阻，其他平行步驟照常進行', '全部結束後由總管一併收件。'],
+      returned: ['{req} 全部交回', '請 {agent} 收件並整理成果。'],
+      ready: ['{job} 輪到 {agent}', '']
+    },
+    flowTitle: '交接進度', flowEmpty: '還沒有委託。在總管的對話說出需求，派工後會出現在這裡。',
+    closedTitle: '已結案的成果 · {n} 筆', openResult: '查看成果', mode: {Sequence: '依序', Parallel: '平行'},
+    steps: '{n} 步', open: '查看成果與詳情', close: '收起詳情', openPlan: '查看詳情',
+    lead: '總管', counted: {Jobs: '原稿', fix: '補件 {n}', Conflict: '補件衝突'},
+    original: '原稿不計', noAgent: '未登記成員',
+    stateHint: {Ready: '可接手', Waiting: '等前一步', Returned: '已交回', Blocked: '受阻', Invalid: '需修正'},
+    progressHint: {Draft: '總管尚未送出', Invalid: '需修正', Active: '進行中', Blocked: '受阻待收件', Returned: '待總管收件', Done: '已完成', Stopped: '已停止'},
+    detail: {
+      loading: '讀取詳情中…', failed: '詳情讀取失敗，請重新讀取。', gone: '這筆委託已不在表中，請重新讀取。',
+      request: '原始委託', source: '來源與版本', constraints: '限制', report: '總管回報', noReport: '總管尚未回報。',
+      output: '成果', rationale: '依據', questions: '未決事項', reason: '補件原因', links: '連結',
+      notYet: '尚未交回', linkNote: '只列出 https 連結，開啟前請確認網域。'
+    },
+    teamTitle: '團隊', pickup: {Manual: 'Manual 手動', Scheduled: 'Scheduled 排程', none: '未連接'},
+    lastCheck: '最近回報', timeUnknown: '時間未知', noCheck: '尚無回報',
+    readyCount: '{n} 件可接手', waitingCount: '{n} 件等待', readyNote: 'Ready 代表可以接手，不代表對方正在執行或在線。',
+    errors: {
+      title: '讀取失敗，這不代表沒有待辦', stale: '畫面是 {t} 的資料，最新讀取失敗。',
+      network: '無法連線。請確認網路後重新讀取。',
+      denied: '你的帳號無法讀取這份副本。可能尚未授權或已被移除權限。',
+      notfound: '找不到這份副本。可能已刪除或網址錯誤。',
+      schema: '這份試算表不是相容的 AgentCurve for Drive 0.5 副本（{why}）。',
+      master: '這是公開母版。請建立私人副本，再填入副本網址。',
+      invalidUrl: '請貼上 Google 試算表網址或檔案 ID。',
+      unknown: '讀取時發生錯誤。請稍後重新讀取。',
+      retry: '重新讀取', rebind: '換一份副本'
+    },
+    setup: {
+      title: '連接你的私人副本', body: '貼上你的 AgentCurve 私人試算表網址。看板只用你的帳號讀取，不會寫入或派工。綁定只存在你的帳號，其他人開啟時看不到。',
+      label: '試算表網址', placeholder: 'https://docs.google.com/spreadsheets/d/…', submit: '連接並讀取', busy: '檢查中…',
+      linkTitle: '從 Home 一鍵開啟', linkBody: '在 Home 下方空白列的 A 欄填「查看進度」，B 欄貼上這段公式：',
+      forget: '解除綁定'
+    },
+    demo: {label: '示範資料，全為虛構', scenario: '情境', online: '模擬連線'},
+    scenarios: {normal: '進行中', empty: '空表', held: '列序暫停', long: '長文字', failure: '讀取失敗', offline: '斷線', schema: '結構不相容', unbound: '尚未連接'}
+  };
+  var en = {
+    lang: 'English', other: '繁體中文', otherShort: '中文', otherCode: 'zh-TW',
+    app: 'AgentCurve handoff board', readOnly: 'Read only',
+    readAt: 'Read at {t}', reading: 'Reading', refresh: 'Refresh', refreshing: 'Reading…',
+    nav: {queue: 'Needs you', flow: 'Handoffs', results: 'Results', team: 'Team'},
+    summaryNext: 'Next: say “{phrase}” to {agent}', summaryHeld: 'Rows out of order. New steps are on hold',
+    summaryNone: 'Nobody is waiting for you to wake them', summaryCounts: '{a} need a fix · {c} for the lead · {r} ready · {d} with results',
+    phrase: 'AC Check in',
+    copy: 'Copy “{phrase}”', copied: 'Copied. Paste it into the {agent} chat', copyFail: 'Could not copy. Select the text above.',
+    sayTo: 'Say to {agent}', notAuto: 'Copies text only. Nothing starts an agent for you.',
+    queueTitle: 'Needs you', queueEmpty: 'No step is blocked, waiting for the lead or ready to pick up.',
+    queueEmptyStale: 'Nothing needed you at the last read. The latest read failed, so the current state is unknown.',
+    kinds: {rowcheck: 'On hold', invalid: 'Fix', blocked: 'Blocked', collect: 'Collect', ready: 'Ready'},
+    reasons: {
+      rowcheck: ['{n} rows no longer match their stamps. All new steps are on hold', 'Undo the sort or deletion, or restore a version. Do not dispatch or deliver until then.'],
+      badDelivery: ['{job} was delivered in the wrong form', 'Ask {agent} to append attempt {n} in Fixes. The original stays.'],
+      fixRejected: ['{job} has a rejected or excess correction', 'Check Fixes yourself, then open a new request.'],
+      fixConflict: ['{job} has conflicting corrections', 'A Fixes row has the wrong member, reason or attempt. Check it and do not add attempt 3.'],
+      notConnected: ['{agent} is not connected', 'Copy the setup text for {agent} in Home into that member’s chat.'],
+      invalidJob: ['{job} is missing dispatch data', 'Ask {agent} to find the missing field without resending.'],
+      badPlan: ['{req} has incomplete dispatch data or stamps', 'Ask {agent} to find the missing field without resending.'],
+      badReport: ['{req} has a malformed lead report', 'Ask {agent} to check the report fields without redispatching.'],
+      blockedRequest: ['{req} stopped at {job}', 'Ask {agent} to collect it and explain the block.'],
+      blockedJob: ['{job} is blocked and later steps wait', 'The reason is in the details. The lead will report after collecting.'],
+      parallelBlocked: ['{job} is blocked. Other parallel steps continue', 'The lead collects everything once all steps end.'],
+      returned: ['{req} is fully returned', 'Ask {agent} to collect and summarise the results.'],
+      ready: ['{job} is ready for {agent}', '']
+    },
+    flowTitle: 'Handoffs', flowEmpty: 'No requests yet. Tell your lead what you need in chat. Dispatched work appears here.',
+    closedTitle: 'Closed with results · {n}', openResult: 'Open results', mode: {Sequence: 'Sequence', Parallel: 'Parallel'},
+    steps: '{n} steps', open: 'Open results and details', close: 'Hide details', openPlan: 'Open details',
+    lead: 'Lead', counted: {Jobs: 'Original', fix: 'Fix {n}', Conflict: 'Fix conflict'},
+    original: 'Original not counted', noAgent: 'Unknown member',
+    stateHint: {Ready: 'Can pick up', Waiting: 'Waits for previous', Returned: 'Delivered', Blocked: 'Blocked', Invalid: 'Needs a fix'},
+    progressHint: {Draft: 'Not sent yet', Invalid: 'Needs a fix', Active: 'In progress', Blocked: 'Blocked, lead to collect', Returned: 'Lead to collect', Done: 'Done', Stopped: 'Stopped'},
+    detail: {
+      loading: 'Reading details…', failed: 'Could not read the details. Refresh and try again.', gone: 'This request is no longer in the sheet. Refresh.',
+      request: 'Original request', source: 'Source and version', constraints: 'Constraints', report: 'Lead report', noReport: 'The lead has not reported yet.',
+      output: 'Result', rationale: 'Rationale', questions: 'Open questions', reason: 'Correction reason', links: 'Links',
+      notYet: 'Not delivered yet', linkNote: 'Only https links are listed. Check the domain before opening.'
+    },
+    teamTitle: 'Team', pickup: {Manual: 'Manual', Scheduled: 'Scheduled', none: 'Not connected'},
+    lastCheck: 'Last check', timeUnknown: 'Time unknown', noCheck: 'No check yet',
+    readyCount: '{n} ready', waitingCount: '{n} waiting', readyNote: 'Ready means a step can be picked up, not that the member is working or online.',
+    errors: {
+      title: 'Read failed. This does not mean there is nothing to do', stale: 'Showing data from {t}. The latest read failed.',
+      network: 'No connection. Check your network and refresh.',
+      denied: 'Your account cannot read this copy. Access may not be granted or was removed.',
+      notfound: 'This copy cannot be found. It may be deleted or the URL is wrong.',
+      schema: 'This sheet is not a compatible AgentCurve for Drive 0.5 copy ({why}).',
+      master: 'This is the public template. Make a private copy and enter its URL.',
+      invalidUrl: 'Paste a Google Sheets URL or file ID.',
+      unknown: 'Something went wrong while reading. Refresh later.',
+      retry: 'Refresh', rebind: 'Use another copy'
+    },
+    setup: {
+      title: 'Connect your private copy', body: 'Paste the URL of your private AgentCurve sheet. The board reads it with your account only and never writes or dispatches. The link is stored for your account alone.',
+      label: 'Sheet URL', placeholder: 'https://docs.google.com/spreadsheets/d/…', submit: 'Connect and read', busy: 'Checking…',
+      linkTitle: 'Open it from Home', linkBody: 'In an empty row below Home, type “Dashboard” in column A and paste this formula in column B:',
+      forget: 'Disconnect'
+    },
+    demo: {label: 'Demo data, all fictional', scenario: 'Scenario', online: 'Simulated connection'},
+    scenarios: {normal: 'In progress', empty: 'Empty sheet', held: 'Rows on hold', long: 'Long text', failure: 'Read failure', offline: 'Offline', schema: 'Incompatible', unbound: 'Not connected'}
+  };
+  var all = {'zh-TW': zh, en: en};
+  function pick(lang) { return all[lang] || zh; }
+  // Spaces in the Chinese templates separate Chinese from Latin text only;
+  // when a filled value is itself Chinese, the space is dropped.
+  var CJK = '\u3400-\u9fff\uff00-\uffef\u3000-\u303f';
+  var gap = new RegExp('([' + CJK + '])\\s+(?=[' + CJK + '])', 'g');
+  function fill(template, values) {
+    return String(template).replace(/\{(\w+)\}/g, function (_, k) {
+      return values && values[k] !== undefined ? values[k] : '';
+    }).replace(gap, '$1');
+  }
+  return {pick: pick, fill: fill, languages: ['zh-TW', 'en']};
+})();
+if (typeof module !== 'undefined') module.exports = AgentCurveText;
+</script>
+<script>
+// AgentCurve Drive dashboard model. Shared by the Apps Script server, the
+// browser UI and the Node tests. Plain ES2017, no modules, no DOM.
+var AgentCurveModel = (function () {
+  'use strict';
+
+  var SCHEMA = '3';
+  // Only these columns are read. Setup text (Team E) and stamps (M:N) are skipped.
+  var HEADERS = {
+    Team: ['Agent ID', 'Platform', 'Pickup', 'Last check'],
+    Requests: ['Request ID', 'Progress', 'Original request', 'Source and version', 'Constraints', 'Mode',
+      'Dispatch', 'Reply ID', 'Lead report', 'Plan', 'Handoff', 'Job count'],
+    Jobs: ['Job ID', 'Request ID', 'Inbox', 'Agent ID', 'Assignment', 'Reply ID', 'Output or link',
+      'Rationale', 'Open questions', 'Report', 'Reply check', 'Counted'],
+    Fixes: ['Job ID', 'Attempt', 'Agent ID', 'Reason', 'Reply ID', 'Output or link', 'Rationale',
+      'Open questions', 'Status', 'Record check', 'Key'],
+    Settings: ['Key', 'Value']
+  };
+  var RANGES = {Team: 'Team!A1:D', Requests: 'Requests!A1:L', Jobs: 'Jobs!A1:L', Fixes: 'Fixes!A1:K', Settings: 'Settings!A1:B'};
+  var SHEETS = ['Team', 'Requests', 'Jobs', 'Fixes', 'Settings'];
+  var PROGRESS = ['Empty', 'Draft', 'Invalid', 'Active', 'Blocked', 'Returned', 'Done', 'Stopped'];
+  var JOB_STATES = ['Ready', 'Waiting', 'Returned', 'Blocked', 'Invalid'];
+
+  function SchemaError(reason) {
+    this.code = 'schema';
+    this.reason = reason;
+  }
+
+  function text(v) {
+    return v === null || v === undefined ? '' : String(v).trim();
+  }
+  function cell(row, i) {
+    return text(row && row[i]);
+  }
+  function rowsOf(raw, name) {
+    var rows = raw[name];
+    if (!Array.isArray(rows) || !rows.length) throw new SchemaError('missing:' + name);
+    var want = HEADERS[name];
+    for (var i = 0; i < want.length; i++) {
+      if (cell(rows[0], i) !== want[i]) throw new SchemaError('header:' + name + ':' + want[i]);
+    }
+    return rows.slice(1);
+  }
+  function settingsOf(raw) {
+    var out = {};
+    rowsOf(raw, 'Settings').forEach(function (r) {
+      if (cell(r, 0)) out[cell(r, 0)] = cell(r, 1);
+    });
+    if (out.product !== 'AgentCurve' || out.edition !== 'drive') throw new SchemaError('product');
+    if (out.schema_version !== SCHEMA) throw new SchemaError('schema_version:' + (out.schema_version || 'none'));
+    if (!/^[0-9]+$/.test(out.row_mismatches || '')) throw new SchemaError('row_mismatches');
+    return out;
+  }
+
+  // Snapshot: everything the lists need, nothing the owner has not opened.
+  // Outputs, rationale, open questions, sources, constraints, lead reports and
+  // correction reasons are left out here and only returned by detail().
+  function snapshot(raw, meta) {
+    var settings = settingsOf(raw);
+    var team = rowsOf(raw, 'Team').filter(function (r) { return cell(r, 0); }).map(function (r) {
+      return {id: cell(r, 0), platform: cell(r, 1), pickup: cell(r, 2), lastCheck: cell(r, 3)};
+    });
+    var requests = rowsOf(raw, 'Requests').filter(function (r) { return cell(r, 0); }).map(function (r) {
+      return {id: cell(r, 0), progress: cell(r, 1), request: cell(r, 2), mode: cell(r, 5),
+        dispatch: cell(r, 6), plan: cell(r, 9), jobCount: cell(r, 11), reported: !!(cell(r, 7) || cell(r, 8))};
+    });
+    var jobs = rowsOf(raw, 'Jobs').filter(function (r) { return cell(r, 0); }).map(function (r) {
+      return {id: cell(r, 0), requestId: cell(r, 1), state: cell(r, 2), agent: cell(r, 3), assignment: cell(r, 4),
+        delivered: [5, 6, 7, 8, 9].some(function (i) { return cell(r, i) !== ''; }), report: cell(r, 9), counted: cell(r, 11)};
+    });
+    var fixes = rowsOf(raw, 'Fixes').filter(function (r) { return cell(r, 0); }).map(function (r) {
+      return {jobId: cell(r, 0), attempt: cell(r, 1), agent: cell(r, 2), status: cell(r, 8), check: cell(r, 9)};
+    });
+    meta = meta || {};
+    return {
+      ok: true,
+      readAt: meta.readAt || new Date().toISOString(),
+      title: text(meta.title),
+      locale: settings.locale === 'en' ? 'en' : 'zh-TW',
+      version: settings.version || '',
+      rowMismatches: Number(settings.row_mismatches),
+      team: team, requests: requests, jobs: jobs, fixes: fixes
+    };
+  }
+
+  // Full text for one request, from the version each job counts (Jobs L).
+  function detail(raw, requestId) {
+    settingsOf(raw);
+    var req = null;
+    rowsOf(raw, 'Requests').forEach(function (r) { if (cell(r, 0) === requestId) req = r; });
+    if (!req) return {ok: false, code: 'gone'};
+    var fixRows = rowsOf(raw, 'Fixes');
+    var jobs = rowsOf(raw, 'Jobs').filter(function (r) { return cell(r, 0) && cell(r, 1) === requestId; }).map(function (r) {
+      var counted = cell(r, 11), source = null, m = /^Fixes row ([0-9]+)$/.exec(counted);
+      if (counted === 'Jobs') source = {output: cell(r, 6), rationale: cell(r, 7), questions: cell(r, 8)};
+      else if (m) {
+        var f = fixRows[Number(m[1]) - 2];
+        if (f && cell(f, 0) === cell(r, 0)) {
+          source = {output: cell(f, 5), rationale: cell(f, 6), questions: cell(f, 7), attempt: cell(f, 1), reason: cell(f, 3)};
+        }
+      }
+      var job = {id: cell(r, 0), agent: cell(r, 3), state: cell(r, 2), assignment: cell(r, 4), counted: counted};
+      // Only Returned or Blocked steps have a counted result worth showing.
+      if (source && (job.state === 'Returned' || job.state === 'Blocked')) {
+        job.output = source.output;
+        job.rationale = source.rationale;
+        job.questions = source.questions;
+        if (source.attempt) { job.attempt = source.attempt; job.reason = source.reason; }
+      }
+      return job;
+    });
+    return {
+      ok: true, id: requestId, progress: cell(req, 1), request: cell(req, 2), source: cell(req, 3),
+      constraints: cell(req, 4), mode: cell(req, 5),
+      report: ['Done', 'Stopped'].indexOf(cell(req, 1)) >= 0 ? cell(req, 8) : '',
+      jobs: jobs
+    };
+  }
+
+  // Safe links: https only, no credentials, shown with their host.
+  function links(value) {
+    var found = [], seen = {};
+    (text(value).match(/https:\/\/[^\s<>"'`]+/g) || []).forEach(function (raw) {
+      var url = raw.replace(/[),.;:!?，。；：！？）」』]+$/, '');
+      var m = /^https:\/\/([A-Za-z0-9.-]+)(:[0-9]+)?(\/[^\s]*)?$/.exec(url);
+      if (!m || url.indexOf('@') >= 0 || seen[url]) return;
+      seen[url] = true;
+      found.push({href: url, host: m[1].toLowerCase()});
+    });
+    return found;
+  }
+
+  var ORDER = {rowcheck: 0, invalid: 1, blocked: 2, collect: 3, ready: 4};
+  function connected(member) {
+    return !!member && (member.pickup === 'Manual' || member.pickup === 'Scheduled');
+  }
+  function attemptLabel(fixes, job) {
+    var n = fixes.filter(function (f) { return f.jobId === job.id; }).length;
+    return n ? n + 1 : 0;
+  }
+  var STAMP = /^\s*[0-9]{4}[-/.][0-9]{1,2}[-/.][0-9]{1,2}[ T]+[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?\s*/;
+  function stamp(value) {
+    var m = /([0-9]{4})[-/.]([0-9]{1,2})[-/.]([0-9]{1,2})[ T]+([0-9]{1,2}):([0-9]{2})/.exec(text(value));
+    if (!m) return null;
+    var pad = function (s) { return ('0' + s).slice(-2); };
+    return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]) + ' ' + pad(m[4]) + ':' + m[5];
+  }
+
+  // Everything the screen shows, derived from one snapshot.
+  function derive(snap) {
+    var members = {}, lead = snap.team[0] || null;
+    snap.team.forEach(function (m) { members[m.id] = m; });
+    var jobsBy = {};
+    snap.jobs.forEach(function (j) { (jobsBy[j.requestId] = jobsBy[j.requestId] || []).push(j); });
+    var held = snap.rowMismatches > 0;
+    var items = [];
+    if (held) items.push({kind: 'rowcheck', reason: 'rowcheck', count: snap.rowMismatches});
+    snap.requests.forEach(function (r) {
+      var jobs = jobsBy[r.id] || [];
+      var base = {requestId: r.id, request: r.request};
+      if (r.progress === 'Invalid') {
+        var bad = jobs.filter(function (j) { return j.state === 'Invalid'; });
+        bad.forEach(function (j) {
+          var reason = 'invalidJob', member = members[j.agent];
+          if (j.counted === 'Conflict') reason = 'fixConflict';
+          else if (attemptLabel(snap.fixes, j)) reason = 'fixRejected';
+          else if (!member || !connected(member)) reason = 'notConnected';
+          else if (j.delivered) reason = 'badDelivery';
+          items.push(Object.assign({kind: 'invalid', reason: reason, jobId: j.id, agent: j.agent,
+            assignment: j.assignment, attempt: attemptLabel(snap.fixes, j) || 2}, base));
+        });
+        if (!bad.length) items.push(Object.assign({kind: 'invalid', reason: r.plan === 'Invalid' ? 'badPlan' : 'badReport',
+          agent: lead && lead.id}, base));
+      } else if (r.progress === 'Blocked' || r.progress === 'Returned') {
+        var stuck = jobs.filter(function (j) { return j.state === 'Blocked'; });
+        items.push(Object.assign({kind: r.progress === 'Blocked' ? 'blocked' : 'collect',
+          reason: r.progress === 'Blocked' ? 'blockedRequest' : 'returned', agent: lead && lead.id, copy: !!lead,
+          jobId: stuck.length ? stuck[0].id : ''}, base));
+      } else if (r.progress === 'Active') {
+        jobs.forEach(function (j) {
+          if (j.state === 'Blocked') items.push(Object.assign({kind: 'blocked', reason: r.mode === 'Parallel' ? 'parallelBlocked' : 'blockedJob',
+            jobId: j.id, agent: j.agent, assignment: j.assignment}, base));
+          if (j.state === 'Ready' && !held) items.push(Object.assign({kind: 'ready', reason: 'ready', jobId: j.id, agent: j.agent,
+            assignment: j.assignment, copy: true}, base));
+        });
+      }
+    });
+    items.sort(function (a, b) {
+      return ORDER[a.kind] - ORDER[b.kind] || text(a.requestId).localeCompare(text(b.requestId)) ||
+        text(a.jobId).localeCompare(text(b.jobId));
+    });
+
+    var flows = snap.requests.filter(function (r) { return r.progress !== 'Empty'; }).map(function (r) {
+      var jobs = (jobsBy[r.id] || []).map(function (j) {
+        var fixesFor = snap.fixes.filter(function (f) { return f.jobId === j.id; });
+        var fix = /^Fixes row ([0-9]+)$/.exec(j.counted);
+        return Object.assign({}, j, {member: members[j.agent] || null, fixed: fix ? fixesFor.length + 1 : 0,
+          attempts: fixesFor.length, conflict: j.counted === 'Conflict'});
+      });
+      var ranks = r.mode === 'Parallel' ? (jobs.length ? [jobs] : []) : jobs.map(function (j) { return [j]; });
+      return {id: r.id, progress: r.progress, mode: r.mode, request: r.request, dispatch: r.dispatch,
+        jobCount: r.jobCount, jobs: jobs, ranks: ranks, closed: r.progress === 'Done' || r.progress === 'Stopped',
+        hasResult: r.progress === 'Done' || r.progress === 'Stopped' || jobs.some(function (j) {
+          return j.state === 'Returned' || j.state === 'Blocked';
+        })};
+    });
+    var openFlows = flows.filter(function (f) { return !f.closed; });
+    var closedFlows = flows.filter(function (f) { return f.closed; });
+
+    var team = snap.team.map(function (m, i) {
+      return {id: m.id, platform: m.platform, pickup: m.pickup, connected: connected(m), lead: i === 0,
+        lastCheck: m.lastCheck.replace(STAMP, '').trim(), time: stamp(m.lastCheck),
+        ready: snap.jobs.filter(function (j) { return j.agent === m.id && j.state === 'Ready' && !held; }).length,
+        waiting: snap.jobs.filter(function (j) { return j.agent === m.id && j.state === 'Waiting'; }).length};
+    });
+    var next = held ? null : items.filter(function (i) { return i.copy; })[0] || null;
+    return {
+      items: items, open: openFlows, closed: closedFlows, team: team, held: held, lead: lead,
+      next: next, members: members,
+      counts: {
+        attention: items.filter(function (i) { return i.kind !== 'ready' && i.kind !== 'collect'; }).length,
+        ready: items.filter(function (i) { return i.kind === 'ready'; }).length,
+        collect: items.filter(function (i) { return i.kind === 'collect' || i.kind === 'blocked' && i.copy; }).length,
+        results: flows.filter(function (f) { return f.closed; }).length,
+        requests: snap.requests.filter(function (r) { return r.progress !== 'Empty'; }).length
+      }
+    };
+  }
+
+  // Accepts a full Sheets URL or a bare ID. Returns '' when neither.
+  function sheetId(value) {
+    var v = text(value), m = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})(?:[/?#]|$)/.exec(v);
+    if (m) return m[1];
+    return /^[A-Za-z0-9_-]{20,}$/.test(v) ? v : '';
+  }
+
+  return {
+    SCHEMA: SCHEMA, HEADERS: HEADERS, RANGES: RANGES, SHEETS: SHEETS, PROGRESS: PROGRESS, JOB_STATES: JOB_STATES,
+    SchemaError: SchemaError, snapshot: snapshot, detail: detail, derive: derive, links: links, sheetId: sheetId, stamp: stamp
+  };
+})();
+if (typeof module !== 'undefined') module.exports = AgentCurveModel;
+</script>
+<script>
+// AgentCurve dashboard UI. Shared by the Apps Script web app and the local demo.
+// Every value from the sheet is inserted as a text node; nothing is parsed as HTML.
+var AgentCurveUI = (function (Model, Text) {
+  'use strict';
+
+  var SVG = 'http://www.w3.org/2000/svg';
+  var ICONS = {
+    refresh: 'M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7',
+    copy: 'M9 9h10v11H9zM5 15V4h10',
+    link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+    chevron: 'M8 10l4 4 4-4',
+    alert: 'M12 4l9 16H3zM12 10v4M12 17v.5',
+    lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z'
+  };
+
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else if (k === 'style') Object.keys(v).forEach(function (p) { el.style.setProperty(p, v[p]); });
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, child) {
+    if (child === null || child === undefined || child === false) return;
+    if (Array.isArray(child)) child.forEach(function (c) { add(el, c); });
+    else el.appendChild(typeof child === 'string' || typeof child === 'number' ? document.createTextNode(String(child)) : child);
+  }
+  function icon(name) {
+    var svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', ICONS[name]);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function start(root, source, options) {
+    options = options || {};
+    var state = {lang: options.lang || '', snap: null, view: null, error: null, loading: false,
+      bound: true, appUrl: '', openDetail: {}, details: {}, showClosed: false, setupBusy: false, setupError: ''};
+    var live = h('div', {class: 'sr', 'aria-live': 'polite'});
+
+    function t() { return Text.pick(state.lang || (state.snap && state.snap.locale) || 'zh-TW'); }
+    function f(s, v) { return Text.fill(s, v); }
+    function lang() { return state.lang || (state.snap && state.snap.locale) || 'zh-TW'; }
+    function say(msg) { live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
+    function time(iso) {
+      var d = new Date(iso);
+      if (isNaN(d)) return '';
+      try {
+        return new Intl.DateTimeFormat(lang() === 'en' ? 'en' : 'zh-TW',
+          {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}).format(d);
+      } catch (e) { return d.toISOString().slice(0, 16).replace('T', ' '); }
+    }
+    function who(id) {
+      var m = state.view && state.view.members[id];
+      return m && m.platform ? m.platform : (id || t().noAgent);
+    }
+
+    function failure(result) {
+      return {ok: false, code: (result && result.code) || 'unknown', why: (result && result.why) || ''};
+    }
+    function load(promise) {
+      state.loading = true;
+      render();
+      return promise.then(function (result) {
+        if (result && result.ok) {
+          state.snap = result;
+          state.view = Model.derive(result);
+          state.error = null;
+          state.bound = true;
+          state.details = {};
+          say(f(t().readAt, {t: time(result.readAt)}));
+        } else if (result && result.code === 'unbound') {
+          state.bound = false;
+          state.snap = null;
+          state.view = null;
+          state.error = null;
+        } else {
+          state.error = failure(result);
+          say(t().errors.title);
+        }
+      }, function () {
+        state.error = failure({code: 'network'});
+        say(t().errors.title);
+      }).then(function () {
+        state.loading = false;
+        render();
+      });
+    }
+    function refresh() {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false && !options.ignoreOnline) {
+        state.error = failure({code: 'network'});
+        render();
+        return Promise.resolve();
+      }
+      return load(source.snapshot());
+    }
+
+    function copyPhrase(agentId, button) {
+      var phrase = t().phrase, done = function (ok) {
+        button.classList.toggle('is-done', ok);
+        var msg = ok ? f(t().copied, {agent: who(agentId)}) : t().copyFail;
+        button.parentNode.querySelector('.copy-note').textContent = msg;
+        if (!ok) {
+          var range = document.createRange(), sel = window.getSelection();
+          range.selectNodeContents(button.parentNode.querySelector('.phrase'));
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        say(msg);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(phrase).then(function () { done(true); }, function () { done(fallbackCopy(phrase)); });
+      } else done(fallbackCopy(phrase));
+    }
+    function fallbackCopy(value) {
+      var area = h('textarea', {class: 'sr', readonly: true});
+      area.value = value;
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      area.remove();
+      return ok;
+    }
+
+    // Header: title, read time, refresh and language; then the one sentence that matters.
+    function header() {
+      var T = t(), v = state.view, snap = state.snap;
+      var summary = null, counts = null;
+      if (v) {
+        if (v.held) summary = h('p', {class: 'summary is-held'}, icon('alert'), h('span', {text: T.summaryHeld}));
+        else if (v.next) summary = h('p', {class: 'summary' + (state.error ? ' is-stale' : '')}, h('span', {text: f(T.summaryNext, {agent: who(v.next.agent), phrase: T.phrase})}));
+        else summary = h('p', {class: 'summary is-calm'}, h('span', {text: T.summaryNone}));
+        counts = h('p', {class: 'counts', text: f(T.summaryCounts, {a: v.counts.attention, c: v.counts.collect, r: v.counts.ready, d: v.counts.results})});
+      }
+      var stamp = state.loading ? T.reading : snap ? f(T.readAt, {t: time(snap.readAt)}) : '';
+      return h('header', {class: 'board'},
+        h('div', {class: 'board-bar'},
+          h('div', {class: 'brand'},
+            h('span', {class: 'mark', 'aria-hidden': 'true'}),
+            h('span', {class: 'brand-name', text: 'AgentCurve'}),
+            h('span', {class: 'ro'}, icon('lock'), T.readOnly)),
+          h('div', {class: 'tools'},
+            stamp ? h('span', {class: 'stamp' + (state.error && snap ? ' is-stale' : ''), text: stamp}) : null,
+            state.bound ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: refresh, disabled: state.loading,
+              'aria-label': T.refresh}, icon('refresh'), h('span', {class: 'btn-text', text: state.loading ? T.refreshing : T.refresh})) : null,
+            h('button', {class: 'btn btn-quiet', type: 'button', lang: T.otherCode, 'aria-label': T.other, onclick: function () {
+              state.lang = T.otherCode;
+              document.documentElement.lang = state.lang;
+              render();
+              if (options.onLang) options.onLang(state.lang);
+            }}, h('span', {class: 'lang-long', text: T.other}), h('span', {class: 'lang-short', text: T.otherShort})))),
+        v ? h('div', {class: 'board-head'},
+          h('h1', {class: 'title'}, h('span', {text: snap.title || T.app}),
+            snap.version ? h('span', {class: 'ver', text: 'v' + snap.version}) : null),
+          summary, counts) : h('div', {class: 'board-head'}, h('h1', {class: 'title', text: T.app})),
+        v ? h('nav', {class: 'sections', 'aria-label': T.app},
+          h('a', {href: '#queue'}, T.nav.queue, h('span', {class: 'n', text: v.items.length})),
+          h('a', {href: '#flow'}, T.nav.flow, h('span', {class: 'n', text: v.open.length})),
+          v.closed.length ? h('a', {href: '#results'}, T.nav.results, h('span', {class: 'n', text: v.closed.length})) : null,
+          h('a', {href: '#team'}, T.nav.team, h('span', {class: 'n', text: v.team.length}))) : null);
+    }
+
+    function banner() {
+      var T = t(), e = state.error;
+      if (!e || !state.snap) return null;
+      return h('div', {class: 'banner', role: 'alert'}, icon('alert'),
+        h('div', null, h('strong', {text: T.errors.title}),
+          h('p', {text: f(T.errors.stale, {t: time(state.snap.readAt)}) + ' ' + message(e)})),
+        h('button', {class: 'btn', type: 'button', onclick: refresh, text: T.errors.retry}));
+    }
+    function message(e) {
+      var T = t();
+      return f(T.errors[e.code] || T.errors.unknown, {why: e.why || ''});
+    }
+
+    // The attention bay: strips that need a person are cocked out of line.
+    function queue() {
+      var T = t(), v = state.view;
+      var list = h('ol', {class: 'strips'});
+      v.items.forEach(function (item) {
+        var r = T.reasons[item.reason], vals = {job: item.jobId, req: item.requestId, agent: who(item.agent),
+          n: item.kind === 'rowcheck' ? item.count : item.attempt};
+        var cocked = item.kind !== 'ready' && item.kind !== 'collect';
+        var act = null;
+        if (item.copy && item.agent && !v.held && !state.error) {
+          var btn = h('button', {class: 'btn btn-act', type: 'button'}, icon('copy'), h('span', {text: f(T.copy, {phrase: T.phrase})}));
+          btn.addEventListener('click', function () { copyPhrase(item.agent, btn); });
+          act = h('div', {class: 'field act'},
+            h('span', {class: 'label', text: f(T.sayTo, {agent: who(item.agent)})}),
+            h('span', {class: 'phrase', text: T.phrase}), btn,
+            h('span', {class: 'copy-note', 'aria-hidden': 'true'}));
+        }
+        list.appendChild(h('li', {class: 'strip k-' + item.kind + (cocked ? ' is-cocked' : '')},
+          h('div', {class: 'holder'},
+            h('span', {class: 'id', text: item.jobId || item.requestId || '!'}),
+            h('span', {class: 'kind', text: T.kinds[item.kind]})),
+          h('div', {class: 'field what'},
+            h('p', {class: 'head', text: f(r[0], vals)}),
+            r[1] ? h('p', {class: 'next', text: f(r[1], vals)}) : null,
+            item.assignment ? h('p', {class: 'assign', text: item.assignment}) : null,
+            item.kind === 'ready' ? h('p', {class: 'next quiet', text: T.notAuto}) : null),
+          act));
+      });
+      var empty = state.error ? T.queueEmptyStale : T.queueEmpty;
+      return h('section', {id: 'queue', class: 'bay bay-queue', 'aria-labelledby': 'queue-h'},
+        h('h2', {id: 'queue-h', text: T.queueTitle}),
+        v.items.length ? list : h('p', {class: 'empty' + (state.error ? ' is-stale' : ''), text: empty}));
+    }
+
+    // Handoff rail: deterministic geometry so HTML strips and the SVG connectors align.
+    var G = {w: 248, h: 104, gx: 44, gy: 14, end: 96};
+    function rail(flow) {
+      var T = t(), ranks = flow.ranks, rows = Math.max(1, ranks.reduce(function (m, r) { return Math.max(m, r.length); }, 0));
+      var height = rows * G.h + (rows - 1) * G.gy, mid = height / 2;
+      var width = G.end * 2 + ranks.length * G.w + (ranks.length + 1) * G.gx;
+      var svg = document.createElementNS(SVG, 'svg');
+      svg.setAttribute('class', 'wires');
+      svg.setAttribute('width', width);
+      svg.setAttribute('height', height);
+      svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+      svg.setAttribute('aria-hidden', 'true');
+      var canvas = h('div', {class: 'canvas', style: {width: width + 'px', height: height + 'px'}}, svg);
+      function wire(x1, y1, x2, y2, done) {
+        var p = document.createElementNS(SVG, 'path'), cx = (x1 + x2) / 2;
+        p.setAttribute('d', 'M' + x1 + ' ' + y1 + ' C' + cx + ' ' + y1 + ' ' + cx + ' ' + y2 + ' ' + x2 + ' ' + y2);
+        p.setAttribute('class', done ? 'wire is-done' : 'wire');
+        svg.appendChild(p);
+      }
+      var lead = state.view.lead, leadName = lead ? who(lead.id) : T.lead;
+      canvas.appendChild(h('div', {class: 'node node-end', style: {left: '0px', top: (mid - 28) + 'px'}},
+        h('span', {class: 'label', text: T.lead}), h('span', {text: leadName})));
+      var prev = [{x: G.end, y: mid, done: flow.dispatch === 'Sent'}], x = G.end + G.gx;
+      var list = h('ol', {class: 'steps'});
+      ranks.forEach(function (rank) {
+        var top = (height - (rank.length * G.h + (rank.length - 1) * G.gy)) / 2, here = [];
+        rank.forEach(function (job, i) {
+          var y = top + i * (G.h + G.gy);
+          prev.forEach(function (p) { wire(p.x, p.y, x, y + G.h / 2, p.done); });
+          here.push({x: x + G.w, y: y + G.h / 2, done: job.state === 'Returned'});
+          list.appendChild(step(job, {left: x + 'px', top: y + 'px'}));
+        });
+        prev = flow.mode === 'Parallel' ? here : here.slice(-1);
+        x += G.w + G.gx;
+      });
+      var closed = flow.closed;
+      prev.forEach(function (p) { wire(p.x, p.y, x, mid, p.done); });
+      canvas.appendChild(list);
+      canvas.appendChild(h('div', {class: 'node node-end' + (closed ? ' is-closed' : ''), style: {left: x + 'px', top: (mid - 28) + 'px'}},
+        h('span', {class: 'label', text: closed ? flow.progress : T.progressHint.Returned}), h('span', {text: leadName})));
+      return h('div', {class: 'rail', tabindex: '0', role: 'group', 'aria-label': flow.id + ' ' + T.flowTitle}, canvas);
+    }
+    function step(job, pos) {
+      var T = t(), counted = job.conflict ? T.counted.Conflict : job.fixed ? f(T.counted.fix, {n: job.fixed}) : job.delivered ? T.counted.Jobs : '';
+      return h('li', {class: 'strip step s-' + job.state, style: pos},
+        h('div', {class: 'holder'}, h('span', {class: 'id', text: job.id}), h('span', {class: 'kind', text: job.state})),
+        h('div', {class: 'field what'},
+          h('p', {class: 'who', title: job.agent}, h('span', {text: who(job.agent)})),
+          h('p', {class: 'assign clamp', text: job.assignment}),
+          h('p', {class: 'meta'}, h('span', {text: T.stateHint[job.state] || job.state}),
+            counted ? h('span', {class: 'src' + (job.fixed ? ' is-fix' : ''), text: counted}) : null,
+            job.fixed ? h('s', {class: 'struck', text: T.original}) : null)));
+    }
+
+    function detailBlock(flow) {
+      var T = t(), D = T.detail, d = state.details[flow.id];
+      if (!d) return h('div', {class: 'detail', 'aria-busy': 'true'}, h('p', {class: 'quiet', text: D.loading}));
+      if (!d.ok) return h('div', {class: 'detail'}, h('p', {class: 'err', text: d.code === 'gone' ? D.gone : D.failed}));
+      function para(label, value, cls) {
+        if (!value) return null;
+        var found = Model.links(value);
+        return h('div', {class: 'para ' + (cls || '')}, h('h4', {text: label}), h('p', {class: 'body', text: value}),
+          found.length ? h('ul', {class: 'links', 'aria-label': D.links}, found.map(function (l) {
+            return h('li', null, h('a', {href: l.href, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer'},
+              icon('link'), h('span', {class: 'host', text: l.host}), h('span', {class: 'path', text: l.href})));
+          })) : null);
+      }
+      var anyLinks = false;
+      var jobs = d.jobs.map(function (j) {
+        if (Model.links(j.output).length || Model.links(j.questions).length) anyLinks = true;
+        return h('section', {class: 'jobd s-' + j.state},
+          h('h4', {class: 'jobd-h'}, h('span', {class: 'id', text: j.id}), h('span', {text: who(j.agent)}),
+            h('span', {class: 'kind', text: j.state}),
+            j.attempt ? h('span', {class: 'src is-fix', text: f(T.counted.fix, {n: j.attempt})}) : null),
+          j.output === undefined ? h('p', {class: 'quiet', text: D.notYet}) : [
+            para(D.output, j.output), para(D.rationale, j.rationale), para(D.questions, j.questions, 'is-q'),
+            para(D.reason, j.reason)]);
+      });
+      if (Model.links(d.report).length) anyLinks = true;
+      return h('div', {class: 'detail'},
+        h('div', {class: 'detail-grid'},
+          h('div', {class: 'detail-main'},
+            ['Done', 'Stopped'].indexOf(d.progress) >= 0
+              ? para(D.report, d.report || D.noReport, 'is-report') : h('p', {class: 'quiet', text: D.noReport}),
+            jobs),
+          h('div', {class: 'detail-side'},
+            para(D.request, d.request), para(D.constraints, d.constraints), para(D.source, d.source))),
+        anyLinks ? h('p', {class: 'quiet', text: D.linkNote}) : null);
+    }
+    function toggleDetail(flow) {
+      var open = !state.openDetail[flow.id];
+      state.openDetail[flow.id] = open;
+      if (open && !state.details[flow.id]) {
+        source.detail(flow.id).then(function (d) { state.details[flow.id] = d || {ok: false}; },
+          function () { state.details[flow.id] = {ok: false}; }).then(render);
+      }
+      render();
+      var el = document.getElementById('d-' + flow.id);
+      if (el) el.focus();
+    }
+    function bayFor(flow) {
+      var T = t(), open = !!state.openDetail[flow.id];
+      return h('article', {class: 'req p-' + flow.progress, 'aria-labelledby': 'r-' + flow.id},
+        h('header', {class: 'req-h'},
+          h('h3', {id: 'r-' + flow.id}, h('span', {class: 'rid', text: flow.id}),
+            h('span', {class: 'progress', text: flow.progress}),
+            h('span', {class: 'hint', text: T.progressHint[flow.progress] || ''})),
+          h('p', {class: 'mode', text: (T.mode[flow.mode] || flow.mode || '') + (flow.jobs.length ? ' · ' + f(T.steps, {n: flow.jobs.length}) : '')}),
+          h('p', {class: 'rtext clamp', text: flow.request})),
+        flow.jobs.length ? rail(flow) : null,
+        h('button', {class: 'btn btn-open', type: 'button', id: 'd-' + flow.id, 'aria-expanded': open ? 'true' : 'false',
+          'aria-controls': 'dp-' + flow.id, onclick: function () { toggleDetail(flow); }},
+          h('span', {text: open ? T.close : flow.hasResult ? T.open : T.openPlan}), icon('chevron')),
+        open ? h('div', {id: 'dp-' + flow.id}, detailBlock(flow)) : null);
+    }
+    function closedRow(flow) {
+      var T = t(), open = !!state.openDetail[flow.id];
+      return h('li', {class: 'closed-item p-' + flow.progress},
+        h('div', {class: 'closed-row'},
+          h('h3', {id: 'r-' + flow.id}, h('span', {class: 'rid', text: flow.id}), ' ', h('span', {class: 'progress', text: flow.progress})),
+          h('p', {class: 'rtext clamp', text: flow.request}),
+          h('button', {class: 'btn btn-open', type: 'button', id: 'd-' + flow.id, 'aria-expanded': open ? 'true' : 'false',
+            'aria-controls': 'dp-' + flow.id, onclick: function () { toggleDetail(flow); }},
+            h('span', {text: open ? T.close : T.openResult}), icon('chevron'))),
+        open ? h('div', {id: 'dp-' + flow.id}, detailBlock(flow)) : null);
+    }
+    function flows() {
+      var T = t(), v = state.view;
+      return [h('section', {id: 'flow', class: 'bay bay-flow', 'aria-labelledby': 'flow-h'},
+        h('h2', {id: 'flow-h', text: T.flowTitle}),
+        v.open.length || v.closed.length ? null : h('p', {class: 'empty', text: T.flowEmpty}),
+        v.open.map(bayFor)),
+        v.closed.length ? h('section', {id: 'results', class: 'bay bay-closed', 'aria-labelledby': 'closed-h'},
+          h('h2', {id: 'closed-h', text: f(T.closedTitle, {n: v.closed.length})}),
+          h('ul', {class: 'closed-list'}, v.closed.slice().reverse().map(closedRow))) : null];
+    }
+
+    function team() {
+      var T = t(), v = state.view;
+      return h('aside', {id: 'team', class: 'bay bay-team', 'aria-labelledby': 'team-h'},
+        h('h2', {id: 'team-h', text: T.teamTitle}),
+        h('ul', {class: 'members'}, v.team.map(function (m) {
+          return h('li', {class: 'member' + (m.connected ? '' : ' is-off')},
+            h('div', {class: 'm-top'},
+              h('span', {class: 'm-name', text: m.platform || m.id}),
+              h('span', {class: 'aid', text: m.id}),
+              m.lead ? h('span', {class: 'tag', text: T.lead}) : null,
+              h('span', {class: 'pickup', text: T.pickup[m.connected ? m.pickup : 'none']})),
+            h('p', {class: 'm-check'},
+              h('span', {class: 'label', text: T.lastCheck}),
+              h('span', {class: 'm-time', text: m.time || T.timeUnknown}),
+              h('span', {class: 'm-text clamp', text: m.lastCheck || T.noCheck})),
+            m.ready || m.waiting ? h('p', {class: 'm-load'},
+              m.ready ? h('span', {class: 'src is-ready', text: f(T.readyCount, {n: m.ready})}) : null,
+              m.waiting ? h('span', {class: 'src', text: f(T.waitingCount, {n: m.waiting})}) : null) : null);
+        })),
+        h('p', {class: 'note', text: T.readyNote}));
+    }
+
+    function setup() {
+      var T = t(), S = T.setup;
+      var input = h('input', {id: 'sheet-url', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false',
+        placeholder: S.placeholder, required: true, 'aria-describedby': 'setup-err'});
+      var form = h('form', {class: 'setup-form', novalidate: true, onsubmit: function (ev) {
+        ev.preventDefault();
+        if (!Model.sheetId(input.value)) { state.setupError = T.errors.invalidUrl; render(); return; }
+        state.setupBusy = true;
+        state.setupError = '';
+        render();
+        source.bind(input.value).then(function (res) {
+          state.setupBusy = false;
+          if (res && res.ok) { state.snap = res; state.view = Model.derive(res); state.bound = true; state.error = null; }
+          else state.setupError = message(failure(res));
+          render();
+        }, function () { state.setupBusy = false; state.setupError = message({code: 'network'}); render(); });
+      }},
+        h('label', {for: 'sheet-url', text: S.label}), input,
+        h('p', {id: 'setup-err', class: 'err', role: 'alert', text: state.setupError}),
+        h('button', {class: 'btn btn-act', type: 'submit', disabled: state.setupBusy, text: state.setupBusy ? S.busy : S.submit}));
+      return h('section', {class: 'bay setup'}, h('h2', {text: S.title}), h('p', {text: S.body}), form);
+    }
+    function homeLink() {
+      var T = t(), S = T.setup;
+      if (!state.appUrl || !state.view) return null;
+      var formula = '=HYPERLINK("' + state.appUrl + '","' + (lang() === 'en' ? 'Dashboard' : '查看進度') + '")';
+      return h('details', {class: 'homelink'}, h('summary', {text: S.linkTitle}),
+        h('p', {text: S.linkBody}), h('code', {class: 'formula', text: formula}),
+        source.forget ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: function () {
+          source.forget().then(function () { state.bound = false; state.snap = null; state.view = null; render(); });
+        }, text: S.forget}) : null);
+    }
+    function failed() {
+      var T = t(), e = state.error;
+      var rebind = ['schema', 'notfound', 'denied', 'master'].indexOf(e.code) >= 0 && source.forget;
+      return h('section', {class: 'bay failed', role: 'alert'}, icon('alert'),
+        h('h2', {text: T.errors.title}), h('p', {text: message(e)}),
+        h('div', {class: 'row'},
+          h('button', {class: 'btn btn-act', type: 'button', onclick: refresh, text: T.errors.retry}),
+          rebind ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: function () {
+            source.forget().then(function () { state.bound = false; state.error = null; render(); });
+          }, text: T.errors.rebind}) : null));
+    }
+    function skeleton() {
+      return h('section', {class: 'bay skeleton', 'aria-busy': 'true'}, h('p', {class: 'sr', text: t().reading}),
+        [1, 2, 3].map(function () { return h('div', {class: 'bone'}); }));
+    }
+
+    function render() {
+      var T = t(), y = window.scrollY;
+      document.documentElement.lang = lang();
+      var main;
+      if (!state.bound) main = h('main', {class: 'layout is-single'}, setup());
+      else if (state.view) main = h('main', {class: 'layout' + (state.error ? ' is-stale' : '')},
+        h('div', {class: 'col-main'}, flows()), h('div', {class: 'col-side'}, team(), homeLink()));
+      else if (state.error) main = h('main', {class: 'layout is-single'}, failed());
+      else main = h('main', {class: 'layout is-single'}, skeleton());
+      var focusId = document.activeElement && document.activeElement.id;
+      root.textContent = '';
+      var band = state.view && state.bound ? h('div', {class: 'band' + (state.error ? ' is-stale' : '')}, queue()) : null;
+      add(root, [options.chrome ? options.chrome(T, state) : null, header(), banner(), band, main, live]);
+      if (focusId) { var again = document.getElementById(focusId); if (again) again.focus({preventScroll: true}); }
+      window.scrollTo(0, y);
+    }
+
+    var api = {
+      refresh: refresh, render: render, state: state,
+      setLang: function (l) { state.lang = l; render(); },
+      reset: function () { state.snap = null; state.view = null; state.error = null; state.bound = true; state.details = {}; state.openDetail = {}; }
+    };
+    render();
+    Promise.resolve(source.config ? source.config() : {bound: true}).then(function (cfg) {
+      state.appUrl = (cfg && cfg.appUrl) || '';
+      if (cfg && cfg.bound === false) { state.bound = false; render(); return; }
+      return refresh();
+    }, function () { state.error = failure({code: 'network'}); render(); });
+    return api;
+  }
+
+  return {start: start};
+})(AgentCurveModel, AgentCurveText);
+</script>
+<script>
+// Web app adapter: every call goes to this user's own Apps Script session.
+(function () {
+  'use strict';
+  function call(name, arg) {
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      if (arg === undefined) runner[name](); else runner[name](arg);
+    });
+  }
+  var source = {
+    config: function () { return call('dashboardConfig'); },
+    snapshot: function () { return call('dashboardSnapshot'); },
+    detail: function (id) { return call('dashboardDetail', id); },
+    bind: function (url) { return call('dashboardBind', url); },
+    forget: function () { return call('dashboardForget'); }
+  };
+  google.script.url.getLocation(function (where) {
+    var lang = where && where.parameter && where.parameter.lang;
+    AgentCurveUI.start(document.getElementById('app'), source, {lang: lang === 'en' || lang === 'zh-TW' ? lang : ''});
+  });
+})();
+</script>
+</body>
+</html>
