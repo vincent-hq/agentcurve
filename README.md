@@ -33,4 +33,4 @@ For Drive, add members in Team and let the lead append requests and steps as nee
 
 The editions work independently and do not sync with each other. Both follow the same [handoff protocol](protocol/README.md).
 
-[Quick start](docs/en/quick-start.md) · [Review and revise](docs/en/tutorial.md) · [Starter prompts](prompts/en/run.md) · [Security](SECURITY.md) · [Feedback](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Quick start](docs/en/quick-start.md) · [Review and revise](docs/en/tutorial.md) · [Starter prompts](prompts/en/run.md) · [Security](SECURITY.md) · [Feedback](CONTRIBUTING.md) · [Development backlog](docs/en/backlog.md) · [MIT license](LICENSE)

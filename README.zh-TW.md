@@ -33,4 +33,4 @@ Drive 版在 Team 新增成員，委託和工作步驟會隨派工增加。GitHu
 
 兩版可獨立使用，資料不會自動互傳，但遵守同一套[交接協議](protocol/README.zh-TW.md)。
 
-[快速開始](docs/zh-TW/quick-start.md) · [驗收與改稿](docs/zh-TW/tutorial.md) · [範例指令](prompts/zh-TW/run.md) · [安全說明](SECURITY.zh-TW.md) · [參與方式](CONTRIBUTING.zh-TW.md) · [MIT 授權](LICENSE)
+[快速開始](docs/zh-TW/quick-start.md) · [驗收與改稿](docs/zh-TW/tutorial.md) · [範例指令](prompts/zh-TW/run.md) · [安全說明](SECURITY.zh-TW.md) · [參與方式](CONTRIBUTING.zh-TW.md) · [開發待辦](docs/zh-TW/backlog.md) · [MIT 授權](LICENSE)
