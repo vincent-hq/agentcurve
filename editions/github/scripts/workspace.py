@@ -30,12 +30,25 @@ REPAIR = ("Keep the deliveries as they are and do not redo any job. The owner re
           "then the lead runs report again.")
 
 
+def parse(path):
+    """Read an existing JSON file. Never returns None, so a file is never mistaken for a missing one."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        return {"unreadable": True, "damaged": "not readable as UTF-8 JSON"}
+    if data is None:
+        return {"unreadable": True, "damaged": "JSON null"}
+    if not isinstance(data, dict):
+        return {"unreadable": True, "damaged": "not a JSON object"}
+    return data
+
+
 def report_problem(report, rid):
     """Why an existing report file cannot close the request, or None when it is valid."""
     if not isinstance(report, dict):
         return "not a JSON object"
     if report.get("unreadable"):
-        return "not readable as UTF-8 JSON"
+        return report.get("damaged", "not readable as UTF-8 JSON")
     missing = [k for k in ("reply_id", "report") if not workflow.filled(report.get(k))]
     if missing:
         return "missing " + " and ".join(missing)
@@ -166,12 +179,9 @@ class Workspace:
 
     def load(self, rel):
         path = self.path(rel)
-        if not path.exists():
+        if not path.exists() and not path.is_symlink():
             return None
-        try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            return {"unreadable": True}
+        return parse(path)
 
     def create(self, rel, data):
         """Write a new file atomically. Never overwrites."""
@@ -251,6 +261,20 @@ class Workspace:
         reason = report_problem(report, rid) if report is not None else None
         if reason:
             found.append((rel, reason, REPAIR % rel))
+        try:
+            request = self.request(rid)
+        except Refused:
+            return found
+        for job in workflow.job_list(request):
+            agent, jid = job.get("agent"), job.get("id")
+            if not (isinstance(agent, str) and MEMBER.fullmatch(agent) and isinstance(jid, str) and JOB.fullmatch(jid)):
+                continue
+            rel = self.output_path(job)
+            reply = self.load(rel)
+            reason = workflow.reply_problem(job, reply) if reply is not None else None
+            if reason:
+                found.append((rel, reason, "Do not overwrite it or redo finished steps. %s runs "
+                              "recover --job %s for the next step." % (agent, jid)))
         return found
 
     def find_job(self, jid):

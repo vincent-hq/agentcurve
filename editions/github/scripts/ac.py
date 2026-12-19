@@ -117,6 +117,9 @@ def cmd_checkin(ws, args):
     if duty == "worker":
         for rid in ws.request_ids():
             request, progress, _, states = ws.state(rid)
+            for rel, reason, repair in ws.problems(rid):
+                if rel.startswith("outputs/%s/" % actor):
+                    say("Repair: %s is wrong (%s). %s" % (rel, reason, repair))
             if progress != "Active":
                 continue
             for job, state in zip(workflow.job_list(request), states):

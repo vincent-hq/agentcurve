@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import workflow  # noqa: E402
-from workspace import JOB, REPAIR, REQUEST, report_problem, validate_roster  # noqa: E402
+from workspace import JOB, REPAIR, REQUEST, parse, report_problem, validate_roster  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ID = r"[a-z][a-z0-9-]*"
@@ -25,11 +25,9 @@ def require(condition, message):
 def check_protocol(root, roster, public):
     """Every request, delivery and report must belong together and read as a valid state."""
     def load(path):
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            raise ValueError("Unreadable " + str(path.relative_to(root)))
-        require(isinstance(data, dict), "Expected an object in " + str(path.relative_to(root)))
+        data = parse(path)
+        require(not data.get("unreadable"), "%s is damaged (%s)" % (path.relative_to(root).as_posix(),
+                                                                    data.get("damaged")))
         return data
 
     requests, expected = {}, set()
@@ -65,10 +63,7 @@ def check_protocol(root, roster, public):
         report_path = root / "reports" / (rid + ".json")
         report = None
         if report_path.is_file():
-            try:
-                report = json.loads(report_path.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, UnicodeDecodeError):
-                report = {"unreadable": True}
+            report = parse(report_path)
             reason = report_problem(report, rid)
             require(not reason, "reports/%s.json is damaged (%s). %s" % (rid, reason, REPAIR % ("reports/%s.json" % rid)))
         progress, _, states = workflow.evaluate(request, replies, roster, report)

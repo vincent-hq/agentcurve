@@ -122,6 +122,8 @@ class DamagedReports(Base):
             '{"reply_id": "R001", "report": ""}': "missing report",
             '{"reply_id": "R002", "report": "x"}': "does not match",
             '["R001"]': "not a JSON object",
+            "null": "JSON null",
+            "": "not readable",
         }
         path = self.root / "reports/R001.json"
         for content, reason in damaged.items():
@@ -144,6 +146,28 @@ class DamagedReports(Base):
         self.assertIn("Collect: R001 is Returned", self.ok("duet", "checkin"))
         self.assertIn("R001 Done", self.ok("duet", "report", "--request", "R001", "--summary", "Fictional"))
         check(self.root)
+
+
+    def test_null_delivery_is_not_a_missing_one(self):
+        """Independent review of 559fdd4: JSON null must never read as 'not delivered yet'."""
+        self.dispatch()
+        folder = self.root / "outputs/dots"
+        folder.mkdir(parents=True)
+        for content in ("null", "{}", "[]", "not json"):
+            with self.subTest(content):
+                (folder / "R001-1.json").write_text(content)
+                before = snapshot(self.root)
+                checkin = self.ok("dots", "checkin")
+                self.assertNotIn("Ready: R001-1", checkin)
+                self.assertIn("Repair: outputs/dots/R001-1.json", checkin)
+                self.assertIn("R001-1  Invalid", self.ok("duet", "status"))
+                self.refused("dots", "deliver", "--job", "R001-1", "--output", "o", "--rationale", "r",
+                             "--open-questions", "None")
+                with self.assertRaises(ValueError):
+                    check(self.root)
+                self.assertEqual(before, snapshot(self.root))
+        (folder / "R001-1.json").unlink()
+        self.assertIn("Ready: R001-1", self.ok("dots", "checkin"))
 
 
 if __name__ == "__main__":

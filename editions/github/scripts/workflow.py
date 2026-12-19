@@ -101,3 +101,62 @@ def evaluate(request, replies, team, report=None):
         else:
             progress = "Invalid"
     return progress, handoff, states
+
+
+# Corrections ---------------------------------------------------------------
+# Only a written but wrong delivery may be corrected. A Returned or Blocked
+# delivery is final. Each correction is a new record that names the job it
+# corrects, the reason and its attempt number, so the original stays as it was.
+
+MAX_ATTEMPTS = 3  # the original delivery plus two corrections
+REJECTED = {"reply_id": None, "status": "Invalid"}
+
+
+def reply_problem(job, reply):
+    """Plain reason a written delivery is wrong, or None when it is a valid result."""
+    if not isinstance(reply, dict):
+        return "not a JSON object"
+    if reply.get("unreadable"):
+        return reply.get("damaged", "not readable as UTF-8 JSON")
+    if reply.get("agent") not in (None, job.get("agent")):
+        return "written for %s" % reply.get("agent")
+    if reply.get("reply_id") != job.get("id"):
+        return "reply_id %s is not %s" % (reply.get("reply_id"), job.get("id"))
+    status = reply.get("status")
+    if status == "Submitted":
+        missing = [k for k in REPLY_FIELDS if not filled(reply.get(k))]
+        return "missing " + ", ".join(missing) if missing else None
+    if status == "Blocked":
+        return None if filled(reply.get("open_questions")) else "Blocked without a reason"
+    return "status must be Submitted or Blocked"
+
+
+def resolve(job, original, corrections):
+    """Pick the reply that counts for a job: (reply, conflict or None).
+
+    corrections is a list of (attempt number, record). Conflicts make the job Invalid:
+    a correction without a wrong original, a correction after a valid attempt, gaps or
+    repeated numbers, more than MAX_ATTEMPTS, another member's record or a missing reason.
+    """
+    if not corrections:
+        return original, None
+    if original is None:
+        return REJECTED, "correction without an original delivery"
+    if reply_problem(job, original) is None:
+        return REJECTED, "a valid delivery is never corrected"
+    numbers = [n for n, _ in corrections]
+    if sorted(numbers) != list(range(2, 2 + len(numbers))):
+        return REJECTED, "attempts must run a2, a3 without gaps or repeats"
+    if max(numbers) > MAX_ATTEMPTS:
+        return REJECTED, "more than %d attempts" % MAX_ATTEMPTS
+    ordered = [record for _, record in sorted(corrections, key=lambda item: item[0])]
+    for n, record in enumerate(ordered, 2):
+        if not isinstance(record, dict) or record.get("unreadable"):
+            return REJECTED, "attempt %d is not readable" % n
+        if record.get("agent") != job.get("agent") or record.get("operator", record.get("agent")) != job.get("agent"):
+            return REJECTED, "attempt %d is not by %s" % (n, job.get("agent"))
+        if record.get("attempt") != n or record.get("corrects") != job.get("id") or not filled(record.get("reason")):
+            return REJECTED, "attempt %d lacks attempt, corrects or reason" % n
+        if n < len(ordered) + 1 and reply_problem(job, record) is None:
+            return REJECTED, "attempt %d was already valid" % n
+    return ordered[-1], None
