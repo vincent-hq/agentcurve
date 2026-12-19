@@ -30,6 +30,7 @@ var AgentCurveText = (function () {
       ready: ['{job} 輪到 {agent}', '']
     },
     flowTitle: '交接進度', flowEmpty: '還沒有委託。在總管的對話說出需求，派工後會出現在這裡。',
+    flowNoneOpen: '目前沒有進行中的委託，已結案的成果在下方。',
     closedTitle: '已結案的成果 · {n} 筆', openResult: '查看成果', mode: {Sequence: '依序', Parallel: '平行'},
     steps: '{n} 步', open: '查看成果與詳情', close: '收起詳情', openPlan: '查看詳情',
     lead: '總管', counted: {Jobs: '原稿', fix: '補件 {n}', Conflict: '補件衝突'},
@@ -94,6 +95,7 @@ var AgentCurveText = (function () {
       ready: ['{job} is ready for {agent}', '']
     },
     flowTitle: 'Handoffs', flowEmpty: 'No requests yet. Tell your lead what you need in chat. Dispatched work appears here.',
+    flowNoneOpen: 'No request is in progress. Closed results are below.',
     closedTitle: 'Closed with results · {n}', openResult: 'Open results', mode: {Sequence: 'Sequence', Parallel: 'Parallel'},
     steps: '{n} steps', open: 'Open results and details', close: 'Hide details', openPlan: 'Open details',
     lead: 'Lead', counted: {Jobs: 'Original', fix: 'Fix {n}', Conflict: 'Fix conflict'},

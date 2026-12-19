@@ -328,7 +328,7 @@ var AgentCurveUI = (function (Model, Text) {
       var T = t(), v = state.view;
       return [h('section', {id: 'flow', class: 'bay bay-flow', 'aria-labelledby': 'flow-h'},
         h('h2', {id: 'flow-h', text: T.flowTitle}),
-        v.open.length || v.closed.length ? null : h('p', {class: 'empty', text: T.flowEmpty}),
+        v.open.length ? null : h('p', {class: 'empty', text: v.closed.length ? T.flowNoneOpen : T.flowEmpty}),
         v.open.map(bayFor)),
         v.closed.length ? h('section', {id: 'results', class: 'bay bay-closed', 'aria-labelledby': 'closed-h'},
           h('h2', {id: 'closed-h', text: f(T.closedTitle, {n: v.closed.length})}),

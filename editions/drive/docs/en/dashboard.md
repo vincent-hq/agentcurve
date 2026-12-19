@@ -83,7 +83,7 @@ Edit only dashboard/src, then run `node dashboard/build.mjs` to regenerate apps-
 
 ## Known limits
 
-- Not yet tested on a real Apps Script deployment, Google consent screen or second account. Whether the advanced Sheets service reads with only the read-only scope also awaits a live test.
+- On 2026-12-19 a personal deployment was tested live with one account: with only the read-only scope, the advanced Sheets service read a fictional test copy and showed a closed request with its details. A second account and revoked access are not yet tested live.
 - Home in the template has no built-in board link. Paste the formula yourself.
 - Only schema_version 3 (0.5.0) copies are supported.
 - Each refresh reads the full ranges. There are no performance figures for large sheets yet; AC-03 will measure them.
