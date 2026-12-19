@@ -11,6 +11,17 @@ import workflow  # noqa: E402
 SHARED = json.loads((ROOT / "protocol/cases.json").read_text(encoding="utf-8"))
 
 
+def reply(kind, jid):
+    full = {"output": "output", "rationale": "source", "open_questions": "None"}
+    return {
+        "none": None,
+        "submitted": dict(full, reply_id=jid, status="Submitted"),
+        "blocked": {"reply_id": jid, "status": "Blocked", "open_questions": "reason"},
+        "wrong_reply_id": dict(full, reply_id="wrong", status="Submitted"),
+        "incomplete": {"reply_id": jid, "status": "Submitted", "open_questions": "reason"},
+    }[kind]
+
+
 def build(case, rid="R001"):
     defaults = SHARED["defaults"]
     request = {"id": rid, "mode": case["mode"],
@@ -21,18 +32,21 @@ def build(case, rid="R001"):
             request[field] = defaults[field]
     replies = []
     for n, step in enumerate(case["steps"], 1):
-        agent, kind = step[0], step[1]
+        if isinstance(step, dict):
+            agent, kind, fixes = step["agent"], step["reply"], step.get("corrections", [])
+            assignment = step.get("assignment", defaults["assignment"])
+        else:
+            agent, kind, fixes = step[0], step[1], []
+            assignment = step[2] if len(step) > 2 else defaults["assignment"]
         jid = "%s-%d" % (rid, n)
-        request["jobs"].append({"id": jid, "agent": agent,
-                                "assignment": step[2] if len(step) > 2 else defaults["assignment"]})
-        full = {"output": "output", "rationale": "source", "open_questions": "None"}
-        replies.append({
-            "none": None,
-            "submitted": dict(full, reply_id=jid, status="Submitted"),
-            "blocked": {"reply_id": jid, "status": "Blocked", "open_questions": "reason"},
-            "wrong_reply_id": dict(full, reply_id="wrong", status="Submitted"),
-            "incomplete": {"reply_id": jid, "status": "Submitted", "open_questions": "reason"},
-        }[kind])
+        job = {"id": jid, "agent": agent, "assignment": assignment}
+        request["jobs"].append(job)
+        corrections = []
+        for attempt, fix in enumerate(fixes, 2):
+            record = dict(reply(fix["reply"], jid), agent=fix.get("agent", agent), corrects=jid,
+                          attempt=fix.get("attempt", attempt), reason=fix.get("reason", "Fix"))
+            corrections.append((record["attempt"], record))
+        replies.append(workflow.resolve(job, reply(kind, jid), corrections)[0])
     report = {"reply_id": rid, "report": "summary"} if case.get("report") else None
     return request, replies, report
 
@@ -42,7 +56,8 @@ class SharedCases(unittest.TestCase):
         covered = {c for case in SHARED["cases"] for c in case["covers"]}
         for topic in ("five steps", "repeat member", "parallel", "blocked", "wrong reply",
                       "early delivery", "repeat check-in", "close", "duplicate ID",
-                      "unregistered member", "incomplete plan"):
+                      "unregistered member", "incomplete plan", "correction", "limit", "overreach",
+                      "duplicate submission", "no overwrite"):
             self.assertIn(topic, covered)
 
     def test_shared_cases(self):

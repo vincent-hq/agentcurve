@@ -34,14 +34,14 @@ def worker_needs(ws, request, index):
     job = jobs[index]
     needs = [("write", ws.output_path(job)), ("read", "requests/%s.json" % request.get("id"))]
     if request.get("mode") == "Sequence":
-        needs += [("read", ws.output_path(prior)) for prior in jobs[:index]]
+        needs += [("read", ws.counted_path(prior)) for prior in jobs[:index]]
     return job.get("agent"), needs
 
 
 def lead_needs(ws, request):
     rid = request.get("id")
     return ([("read", "requests/%s.json" % rid), ("write", "reports/%s.json" % rid)]
-            + [("read", ws.output_path(job)) for job in workflow.job_list(request)])
+            + [("read", ws.counted_path(job)) for job in workflow.job_list(request)])
 
 
 def close_checks(ws, actor, rid, request, report=None):
@@ -221,6 +221,9 @@ def own_job(ws, actor, jid, states_ok):
     request, progress, jobs, states, index = ws.find_job(jid)
     job = jobs[index]
     require(job.get("agent") == actor, "%s is assigned to %s, not %s" % (jid, job.get("agent"), actor))
+    if states[index] not in states_ok and ws.path(ws.output_path(job)).exists():
+        raise Refused("%s is %s and a delivery file already exists. Nothing was written. "
+                      "Run recover --job %s for the next step." % (jid, states[index], jid))
     require(states[index] in states_ok, "%s is %s" % (jid, states[index]))
     if states[index] == "Ready":
         require(progress == "Active", "%s is %s. Stop and ask the lead." % (request.get("id"), progress))
@@ -244,8 +247,10 @@ def cmd_read(ws, args):
     say("", "Your job %s (%s)%s: %s" % (job["id"], states[index],
         " as " + job["role"] if job.get("role") else "", job.get("assignment")))
     for prior in upstream:
-        reply = ws.load(ws.output_path(prior))
-        say("", "Upstream %s by %s" % (prior["id"], prior["agent"]))
+        rel = ws.counted_path(prior)
+        ws.demand(args.actor, "read", rel)
+        reply = ws.load(rel)
+        say("", "Upstream %s by %s (%s)" % (prior["id"], prior["agent"], rel))
         for key in workflow.REPLY_FIELDS:
             say("  %s: %s" % (key, reply.get(key, "")))
 
@@ -260,6 +265,9 @@ def cmd_deliver(ws, args, blocked=False):
         reason = text_arg(args.reason, args.reason_file)
         require(workflow.filled(reason), "Give the reason")
         reply = {"status": "Blocked", "output": "", "rationale": "", "open_questions": reason}
+        if args.external_unknown:
+            reply.update(external="unknown",
+                         open_questions="External result unknown, ask the owner before any retry: " + reason)
     else:
         reply = {"status": "Submitted", "output": text_arg(args.output, args.output_file),
                  "rationale": args.rationale, "open_questions": args.open_questions}
@@ -273,6 +281,80 @@ def cmd_deliver(ws, args, blocked=False):
     say("%s %s. Request %s is %s." % (job["id"], states[index], request["id"], progress))
 
 
+def reply_fields(args, blocked_reason=None):
+    if blocked_reason:
+        return {"status": "Blocked", "output": "", "rationale": "", "open_questions": blocked_reason}
+    reply = {"status": "Submitted", "output": text_arg(args.output, args.output_file),
+             "rationale": args.rationale, "open_questions": args.open_questions}
+    for key in workflow.REPLY_FIELDS:
+        require(workflow.filled(reply[key]), "Missing %s (write None when empty)" % key)
+    return reply
+
+
+def cmd_recover(ws, args):
+    """Read-only diagnosis of one job. Says which of the four situations applies."""
+    actor = args.actor
+    request, progress, jobs, states, index = ws.find_job(args.job)
+    job = jobs[index]
+    if actor != ws.owner:
+        member = ws.member(actor)
+        require(job.get("agent") == actor or (member.get("duty") == "lead" and
+                ws.can(actor, "read", "requests/%s.json" % request.get("id"))), "%s cannot diagnose %s" % (actor, args.job))
+    original, corrections, reply, conflict = ws.records(job)
+    used = 1 + len(corrections)
+    say("%s %s (request %s, attempt %d of %d)" % (job["id"], states[index], progress, used, workflow.MAX_ATTEMPTS))
+    if conflict:
+        say("Conflict: %s. Stop. The owner decides; nothing is overwritten." % conflict)
+    elif original is None:
+        say("Nothing was written. A refused command changed nothing: fix the cause it named, then run deliver "
+            "or block once it is Ready." if states[index] in ("Ready", "Waiting") else "Nothing was written.")
+    elif reply.get("status") == "Blocked" and reply.get("external") == "unknown" and not workflow.reply_problem(job, reply):
+        say("External result unknown. Ask the owner what happened before anything is retried. Never resend automatically.")
+    elif not workflow.reply_problem(job, reply):
+        say("%s is a valid result and final. Do not rerun or correct it." % reply.get("status")
+            + (" The lead closes the request as Stopped or opens a revision." if reply.get("status") == "Blocked" else ""))
+    elif used >= workflow.MAX_ATTEMPTS:
+        say("Wrong delivery (%s) and the attempt limit is reached. Ask the owner. The lead may open a revision."
+            % workflow.reply_problem(job, reply))
+    else:
+        say("Wrong delivery (%s). %s may correct it once with: correct --job %s --reason TEXT "
+            "and the full reply (attempt %d of %d). Earlier steps are not rerun."
+            % (workflow.reply_problem(job, reply), job["agent"], job["id"], used + 1, workflow.MAX_ATTEMPTS))
+
+
+def cmd_correct(ws, args):
+    """Add a correction record for a written but wrong delivery. Never replaces a file."""
+    actor = args.actor
+    require(ws.member(actor).get("duty") == "worker", "%s is not a worker" % actor)
+    request, progress, jobs, states, index = ws.find_job(args.job)
+    job = jobs[index]
+    rid = request["id"]
+    require(job.get("agent") == actor, "%s is assigned to %s, not %s" % (job["id"], job.get("agent"), actor))
+    require(workflow.filled(args.reason), "Give the reason for the correction")
+    original, corrections, reply, conflict = ws.records(job)
+    require(original is not None, "Nothing was written for %s. Use deliver." % job["id"])
+    require(not conflict, "%s has a conflict (%s). Ask the owner." % (job["id"], conflict))
+    problem = workflow.reply_problem(job, reply)
+    require(problem, "%s already counts as %s, which is final. Nothing was written." % (job["id"], reply.get("status")))
+    attempt = 1 + len(corrections) + 1
+    require(attempt <= workflow.MAX_ATTEMPTS, "Attempt limit of %d reached. Ask the owner." % workflow.MAX_ATTEMPTS)
+    require(not ws.path("reports/%s.json" % rid).exists(), "%s is already reported. Corrections expired." % rid)
+    replies = [ws.records(other)[2] for other in jobs]
+    replies[index] = None
+    _, _, pending = workflow.evaluate(request, replies, ws.roster)
+    require(pending[index] == "Ready", "%s is not the next open step (%s). Ask the owner." % (job["id"], pending[index]))
+    demand_all(ws, actor, worker_needs(ws, request, index)[1])
+    previous = ws.output_path(job) if attempt == 2 else "outputs/%s/%s.a%d.json" % (actor, job["id"], attempt - 1)
+    record = dict({"schema_version": SCHEMA, "reply_id": job["id"], "agent": actor, "operator": actor,
+                   "attempt": attempt, "corrects": job["id"], "previous": previous, "reason": args.reason},
+                  **reply_fields(args, args.blocked_reason))
+    rel = "outputs/%s/%s.a%d.json" % (actor, job["id"], attempt)
+    ws.demand(actor, "write", rel)
+    ws.create(rel, record)
+    _, progress, _, states = ws.state(rid)
+    say("%s %s after attempt %d. Request %s is %s." % (job["id"], states[index], attempt, rid, progress))
+
+
 def cmd_collect(ws, args):
     actor = args.actor
     require(actor == ws.owner or ws.member(actor).get("duty") == "lead", "Only the lead or owner collects")
@@ -281,8 +363,10 @@ def cmd_collect(ws, args):
     say("%s %s" % (args.request, progress), "Original request: " + request.get("original_request", ""),
         "Constraints: " + request.get("constraints", ""))
     for job, state in zip(workflow.job_list(request), states):
-        rel = ws.output_path(job)
+        rel = ws.counted_path(job)
         say("", "%s %s by %s: %s" % (job.get("id"), state, job.get("agent"), job.get("assignment")))
+        if rel != ws.output_path(job):
+            say("  Counted version: %s (corrects %s)" % (rel, ws.output_path(job)))
         if state in ("Returned", "Blocked", "Invalid") and ws.path(rel).exists():
             ws.demand(actor, "read", rel)
             reply = ws.load(rel)
@@ -352,7 +436,18 @@ def check_addition(ws, actor, path):
     member = ws.member(actor)
     parts = path.split("/")
     ws.path(path)
-    if len(parts) == 3 and parts[0] == "outputs" and parts[2].endswith(".json"):
+    correction = re.fullmatch(r"(R[0-9]{3,}-[1-9][0-9]*)\.a([0-9]+)\.json", parts[-1]) if len(parts) == 3 else None
+    if correction and parts[0] == "outputs":
+        require(parts[1] == actor, "correction for another member")
+        request, progress, jobs, states, index = ws.find_job(correction[1])
+        require(jobs[index].get("agent") == actor, "job assigned to someone else")
+        _, corrections, _, conflict = ws.records(jobs[index])
+        require(not conflict, conflict or "")
+        require(int(correction[2]) == max(n for n, _ in corrections), "not the latest attempt")
+        require(states[index] in ("Returned", "Blocked"), "job reads as " + states[index])
+        require(progress != "Invalid", "request reads as Invalid")
+        demand_all(ws, actor, worker_needs(ws, request, index)[1])
+    elif len(parts) == 3 and parts[0] == "outputs" and parts[2].endswith(".json"):
         require(parts[1] == actor, "delivery for another member")
         jid = parts[2][:-5]
         require(JOB.fullmatch(jid), "not a job ID")
@@ -419,6 +514,18 @@ def main(argv=None):
     p.add_argument("--job", required=True)
     p.add_argument("--reason")
     p.add_argument("--reason-file")
+    p.add_argument("--external-unknown", action="store_true",
+                   help="An external action may have happened; the owner must decide before any retry")
+    command("recover", "Diagnose one job: nothing written, wrong delivery, valid result or unknown").add_argument(
+        "--job", required=True)
+    p = command("correct", "Worker: correct your own wrong delivery with a new attempt record")
+    p.add_argument("--job", required=True)
+    p.add_argument("--reason", required=True)
+    p.add_argument("--output")
+    p.add_argument("--output-file")
+    p.add_argument("--rationale")
+    p.add_argument("--open-questions")
+    p.add_argument("--blocked-reason", help="Correct to Blocked with this reason instead")
     command("collect", "Lead: read all results of a request").add_argument("--request", required=True)
     p = command("report", "Lead: close a Returned or Blocked request")
     p.add_argument("--request", required=True)
@@ -435,6 +542,7 @@ def main(argv=None):
         handler = {"status": cmd_status, "checkin": cmd_checkin, "dispatch": cmd_dispatch,
                    "read": cmd_read, "deliver": cmd_deliver, "collect": cmd_collect,
                    "report": cmd_report, "verify-change": cmd_verify, "summary": cmd_summary,
+                   "recover": cmd_recover, "correct": cmd_correct,
                    "block": lambda w, a: cmd_deliver(w, a, blocked=True)}[args.command]
         handler(ws, args)
         for note in ws.notes:

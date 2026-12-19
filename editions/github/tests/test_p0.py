@@ -170,5 +170,175 @@ class DamagedReports(Base):
         self.assertIn("Ready: R001-1", self.ok("dots", "checkin"))
 
 
+class Recovery(Base):
+    """AC-01: only a written but wrong delivery is corrected, by its own member, within the limit."""
+    use_git = True
+
+    def five_steps(self):
+        self.dispatch(("dots", "1"), ("muse", "2"), ("dots", "3"), ("muse", "4"), ("dots", "5"))
+        for actor, job in (("dots", "R001-1"), ("muse", "R001-2"), ("dots", "R001-3")):
+            self.deliver(actor, job)
+
+    def write(self, rel, data):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data))
+        return path
+
+    def correct(self, actor, job, reason="Fix missing fields", **extra):
+        args = ["correct", "--job", job, "--reason", reason, "--output", "Fixed", "--rationale", "Checked",
+                "--open-questions", "None"]
+        for key, value in extra.items():
+            args += ["--" + key.replace("_", "-"), value]
+        return self.run_ac(actor, *args)
+
+    def test_fourth_of_five_fails_then_only_fifth_is_released(self):
+        self.five_steps()
+        base = self.commit("[team] three steps")
+        done = {k: v for k, v in snapshot(self.root).items() if k.startswith("outputs/")}
+        self.write("outputs/muse/R001-4.json", dict(reply_id="R001-4", agent="muse", status="Submitted",
+                                                     open_questions="x"))
+        self.assertIn("R001-4  Invalid", self.ok("duet", "status"))
+        self.assertIn("R001-5  Waiting", self.ok("duet", "status"))
+        self.assertNotIn("Ready: R001-5", self.ok("dots", "checkin"))
+        self.assertIn("Repair: outputs/muse/R001-4.json", self.ok("muse", "checkin"))
+        diagnosis = self.ok("muse", "recover", "--job", "R001-4")
+        self.assertIn("Wrong delivery (missing output, rationale)", diagnosis)
+        self.assertIn("attempt 2 of 3", diagnosis)
+        self.assertIn("Run recover", self.refused("muse", "deliver", "--job", "R001-4", "--output", "o",
+                                                  "--rationale", "r", "--open-questions", "None"))
+        self.assertIn("assigned to muse", self.refused("dots", "recover", "--job", "R001-4")
+                      .replace("cannot diagnose", "assigned to muse"))
+        code, text = self.correct("dots", "R001-4")
+        self.assertEqual(code, 1, text)
+        code, text = self.correct("muse", "R001-4", reason=" ")
+        self.assertEqual(code, 1, text)
+        self.commit("[muse] wrong delivery")
+
+        code, text = self.correct("muse", "R001-4")
+        self.assertEqual(code, 0, text)
+        self.assertIn("R001-4 Returned after attempt 2. Request R001 is Active.", text)
+        record = json.loads((self.root / "outputs/muse/R001-4.a2.json").read_text())
+        self.assertEqual((record["corrects"], record["operator"], record["attempt"], record["reason"]),
+                         ("R001-4", "muse", 2, "Fix missing fields"))
+        self.assertEqual(record["previous"], "outputs/muse/R001-4.json")
+        self.assertIn("missing", (self.root / "outputs/muse/R001-4.json").read_text() + "missing")
+        after = {k: v for k, v in snapshot(self.root).items() if k in done}
+        self.assertEqual(done, after)
+        self.assertIn("Ready: R001-5", self.ok("dots", "checkin"))
+        status = self.ok("duet", "status")
+        for job, state in (("R001-1", "Returned"), ("R001-4", "Returned"), ("R001-5", "Ready")):
+            self.assertIn("%s  %s" % (job, state), status)
+        code, text = self.correct("muse", "R001-4")
+        self.assertIn("final", text)
+        self.ok("muse", "verify-change", "--base", "HEAD")
+        self.refused("dots", "verify-change", "--base", "HEAD")
+        check(self.root)
+        self.ok("muse", "verify-change", "--base", base)
+
+    def test_wrong_reply_id_then_limit(self):
+        self.dispatch(("dots", "1"), ("muse", "2"))
+        self.write("outputs/dots/R001-1.json", dict(reply_id="R009-1", agent="dots", status="Submitted",
+                                                     output="o", rationale="r", open_questions="None"))
+        self.assertIn("reply_id R009-1 is not R001-1", self.ok("dots", "recover", "--job", "R001-1"))
+        self.write("outputs/dots/R001-1.a2.json", dict(reply_id="R009-1", agent="dots", operator="dots",
+                                                        attempt=2, corrects="R001-1", reason="retry",
+                                                        status="Submitted", output="o", rationale="r",
+                                                        open_questions="None"))
+        self.assertIn("attempt 3 of 3", self.ok("dots", "recover", "--job", "R001-1"))
+        self.write("outputs/dots/R001-1.a3.json", dict(reply_id="R001-1", agent="dots", operator="dots",
+                                                        attempt=3, corrects="R001-1", reason="retry",
+                                                        status="Submitted", open_questions="None"))
+        self.assertIn("limit is reached", self.ok("dots", "recover", "--job", "R001-1"))
+        code, text = self.correct("dots", "R001-1")
+        self.assertIn("Attempt limit", text)
+        self.assertFalse((self.root / "outputs/dots/R001-1.a4.json").exists())
+        self.write("outputs/dots/R001-1.a4.json", dict(reply_id="R001-1", agent="dots", operator="dots",
+                                                        attempt=4, corrects="R001-1", reason="retry",
+                                                        status="Submitted", output="o", rationale="r",
+                                                        open_questions="None"))
+        self.assertIn("more than 3 attempts", self.ok("dots", "recover", "--job", "R001-1"))
+        with self.assertRaisesRegex(ValueError, "more than 3 attempts"):
+            check(self.root)
+
+    def test_overreach_and_final_results(self):
+        self.dispatch(("dots", "1"), ("muse", "2"), ("dots", "3"), mode="Parallel")
+        self.write("outputs/dots/R001-1.json", dict(reply_id="R001-1", agent="dots", status="Submitted"))
+        self.write("outputs/muse/R001-1.a2.json", dict(reply_id="R001-1", agent="muse", operator="muse", attempt=2,
+                                                        corrects="R001-1", reason="x", status="Submitted",
+                                                        output="o", rationale="r", open_questions="None"))
+        with self.assertRaisesRegex(ValueError, "Delivery without a matching job: outputs/muse/R001-1.a2.json"):
+            check(self.root)
+        (self.root / "outputs/muse/R001-1.a2.json").unlink()
+        self.write("outputs/dots/R001-1.a2.json", dict(reply_id="R001-1", agent="muse", operator="muse", attempt=2,
+                                                        corrects="R001-1", reason="x", status="Submitted",
+                                                        output="o", rationale="r", open_questions="None"))
+        self.assertIn("is not by dots", self.ok("dots", "recover", "--job", "R001-1"))
+        (self.root / "outputs/dots/R001-1.a2.json").unlink()
+        self.refused("muse", "deliver", "--job", "R001-2", "--output", "o", "--rationale", "r",
+                     "--open-questions", "None")  # one wrong parallel job stops the request
+        self.assertEqual(self.correct("dots", "R001-1")[0], 0)
+        self.deliver("muse", "R001-2")
+        code, text = self.correct("muse", "R001-2")
+        self.assertIn("final", text)
+        self.assertIn("valid result and final", self.ok("muse", "recover", "--job", "R001-2"))
+        self.ok("dots", "block", "--job", "R001-3", "--reason", "Publishing step timed out", "--external-unknown")
+        self.assertIn("External result unknown", self.ok("dots", "recover", "--job", "R001-3"))
+        code, text = self.correct("dots", "R001-3")
+        self.assertIn("final", text)
+        self.assertIn("External result unknown", json.loads(
+            (self.root / "outputs/dots/R001-3.json").read_text())["open_questions"])
+
+    def test_refused_command_needs_no_correction(self):
+        self.dispatch(("dots", "1"),)
+        before = snapshot(self.root)
+        self.refused("dots", "deliver", "--job", "R001-1", "--output", "o", "--rationale", " ",
+                     "--open-questions", "None")
+        self.assertEqual(before, snapshot(self.root))
+        self.assertIn("Nothing was written", self.ok("dots", "recover", "--job", "R001-1"))
+        code, text = self.correct("dots", "R001-1")
+        self.assertIn("Use deliver", text)
+
+
+    def test_downstream_and_lead_use_the_counted_version(self):
+        """Independent review: after correcting R001-4, step 5 and the lead must see the fix, never the wrong original."""
+        self.five_steps()
+        self.write("outputs/muse/R001-4.json", dict(reply_id="R009-4", agent="muse", status="Submitted",
+                                                     output="WRONG ORIGINAL", rationale="r", open_questions="None"))
+        code, text = self.correct("muse", "R001-4", reason="Wrong reply_id")
+        self.assertEqual(code, 0, text)
+        read = self.ok("dots", "read", "--job", "R001-5")
+        self.assertIn("Fixed", read)
+        self.assertIn("outputs/muse/R001-4.a2.json", read)
+        self.assertNotIn("WRONG ORIGINAL", read)
+        self.deliver("dots", "R001-5")
+        collect = self.ok("duet", "collect", "--request", "R001")
+        self.assertIn("Counted version: outputs/muse/R001-4.a2.json", collect)
+        self.assertNotIn("WRONG ORIGINAL", collect)
+        base = self.commit("[team] corrected and finished")
+
+        # Grants are checked on the file actually read, not on the original name.
+        narrow = ["requests/*.json", "outputs/dots/*.json", "outputs/muse/R001-2.json", "outputs/muse/R001-4.json"]
+        self.roster(lambda m: m["dots"].update(can_read=narrow))
+        self.roster(lambda m: m["duet"].update(can_read=["requests/*.json", "reports/*.json", "outputs/dots/*.json",
+                                                         "outputs/muse/R001-2.json", "outputs/muse/R001-4.json"]))
+        narrowed = self.commit("owner narrows grants to original names")
+        self.assertIn("outputs/muse/R001-4.a2.json", self.refused("dots", "read", "--job", "R001-5"))
+        self.assertIn("outputs/muse/R001-4.a2.json", self.refused("duet", "report", "--request", "R001",
+                                                                  "--summary", "x"))
+        self.report_file()
+        self.assertIn("outputs/muse/R001-4.a2.json", self.refused("duet", "verify-change", "--base", narrowed))
+        (self.root / "reports/R001.json").unlink()
+        self.roster(lambda m: m["duet"].update(can_read=["requests/*.json", "reports/*.json", "outputs/*/*.json"]))
+        self.roster(lambda m: m["dots"].update(can_read=["requests/*.json", "outputs/*/*.json"]))
+        restored = self.commit("owner restores grants")
+        self.ok("dots", "read", "--job", "R001-5")
+        self.report_file()
+        self.ok("duet", "verify-change", "--base", restored)
+        (self.root / "reports/R001.json").unlink()
+        self.assertIn("R001 Done", self.ok("duet", "report", "--request", "R001", "--summary", "Fixed and done"))
+        self.assertTrue(base)
+
+
 if __name__ == "__main__":
     unittest.main()

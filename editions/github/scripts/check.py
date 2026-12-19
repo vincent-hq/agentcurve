@@ -30,7 +30,7 @@ def check_protocol(root, roster, public):
                                                                     data.get("damaged")))
         return data
 
-    requests, expected = {}, set()
+    requests, expected, verdicts = {}, set(), []
     for name in PROTOCOL_DIRS:
         folder = root / name
         if not folder.exists():
@@ -53,10 +53,21 @@ def check_protocol(root, roster, public):
     for rid, request in requests.items():
         replies = []
         for job in workflow.job_list(request):
-            rel = "outputs/%s/%s.json" % (job.get("agent"), job.get("id"))
+            agent, jid = str(job.get("agent")), str(job.get("id"))
+            rel = "outputs/%s/%s.json" % (agent, jid)
             target = root / rel
             expected.add(rel)
-            reply = load(target) if re.fullmatch(ID, str(job.get("agent"))) and target.is_file() else None
+            reply = load(target) if re.fullmatch(ID, agent) and target.is_file() else None
+            corrections = []
+            folder = root / "outputs" / agent
+            if re.fullmatch(ID, agent) and JOB.fullmatch(jid) and folder.is_dir():
+                for path in folder.glob(jid + ".a*.json"):
+                    match = re.fullmatch(re.escape(jid) + r"\.a([0-9]+)\.json", path.name)
+                    if match:
+                        expected.add("outputs/%s/%s" % (agent, path.name))
+                        corrections.append((int(match[1]), load(path)))
+            reply, conflict = workflow.resolve(job, reply, corrections)
+            require(not conflict, "%s: %s. Stop and ask the owner." % (jid, conflict))
             if reply is not None and reply.get("agent") not in (None, job.get("agent")):
                 reply = dict(reply, reply_id=None)
             replies.append(reply)
@@ -66,15 +77,16 @@ def check_protocol(root, roster, public):
             report = parse(report_path)
             reason = report_problem(report, rid)
             require(not reason, "reports/%s.json is damaged (%s). %s" % (rid, reason, REPAIR % ("reports/%s.json" % rid)))
-        progress, _, states = workflow.evaluate(request, replies, roster, report)
-        require(progress not in ("Invalid", "Empty"),
-                "%s is %s (jobs: %s). Stop and ask the owner." % (rid, progress, ", ".join(states)))
+        verdicts.append((rid,) + workflow.evaluate(request, replies, roster, report))
     for path in (root / "outputs").rglob("*.json") if (root / "outputs").is_dir() else []:
         rel = path.relative_to(root).as_posix()
         require(rel in expected, "Delivery without a matching job: " + rel)
     for path in (root / "reports").glob("*") if (root / "reports").is_dir() else []:
         require(path.name == "README.md" or (path.suffix == ".json" and path.stem in requests),
                 "Report without a matching request: " + path.name)
+    for rid, progress, _, states in verdicts:
+        require(progress not in ("Invalid", "Empty"),
+                "%s is %s (jobs: %s). Stop and ask the owner." % (rid, progress, ", ".join(states)))
 
 
 def check(root, public=False):

@@ -233,19 +233,36 @@ class Workspace:
     def output_path(job):
         return "outputs/%s/%s.json" % (job.get("agent"), job.get("id"))
 
+    def records(self, job):
+        """(original, [(attempt, correction)], counted reply, conflict) for one job."""
+        agent, jid = job.get("agent"), job.get("id")
+        if not (isinstance(agent, str) and MEMBER.fullmatch(agent) and isinstance(jid, str) and JOB.fullmatch(jid)):
+            return None, [], None, None
+        original = self.load(self.output_path(job))
+        corrections = []
+        folder = self.path("outputs/" + agent)
+        if folder.is_dir():
+            for path in folder.glob(jid + ".a*.json"):
+                match = re.fullmatch(re.escape(jid) + r"\.a([0-9]+)\.json", path.name)
+                if match:
+                    corrections.append((int(match[1]), self.load("outputs/%s/%s" % (agent, path.name))))
+        reply, conflict = workflow.resolve(job, original, corrections)
+        if isinstance(reply, dict) and reply.get("agent") not in (None, agent):
+            reply = dict(reply, reply_id=None)
+        return original, corrections, reply, conflict
+
+    def counted_path(self, job):
+        """The file whose content counts for a job: the original or its latest valid-sequence correction."""
+        _, corrections, _, conflict = self.records(job)
+        if corrections and not conflict:
+            return "outputs/%s/%s.a%d.json" % (job.get("agent"), job.get("id"), max(n for n, _ in corrections))
+        return self.output_path(job)
+
     def state(self, rid):
         request = self.request(rid)
         if request.get("id") != rid or request.get("unreadable"):
             return request, "Invalid", "", []
-        replies = []
-        for job in workflow.job_list(request):
-            agent, jid = job.get("agent"), job.get("id")
-            reply = None
-            if isinstance(agent, str) and MEMBER.fullmatch(agent) and isinstance(jid, str) and JOB.fullmatch(jid):
-                reply = self.load(self.output_path(job))
-                if isinstance(reply, dict) and reply.get("agent") not in (None, agent):
-                    reply = dict(reply, reply_id=None)
-            replies.append(reply)
+        replies = [self.records(job)[2] for job in workflow.job_list(request)]
         report = self.load("reports/%s.json" % rid)
         progress, handoff, states = workflow.evaluate(request, replies, self.roster, report)
         if report is not None and report_problem(report, rid):
@@ -269,9 +286,11 @@ class Workspace:
             agent, jid = job.get("agent"), job.get("id")
             if not (isinstance(agent, str) and MEMBER.fullmatch(agent) and isinstance(jid, str) and JOB.fullmatch(jid)):
                 continue
+            original, corrections, reply, conflict = self.records(job)
             rel = self.output_path(job)
-            reply = self.load(rel)
-            reason = workflow.reply_problem(job, reply) if reply is not None else None
+            if corrections:
+                rel = "outputs/%s/%s.a%d.json" % (agent, jid, max(n for n, _ in corrections))
+            reason = conflict or (workflow.reply_problem(job, reply) if reply is not None else None)
             if reason:
                 found.append((rel, reason, "Do not overwrite it or redo finished steps. %s runs "
                               "recover --job %s for the next step." % (agent, jid)))

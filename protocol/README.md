@@ -27,6 +27,8 @@ Progress is derived from the plan, the deliveries and the report. Nobody writes 
 - In Sequence a Blocked job stops the rest and the request reads **Blocked**. In Parallel the request stays **Active** until every other job has ended.
 - When every job is Returned the request reads **Returned**. The lead's report turns Returned into **Done** and Blocked into **Stopped**. A report written earlier makes the request Invalid. Closing a request never approves an external action.
 
+Only a written but wrong delivery may be corrected, by the same assigned member, with a new record naming the job, the attempt (2 or 3) and the reason. The original stays. Returned and Blocked are final. A command refused before writing needs no correction. An external action with an unknown result is reported as Blocked and the owner decides. Conflicts (a correction without a wrong original, after a valid attempt, with a gap or repeated number, beyond three attempts, by another member or without a reason) make the job Invalid. A correction before the job’s turn stays Invalid like an early delivery. The next step and the lead always read the counted version.
+
 Repeated check-ins change nothing. Revisions are new requests that reference the old ID. Any Invalid state is a stop: report the reason and never overwrite.
 
 ## Shared cases

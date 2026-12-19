@@ -33,6 +33,19 @@
 
 沒有報告檔代表總管尚未收件。報告檔存在但內容空白、無法讀取、缺少 `reply_id` 或 `report`，或指向其他委託，就是損壞。巡檢、`check.py` 和 `report` 會指出檔名與原因，不改動任何檔案。不要重做任何工作。由本人保留副本或依靠 Git 歷史，在獨立提交中移除損壞的檔案，再請總管重新回報。
 
+## 步驟出錯時
+
+先執行 `recover --as 代號 --job R001-4`。它不改任何檔案，只告訴你屬於哪一種情況。
+
+| 情況 | 作法 |
+| --- | --- |
+| 指令被拒絕 | 沒有寫入任何資料。依訊息修正原因後，重新執行同一個指令。 |
+| 已寫入但交付錯誤（`reply_id` 不符、缺欄位、檔案損壞） | 由同一位獲派者執行 `correct --job R001-4 --reason 原因`，附上完整回覆。工具新增 `outputs/代號/R001-4.a2.json`，下一次是 `.a3`，原檔保留。總共最多 3 次。 |
+| Returned 或 Blocked | 已是最終結果，不修正也不重跑。Blocked 由總管以 Stopped 結案或另開改稿委託。 |
+| 外部動作結果不明（`block --external-unknown`） | 先問本人實際發生什麼事，禁止自動重發。 |
+
+修正紀錄會寫明修正哪個工作、第幾次、原因與操作者。只有該工作仍是下一個待辦步驟、委託尚未回報時才算數。前面已成功的步驟不會重跑，修正後只放行下一步。後續步驟、`collect`、`report` 與 `verify-change` 都讀取算數的版本，並對那個檔案檢查權限。其他情況，例如他人代寫的紀錄、次數跳號或重複、修正有效結果、第四次嘗試，都屬於衝突，委託會停下等本人決定。
+
 ## 沒有工具時
 
 能讀寫檔案但無法執行 Python 的 AI，照同樣規則手動建立檔案。總管新增 `requests/R001.json`，填 `id`、`created_by`、`original_request`、`source`、`constraints`、`mode`、`job_count`、`jobs`（每筆含 `id`、`agent`、`assignment`，`role` 選填），最後才把 `dispatch` 設為 `Sent`。承辦者新增 `outputs/自己的代號/工作編號.json`，填 `reply_id`、`agent`、`status`（`Submitted` 或 `Blocked`）、`output`、`rationale`、`open_questions`。總管新增 `reports/R001.json`，填 `reply_id` 和 `report`。不得修改既有檔案。之後請能執行檢查的成員確認結果。

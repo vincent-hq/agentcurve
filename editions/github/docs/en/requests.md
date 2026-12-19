@@ -33,6 +33,19 @@ Closing follows one rule on both paths. The report command and a report file add
 
 A missing report means the lead still has to collect. A report file that exists but is empty, unreadable, lacks `reply_id` or `report`, or names another request is damaged: check-in, `check.py` and `report` name the file and the reason and change nothing. Do not redo any job. The owner keeps a copy or relies on Git history, removes the damaged file in its own commit, and the lead reports again.
 
+## When a step goes wrong
+
+Run `recover --as ID --job R001-4` first. It changes nothing and tells you which case applies.
+
+| Case | What to do |
+| --- | --- |
+| A command was refused | Nothing was written. Fix the cause it named and run the same command again. |
+| A delivery was written but is wrong (wrong `reply_id`, missing fields, damaged file) | The same assigned member runs `correct --job R001-4 --reason TEXT` with the full reply. It adds `outputs/<ID>/R001-4.a2.json`, then `.a3`. The original stays. At most 3 attempts in all. |
+| Returned or Blocked | Final. Never corrected or rerun. The lead closes a Blocked request as Stopped or opens a revision. |
+| An external action may have happened (`block --external-unknown`) | Ask the owner what happened. Never resend automatically. |
+
+A correction records the job it corrects, the attempt, the reason and who made it. It counts only while the job is the next open step and the request is not yet reported. Earlier steps are never rerun: after a fix only the next step opens. Later steps, `collect`, `report` and `verify-change` read the counted version and check grants on that file. Anything else, such as a record by another member, a gap or repeat in attempt numbers, a correction of a valid result or a fourth attempt, is a conflict that stops the request for the owner.
+
 ## Without the tool
 
 If an assistant can read and write files but cannot run Python, it follows the same rules by hand. The lead adds `requests/R001.json` with `id`, `created_by`, `original_request`, `source`, `constraints`, `mode`, `job_count`, `jobs` (each with `id`, `agent`, `assignment` and optional `role`) and `dispatch` set to `Sent` last. A worker adds `outputs/<own ID>/<job ID>.json` with `reply_id`, `agent`, `status` (`Submitted` or `Blocked`), `output`, `rationale` and `open_questions`. The lead adds `reports/R001.json` with `reply_id` and `report`. Never edit an existing file. Someone who can run the check should confirm the result.
