@@ -1,6 +1,6 @@
 # Round-by-round relay (advanced)
 
-In round mode you start each step yourself and keep every round’s brief, work and review in tasks/. It suits comparing revisions file by file. For everyday delegation use the request mode in the [quick start](quick-start.md). Try it once in a disposable folder first.
+In round mode you start each step yourself and keep every round’s brief, work and review in tasks/. It suits comparing revisions file by file. For everyday delegation use the request mode in the [quick start](quick-start.md). Try it once in a disposable folder first. planner and writer are role names for this round, not roster IDs. With the default roster, dots can act as planner and muse as writer.
 
 Open two fresh chats in the directory containing AGENTS.md and scripts/check.py. Turn off automatic sync and commits. From that directory run the following in a POSIX shell.
 

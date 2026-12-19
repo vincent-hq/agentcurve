@@ -16,7 +16,7 @@ Give each assistant read and write access to the same private repository, then p
 
 ## 3. Delegate
 
-> Duet, have Dots draft the copy for a one-page site for our Friday lunchtime reading group, then have Muse review it, and bring me the result. Keep the date and sign-up link undecided. Drafts only.
+> Duet, have Dots give our Friday lunchtime reading group a new name and draft the copy for a one-page site, then have Muse review it and keep that exact name, and bring me the result. Keep the date and sign-up link undecided. Drafts only, do not publish.
 
 Say “AC Check in” to Dots, then Muse, then Duet to collect. That’s it. See the [quick start](docs/en/quick-start.md) for a full first run.
 
