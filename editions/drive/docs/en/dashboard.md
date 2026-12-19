@@ -14,10 +14,12 @@ The demo and the web app share the same interface code. Only the data source dif
 
 | Area | What it shows |
 | --- | --- |
-| Header | Copy name, read time, refresh and language. A hold notice appears below it when rows no longer match their stamps |
-| Handoffs | One flow per request. Sequence passes step to step. Parallel fans out and returns to the lead. Corrections show their attempt and the original is marked as not counted, never hidden. Phones get a vertical list |
-| Closed with results | Done and Stopped requests. The report is read only when you open it |
-| Team | Members, pickup mode and last check from Team. A check without a time reads Time unknown. Ready means a step can be picked up, not that the member is working or online |
+| Header | Copy name, read time, refresh, light or dark theme and language. A hold notice appears below it when rows no longer match their stamps |
+| Team | A row of small cards under the header with members, pickup mode and last check from Team. The lead is the second row of Team. A check without a time reads Time unknown. Ready means a step can be picked up, not that the member is working or online. Swipe sideways on phones |
+| Handoffs | Each request spans the full column. Sequence passes step to step. Parallel fans out and returns to the lead. A light pulse travels the trace into the step that is Ready. Corrections show their attempt and the original is marked as not counted, never hidden. Phones get a vertical list |
+| Closed | Done and Stopped requests sit at the bottom, one line each. The report is read only when you open it |
+
+The theme follows your system setting. Use the sun or moon icon in the header to switch for this visit.
 
 Lists include request text, IDs, members, assignments and states. The server reads the full ranges. It sends results, rationale, open questions, correction reasons and lead reports to the browser only when you open details. Jobs Counted identifies the effective version. Only https links are listed, with their domain.
 
@@ -47,7 +49,7 @@ For shared deployments follow [Apps Script authorization](https://developers.goo
 5. Choose Deploy, New deployment, Web app. Execute as “User accessing the web app” and give access to “Only myself”.
 6. Open the deployment URL and authorize. The consent screen should only ask to see your spreadsheets. If it asks to edit, for Drive or for mail, stop and check the pasted files.
 7. Paste your private copy URL and choose Connect and read. Public templates, sheets you cannot read and incompatible sheets are refused and not remembered.
-8. To open it from Home, expand “Open it from Home” on the board and paste the formula into column B of an empty row below Home, with Dashboard in column A.
+8. Bookmark the deployment URL and open it from there.
 
 ## Permissions and privacy
 
@@ -84,7 +86,8 @@ Edit only dashboard/src, then run `node dashboard/build.mjs` to regenerate apps-
 ## Known limits
 
 - On 2026-12-19 a personal deployment was tested live with one account: with only the read-only scope, the advanced Sheets service read a fictional test copy and showed a closed request with its details. A second account and revoked access are not yet tested live.
-- Home in the template has no built-in board link. Paste the formula yourself.
+- Home in the template has no board link. Use a bookmark.
+- The theme choice is not saved. The next visit follows the system setting again.
 - Only schema_version 3 (0.5.0) copies are supported.
 - Each refresh reads the full ranges. There are no performance figures for large sheets yet; AC-03 will measure them.
 - It does not update by itself. Choose Refresh.

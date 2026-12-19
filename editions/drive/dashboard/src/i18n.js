@@ -3,7 +3,7 @@ var AgentCurveText = (function () {
   'use strict';
   var zh = {
     lang: '繁體中文', other: 'English', otherShort: 'EN', otherCode: 'en',
-    app: 'AgentCurve 交接看板', readOnly: '唯讀',
+    app: 'AgentCurve 交接看板', readOnly: '唯讀', theme: {dark: '切換為深色模式', light: '切換為淺色模式'},
     readAt: '讀取於 {t}', reading: '讀取中', refresh: '重新讀取', refreshing: '讀取中…',
     nav: {queue: '待處理', flow: '交接進度', results: '成果', team: '團隊'},
     summaryNext: '下一步：對 {agent} 說「{phrase}」', summaryHeld: '列序不符，新步驟暫停中',
@@ -68,7 +68,7 @@ var AgentCurveText = (function () {
   };
   var en = {
     lang: 'English', other: '繁體中文', otherShort: '中文', otherCode: 'zh-TW',
-    app: 'AgentCurve handoff board', readOnly: 'Read only',
+    app: 'AgentCurve handoff board', readOnly: 'Read only', theme: {dark: 'Switch to dark mode', light: 'Switch to light mode'},
     readAt: 'Read at {t}', reading: 'Reading', refresh: 'Refresh', refreshing: 'Reading…',
     nav: {queue: 'Needs you', flow: 'Handoffs', results: 'Results', team: 'Team'},
     summaryNext: 'Next: say “{phrase}” to {agent}', summaryHeld: 'Rows out of order. New steps are on hold',

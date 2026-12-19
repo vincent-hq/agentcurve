@@ -4,6 +4,7 @@
   var params = new URLSearchParams(location.search);
   var scenario = AgentCurveDemo.scenarios.indexOf(params.get('scenario')) >= 0 ? params.get('scenario') : 'normal';
   var lang = params.get('lang') === 'en' ? 'en' : params.get('lang') === 'zh-TW' ? 'zh-TW' : '';
+  var theme = ['dark', 'light'].indexOf(params.get('theme')) >= 0 ? params.get('theme') : '';
   var calls = 0, bound = scenario !== 'unbound';
   function later(value, fail) {
     return new Promise(function (resolve, reject) {
@@ -66,6 +67,6 @@
     bar.appendChild(select);
     return bar;
   }
-  ui = AgentCurveUI.start(document.getElementById('app'), source, {lang: lang, chrome: chrome, ignoreOnline: true, onLang: function () { ui.refresh(); }});
+  ui = AgentCurveUI.start(document.getElementById('app'), source, {lang: lang, theme: theme, chrome: chrome, ignoreOnline: true, onLang: function () { ui.refresh(); }});
   if (scenario === 'offline') setTimeout(function () { ui.refresh(); }, 700);
 })();

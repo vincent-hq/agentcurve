@@ -10,7 +10,9 @@ var AgentCurveUI = (function (Model, Text) {
     link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
     chevron: 'M8 10l4 4 4-4',
     alert: 'M12 4l9 16H3zM12 10v4M12 17v.5',
-    lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z'
+    lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z',
+    sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+    moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'
   };
 
   function h(tag, attrs) {
@@ -46,12 +48,15 @@ var AgentCurveUI = (function (Model, Text) {
   function start(root, source, options) {
     options = options || {};
     var state = {lang: options.lang || '', snap: null, view: null, error: null, loading: false,
-      bound: true, appUrl: '', openDetail: {}, details: {}, showClosed: false, setupBusy: false, setupError: ''};
+      bound: true, appUrl: '', theme: options.theme || '', openDetail: {}, details: {}, showClosed: false, setupBusy: false, setupError: ''};
     var live = h('div', {class: 'sr', 'aria-live': 'polite'});
 
     function t() { return Text.pick(state.lang || (state.snap && state.snap.locale) || 'zh-TW'); }
     function f(s, v) { return Text.fill(s, v); }
     function lang() { return state.lang || (state.snap && state.snap.locale) || 'zh-TW'; }
+    var dark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+    function theme() { return state.theme || (dark && dark.matches ? 'dark' : 'light'); }
+    if (dark && dark.addEventListener) dark.addEventListener('change', function () { if (!state.theme) render(); });
     function say(msg) { live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
     function time(iso) {
       var d = new Date(iso);
@@ -145,31 +150,30 @@ var AgentCurveUI = (function (Model, Text) {
 
     // Header: title, read time, refresh and language; then the one sentence that matters.
     function header() {
-      var T = t(), v = state.view, snap = state.snap;
+      var T = t(), v = state.view, snap = state.snap, next = theme() === 'dark' ? 'light' : 'dark';
       var stamp = state.loading ? T.reading : snap ? f(T.readAt, {t: time(snap.readAt)}) : '';
-      return h('header', {class: 'board'},
-        h('div', {class: 'board-bar'},
-          h('div', {class: 'brand'},
-            h('span', {class: 'mark', 'aria-hidden': 'true'}),
-            h('span', {class: 'brand-name', text: 'AgentCurve'}),
-            h('span', {class: 'ro'}, icon('lock'), T.readOnly)),
+      return h('header', {class: 'top'},
+        h('div', {class: 'top-in'},
+          h('div', {class: 'id-block'},
+            h('span', {class: 'wordmark', text: 'AgentCurve'}),
+            v && snap.title ? h('h1', {class: 'sheet'}, h('span', {class: 'sheet-name', text: snap.title}),
+              snap.version ? h('span', {class: 'ver', text: 'v' + snap.version}) : null) : h('h1', {class: 'sr', text: T.app}),
+            h('span', {class: 'ro', title: T.readOnly}, icon('lock'), h('span', {class: 'ro-t', text: T.readOnly}))),
           h('div', {class: 'tools'},
-            stamp ? h('span', {class: 'stamp' + (state.error && snap ? ' is-stale' : ''), text: stamp}) : null,
-            state.bound ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: refresh, disabled: state.loading,
+            stamp ? h('span', {class: 'stamp' + (state.error && snap ? ' is-stale' : '')}, h('span', {class: 'dot', 'aria-hidden': 'true'}),
+              state.loading || !snap ? h('span', {text: stamp}) : [h('span', {class: 'stamp-l', text: f(T.readAt, {t: ''}).trim() + ' '}), h('span', {text: time(snap.readAt)})]) : null,
+            state.bound ? h('button', {class: 'btn btn-ghost', type: 'button', onclick: refresh, disabled: state.loading,
               'aria-label': T.refresh}, icon('refresh'), h('span', {class: 'btn-text', text: state.loading ? T.refreshing : T.refresh})) : null,
-            h('button', {class: 'btn btn-quiet', type: 'button', lang: T.otherCode, 'aria-label': T.other, onclick: function () {
+            h('button', {class: 'btn btn-ghost btn-icon', type: 'button', 'aria-label': T.theme[next], title: T.theme[next], onclick: function () {
+              state.theme = next;
+              render();
+            }}, icon(next === 'dark' ? 'moon' : 'sun')),
+            h('button', {class: 'btn btn-ghost', type: 'button', lang: T.otherCode, 'aria-label': T.other, onclick: function () {
               state.lang = T.otherCode;
               document.documentElement.lang = state.lang;
               render();
               if (options.onLang) options.onLang(state.lang);
-            }}, h('span', {class: 'lang-long', text: T.other}), h('span', {class: 'lang-short', text: T.otherShort})))),
-        v ? h('div', {class: 'board-head'},
-          h('h1', {class: 'title'}, h('span', {text: snap.title || T.app}),
-            snap.version ? h('span', {class: 'ver', text: 'v' + snap.version}) : null)) : h('div', {class: 'board-head'}, h('h1', {class: 'title', text: T.app})),
-        v ? h('nav', {class: 'sections', 'aria-label': T.app},
-          h('a', {href: '#flow'}, T.nav.flow, h('span', {class: 'n', text: v.open.length})),
-          v.closed.length ? h('a', {href: '#results'}, T.nav.results, h('span', {class: 'n', text: v.closed.length})) : null,
-          h('a', {href: '#team'}, T.nav.team, h('span', {class: 'n', text: v.team.length}))) : null);
+            }}, h('span', {class: 'lang-long', text: T.other}), h('span', {class: 'lang-short', text: T.otherShort})))));
     }
 
     function banner() {
@@ -192,8 +196,11 @@ var AgentCurveUI = (function (Model, Text) {
     }
 
     // Handoff rail: deterministic geometry so HTML strips and the SVG connectors align.
-    var G = {w: 248, h: 104, gx: 44, gy: 14, end: 96};
+    var G = {w: 264, h: 120, gx: 44, gy: 16, end: 104};
     function rail(flow) {
+      // Fit the modules to the column: steps shrink to 196px before the rail scrolls.
+      var room = Math.min(root.clientWidth || 1320, 1320) - 98, n = Math.max(1, flow.ranks.length);
+      G.w = Math.max(196, Math.min(280, Math.floor((room - 2 * G.end - (n + 1) * G.gx) / n)));
       var T = t(), ranks = flow.ranks, rows = Math.max(1, ranks.reduce(function (m, r) { return Math.max(m, r.length); }, 0));
       var height = rows * G.h + (rows - 1) * G.gy, mid = height / 2;
       var width = G.end * 2 + ranks.length * G.w + (ranks.length + 1) * G.gx;
@@ -204,14 +211,23 @@ var AgentCurveUI = (function (Model, Text) {
       svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
       svg.setAttribute('aria-hidden', 'true');
       var canvas = h('div', {class: 'canvas', style: {width: width + 'px', height: height + 'px'}}, svg);
-      function wire(x1, y1, x2, y2, done) {
-        var p = document.createElementNS(SVG, 'path'), cx = (x1 + x2) / 2;
-        p.setAttribute('d', 'M' + x1 + ' ' + y1 + ' C' + cx + ' ' + y1 + ' ' + cx + ' ' + y2 + ' ' + x2 + ' ' + y2);
-        p.setAttribute('class', done ? 'wire is-done' : 'wire');
+      function wire(x1, y1, x2, y2, done, kind) {
+        var cx = (x1 + x2) / 2, d = 'M' + x1 + ' ' + y1 + ' C' + cx + ' ' + y1 + ' ' + cx + ' ' + y2 + ' ' + x2 + ' ' + y2;
+        var p = document.createElementNS(SVG, 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('class', 'wire' + (done ? ' is-done' : '') + (kind ? ' is-' + kind : ''));
         svg.appendChild(p);
+        // Signature: the baton travels as a pulse along the trace into a Ready step.
+        if (kind === 'live') {
+          var pulse = document.createElementNS(SVG, 'path');
+          pulse.setAttribute('d', d);
+          pulse.setAttribute('pathLength', '100');
+          pulse.setAttribute('class', 'pulse');
+          svg.appendChild(pulse);
+        }
       }
       var lead = state.view.lead, leadName = lead ? who(lead.id) : T.lead;
-      canvas.appendChild(h('div', {class: 'node node-end', style: {left: '0px', top: (mid - 28) + 'px'}},
+      canvas.appendChild(h('div', {class: 'node node-start', style: {left: '0px', top: (mid - 28) + 'px'}},
         h('span', {class: 'label', text: T.lead}), h('span', {text: leadName})));
       var prev = [{x: G.end, y: mid, done: flow.dispatch === 'Sent'}], x = G.end + G.gx;
       var list = h('ol', {class: 'steps'});
@@ -219,24 +235,25 @@ var AgentCurveUI = (function (Model, Text) {
         var top = (height - (rank.length * G.h + (rank.length - 1) * G.gy)) / 2, here = [];
         rank.forEach(function (job, i) {
           var y = top + i * (G.h + G.gy);
-          prev.forEach(function (p) { wire(p.x, p.y, x, y + G.h / 2, p.done); });
-          here.push({x: x + G.w, y: y + G.h / 2, done: job.state === 'Returned'});
-          list.appendChild(step(job, {left: x + 'px', top: y + 'px'}));
+          prev.forEach(function (p) { wire(p.x, p.y, x, y + G.h / 2, p.done, job.state === 'Ready' ? 'live' : ''); });
+          here.push({x: x + G.w, y: y + G.h / 2, done: job.state === 'Returned', stop: job.state === 'Blocked' || job.state === 'Invalid'});
+          list.appendChild(step(job, {left: x + 'px', top: y + 'px', width: G.w + 'px'}));
         });
         prev = flow.mode === 'Parallel' ? here : here.slice(-1);
         x += G.w + G.gx;
       });
       var closed = flow.closed;
-      prev.forEach(function (p) { wire(p.x, p.y, x, mid, p.done); });
+      prev.forEach(function (p) { wire(p.x, p.y, x, mid, p.done, p.stop ? 'stop' : ''); });
       canvas.appendChild(list);
       canvas.appendChild(h('div', {class: 'node node-end' + (closed ? ' is-closed' : ''), style: {left: x + 'px', top: (mid - 28) + 'px'}},
         h('span', {class: 'label', text: closed ? flow.progress : T.progressHint.Returned}), h('span', {text: leadName})));
-      return h('div', {class: 'rail', tabindex: '0', role: 'group', 'aria-label': flow.id + ' ' + T.flowTitle}, canvas);
+      return h('div', {class: 'rail', tabindex: '0', role: 'group', 'aria-label': flow.id + ' ' + T.flowTitle}, h('div', {class: 'rail-in'}, canvas));
     }
     function step(job, pos) {
       var T = t(), counted = job.conflict ? T.counted.Conflict : job.fixed ? f(T.counted.fix, {n: job.fixed}) : job.delivered ? T.counted.Jobs : '';
       return h('li', {class: 'strip step s-' + job.state, style: pos},
-        h('div', {class: 'holder'}, h('span', {class: 'id', text: job.id}), h('span', {class: 'kind', text: job.state})),
+        h('div', {class: 'holder'}, h('span', {class: 'id', text: job.id}),
+          h('span', {class: 'kind'}, h('span', {class: 'led', 'aria-hidden': 'true'}), job.state)),
         h('div', {class: 'field what'},
           h('p', {class: 'who', title: job.agent}, h('span', {text: who(job.agent)})),
           h('p', {class: 'assign clamp', text: job.assignment}),
@@ -303,7 +320,7 @@ var AgentCurveUI = (function (Model, Text) {
       return h('article', {class: 'req p-' + flow.progress, 'aria-labelledby': 'r-' + flow.id},
         h('header', {class: 'req-h'},
           h('h3', {id: 'r-' + flow.id}, h('span', {class: 'rid', text: flow.id}),
-            h('span', {class: 'progress', text: flow.progress}),
+            h('span', {class: 'progress'}, h('span', {class: 'led', 'aria-hidden': 'true'}), flow.progress),
             h('span', {class: 'hint', text: T.progressHint[flow.progress] || ''})),
           h('p', {class: 'mode', text: (T.mode[flow.mode] || flow.mode || '') + (flow.jobs.length ? ' · ' + f(T.steps, {n: flow.jobs.length}) : '')}),
           h('p', {class: 'rtext clamp', text: flow.request})),
@@ -317,7 +334,7 @@ var AgentCurveUI = (function (Model, Text) {
       var T = t(), open = !!state.openDetail[flow.id];
       return h('li', {class: 'closed-item p-' + flow.progress},
         h('div', {class: 'closed-row'},
-          h('h3', {id: 'r-' + flow.id}, h('span', {class: 'rid', text: flow.id}), ' ', h('span', {class: 'progress', text: flow.progress})),
+          h('h3', {id: 'r-' + flow.id}, h('span', {class: 'rid', text: flow.id}), ' ', h('span', {class: 'progress'}, h('span', {class: 'led', 'aria-hidden': 'true'}), flow.progress)),
           h('p', {class: 'rtext clamp', text: flow.request}),
           h('button', {class: 'btn btn-open', type: 'button', id: 'd-' + flow.id, 'aria-expanded': open ? 'true' : 'false',
             'aria-controls': 'dp-' + flow.id, onclick: function () { toggleDetail(flow); }},
@@ -326,33 +343,32 @@ var AgentCurveUI = (function (Model, Text) {
     }
     function flows() {
       var T = t(), v = state.view;
-      return [h('section', {id: 'flow', class: 'bay bay-flow', 'aria-labelledby': 'flow-h'},
-        h('h2', {id: 'flow-h', text: T.flowTitle}),
+      return h('section', {id: 'flow', class: 'flows', 'aria-labelledby': 'flow-h'},
+        h('h2', {id: 'flow-h', class: 'sr', text: T.flowTitle}),
         v.open.length ? null : h('p', {class: 'empty', text: v.closed.length ? T.flowNoneOpen : T.flowEmpty}),
-        v.open.map(bayFor)),
-        v.closed.length ? h('section', {id: 'results', class: 'bay bay-closed', 'aria-labelledby': 'closed-h'},
-          h('h2', {id: 'closed-h', text: f(T.closedTitle, {n: v.closed.length})}),
-          h('ul', {class: 'closed-list'}, v.closed.slice().reverse().map(closedRow))) : null];
+        v.open.map(bayFor),
+        v.closed.length ? h('ul', {class: 'closed-list', 'aria-label': T.nav.results}, v.closed.slice().reverse().map(closedRow)) : null);
     }
 
+    // The team is a few people: one compact strip, not a column.
     function team() {
       var T = t(), v = state.view;
-      return h('aside', {id: 'team', class: 'bay bay-team', 'aria-labelledby': 'team-h'},
-        h('h2', {id: 'team-h', text: T.teamTitle}),
+      return h('section', {id: 'team', class: 'team', 'aria-labelledby': 'team-h'},
+        h('h2', {id: 'team-h', class: 'team-h', text: T.teamTitle}),
         h('ul', {class: 'members'}, v.team.map(function (m) {
-          return h('li', {class: 'member' + (m.connected ? '' : ' is-off')},
+          var load = m.ready ? f(T.readyCount, {n: m.ready}) : m.waiting ? f(T.waitingCount, {n: m.waiting}) : '';
+          return h('li', {class: 'member' + (m.connected ? ' is-on' : ' is-off') + (m.ready ? ' has-ready' : '')},
             h('div', {class: 'm-top'},
+              h('span', {class: 'led', 'aria-hidden': 'true'}),
               h('span', {class: 'm-name', text: m.platform || m.id}),
+              m.lead ? h('span', {class: 'tag', text: T.lead}) : null),
+            h('p', {class: 'm-meta'},
               h('span', {class: 'aid', text: m.id}),
-              m.lead ? h('span', {class: 'tag', text: T.lead}) : null,
-              h('span', {class: 'pickup', text: T.pickup[m.connected ? m.pickup : 'none']})),
-            h('p', {class: 'm-check'},
-              h('span', {class: 'label', text: T.lastCheck}),
+              h('span', {class: 'pickup', text: T.pickup[m.connected ? m.pickup : 'none']}),
+              load ? h('span', {class: 'load', text: load}) : null),
+            h('p', {class: 'm-check', title: m.lastCheck || T.noCheck},
               h('span', {class: 'm-time', text: m.time || T.timeUnknown}),
-              h('span', {class: 'm-text clamp', text: m.lastCheck || T.noCheck})),
-            m.ready || m.waiting ? h('p', {class: 'm-load'},
-              m.ready ? h('span', {class: 'src is-ready', text: f(T.readyCount, {n: m.ready})}) : null,
-              m.waiting ? h('span', {class: 'src', text: f(T.waitingCount, {n: m.waiting})}) : null) : null);
+              h('span', {class: 'm-text', text: m.lastCheck || T.noCheck})));
         })),
         h('p', {class: 'note', text: T.readyNote}));
     }
@@ -379,14 +395,6 @@ var AgentCurveUI = (function (Model, Text) {
         h('button', {class: 'btn btn-act', type: 'submit', disabled: state.setupBusy, text: state.setupBusy ? S.busy : S.submit}));
       return h('section', {class: 'bay setup'}, h('h2', {text: S.title}), h('p', {text: S.body}), form);
     }
-    function homeLink() {
-      var T = t(), S = T.setup;
-      if (!state.view || (!state.appUrl && !source.forget)) return null;
-      var formula = '=HYPERLINK("' + state.appUrl + '","' + (lang() === 'en' ? 'Dashboard' : '查看進度') + '")';
-      return h('details', {class: 'homelink'}, h('summary', {text: S.linkTitle}),
-        state.appUrl ? [h('p', {text: S.linkBody}), h('code', {class: 'formula', text: formula})] : null,
-        source.forget ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: forget, text: S.forget}) : null);
-    }
     function failed() {
       var T = t(), e = state.error;
       var rebind = ['schema', 'notfound', 'denied', 'master'].indexOf(e.code) >= 0 && source.forget;
@@ -404,10 +412,11 @@ var AgentCurveUI = (function (Model, Text) {
     function render() {
       var T = t(), y = window.scrollY;
       document.documentElement.lang = lang();
+      document.documentElement.setAttribute('data-theme', theme());
       var main;
       if (!state.bound) main = h('main', {class: 'layout is-single'}, setup());
       else if (state.view) main = h('main', {class: 'layout' + (state.error ? ' is-stale' : '')},
-        h('div', {class: 'col-main'}, flows()), h('div', {class: 'col-side'}, team(), homeLink()));
+        team(), flows());
       else if (state.error) main = h('main', {class: 'layout is-single'}, failed());
       else main = h('main', {class: 'layout is-single'}, skeleton());
       var focusId = document.activeElement && document.activeElement.id;
@@ -417,6 +426,13 @@ var AgentCurveUI = (function (Model, Text) {
       window.scrollTo(0, y);
     }
 
+    var lastWidth = root.clientWidth, resizing = 0;
+    if (typeof window.addEventListener === 'function') window.addEventListener('resize', function () {
+      clearTimeout(resizing);
+      resizing = setTimeout(function () {
+        if (Math.abs(root.clientWidth - lastWidth) > 24 && state.view) { lastWidth = root.clientWidth; render(); }
+      }, 150);
+    });
     var api = {
       refresh: refresh, render: render, state: state,
       setLang: function (l) { state.lang = l; render(); },

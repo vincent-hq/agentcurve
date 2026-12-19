@@ -248,7 +248,7 @@ test('refresh closes old details, ignores late replies and clears data on access
       addEventListener(k, fn) { if (this.id) events[this.id + ':' + k] = fn; }};
   }
   const document = {createElement: element, createElementNS: element, createTextNode: element,
-    documentElement: {}, getElementById: () => null};
+    documentElement: {setAttribute() {}}, getElementById: () => null};
   const ctx = {AgentCurveModel: Model, AgentCurveText: Text, document, window: {scrollTo() {}}, setTimeout};
   vm.runInNewContext(readFileSync(new URL('../src/ui.js', import.meta.url), 'utf8'), ctx);
   let response = {...Model.snapshot(sheet()), sheetId: ID_A}, finish;

@@ -7,333 +7,343 @@
 <meta name="color-scheme" content="light">
 <title>AgentCurve</title>
 <style>
-/* AgentCurve handoff board. Strips on a bay board: white stock, hairline field boxes,
-   the first box filled in its holder colour. System fonts only, nothing fetched. */
+/* AgentCurve handoff board. Each request is a relay drawn as a precise circuit:
+   steps are modules on a trace, the live baton is a pulse of light.
+   Two themes share one set of roles; system fonts only, nothing fetched. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --ground: oklch(97.4% 0.005 250);
+  --grid: oklch(55% 0.03 250 / 0.11);
+  --surface: oklch(99.6% 0.002 250);
+  --surface-2: oklch(96.4% 0.006 250);
+  --raise: inset 0 1px 0 oklch(100% 0 0 / 0.9), 0 1px 2px oklch(25% 0.03 255 / 0.06), 0 8px 24px -12px oklch(25% 0.04 255 / 0.18);
+  --line: oklch(25% 0.03 255 / 0.1);
+  --line-2: oklch(25% 0.03 255 / 0.18);
+  --ink: oklch(21% 0.025 258);
+  --ink-2: oklch(40% 0.022 258);
+  --ink-3: oklch(51% 0.02 258);
+  --act: oklch(52% 0.16 248);
+  --ready: oklch(54% 0.15 236);
+  --ready-bg: oklch(54% 0.15 236 / 0.09);
+  --returned: oklch(51% 0.11 165);
+  --returned-bg: oklch(51% 0.11 165 / 0.09);
+  --blocked: oklch(56% 0.12 70);
+  --blocked-bg: oklch(75% 0.14 78 / 0.16);
+  --invalid: oklch(54% 0.19 27);
+  --invalid-bg: oklch(54% 0.19 27 / 0.08);
+  --waiting: oklch(55% 0.02 258);
+  --waiting-bg: oklch(55% 0.02 258 / 0.08);
+  --wire: oklch(25% 0.03 255 / 0.22);
+  --wire-done: oklch(35% 0.04 255 / 0.7);
+  --node: oklch(22% 0.03 258);
+  --node-ink: oklch(97% 0.005 250);
+  --sel: oklch(85% 0.08 236);
+  --focus: oklch(56% 0.16 236);
+  --banner: oklch(75% 0.14 78 / 0.14);
+  --banner-ink: oklch(40% 0.09 65);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: oklch(15.2% 0.018 262);
+  --grid: oklch(80% 0.04 250 / 0.07);
+  --surface: oklch(19% 0.02 262);
+  --surface-2: oklch(22.5% 0.022 262);
+  --raise: inset 0 1px 0 oklch(100% 0 0 / 0.05), 0 1px 2px oklch(0% 0 0 / 0.4), 0 12px 32px -16px oklch(0% 0 0 / 0.7);
+  --line: oklch(100% 0 0 / 0.08);
+  --line-2: oklch(100% 0 0 / 0.15);
+  --ink: oklch(95.5% 0.008 250);
+  --ink-2: oklch(79% 0.015 255);
+  --ink-3: oklch(66% 0.018 255);
+  --act: oklch(78% 0.12 225);
+  --ready: oklch(80% 0.13 222);
+  --ready-bg: oklch(80% 0.13 222 / 0.12);
+  --returned: oklch(80% 0.13 165);
+  --returned-bg: oklch(80% 0.13 165 / 0.1);
+  --blocked: oklch(84% 0.14 82);
+  --blocked-bg: oklch(84% 0.14 82 / 0.12);
+  --invalid: oklch(72% 0.16 25);
+  --invalid-bg: oklch(72% 0.16 25 / 0.12);
+  --waiting: oklch(66% 0.02 258);
+  --waiting-bg: oklch(100% 0 0 / 0.05);
+  --wire: oklch(100% 0 0 / 0.16);
+  --wire-done: oklch(100% 0 0 / 0.5);
+  --node: oklch(26% 0.025 262);
+  --node-ink: oklch(94% 0.01 250);
+  --sel: oklch(45% 0.1 230);
+  --focus: oklch(80% 0.13 222);
+  --banner: oklch(84% 0.14 82 / 0.1);
+  --banner-ink: oklch(86% 0.12 82);
+}
 :root {
-  --ground: oklch(96.6% 0.006 178);
-  --ground-2: oklch(93.4% 0.009 178);
-  --board: oklch(28.5% 0.03 178);
-  --board-2: oklch(33.5% 0.033 178);
-  --board-rule: oklch(42% 0.03 178);
-  --board-ink: oklch(96.5% 0.008 178);
-  --board-dim: oklch(80% 0.022 178);
-  --ink: oklch(23% 0.02 210);
-  --ink-2: oklch(40% 0.02 210);
-  --ink-3: oklch(50% 0.018 210);
-  --rule: oklch(87% 0.009 200);
-  --rule-2: oklch(78% 0.012 200);
-  --stock: oklch(99.6% 0.002 178);
-  --act: oklch(49% 0.165 258);
-  --act-hover: oklch(43% 0.16 258);
-  --act-soft: oklch(93% 0.035 258);
-  --ready: var(--act);
-  --waiting: oklch(89% 0.008 210);
-  --returned: oklch(46% 0.105 162);
-  --returned-soft: oklch(94% 0.03 162);
-  --blocked: oklch(81% 0.14 80);
-  --blocked-ink: oklch(30% 0.06 70);
-  --blocked-soft: oklch(95.5% 0.045 85);
-  --invalid: oklch(51% 0.19 27);
-  --invalid-soft: oklch(95.5% 0.025 27);
-  --done: oklch(37% 0.06 170);
-  --stopped: oklch(44% 0.02 230);
-  --focus: oklch(62% 0.17 258);
   --sans: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
-  --t-xs: 0.75rem; --t-sm: 0.8125rem; --t-md: 0.9375rem; --t-lg: 1.125rem; --t-xl: 1.375rem; --t-2xl: 1.75rem;
-  --lift: 0 1px 0 oklch(20% 0.02 178 / 0.06), 0 3px 8px -3px oklch(20% 0.02 178 / 0.22);
-  --lift-board: 0 1px 0 oklch(10% 0.02 178 / 0.35), 0 6px 14px -6px oklch(8% 0.02 178 / 0.6);
+  --t-xs: 0.75rem; --t-sm: 0.8125rem; --t-md: 0.9375rem; --t-lg: 1.0625rem; --t-xl: 1.375rem;
+  --r: 12px; --r-sm: 8px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --page: 1320px;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--ground); }
-body { margin: 0; font-family: var(--sans); font-size: var(--t-md); line-height: 1.55; color: var(--ink); background: var(--ground);
-  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
-::selection { background: oklch(86% 0.075 258); color: var(--ink); }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+body { margin: 0; min-height: 100vh; font-family: var(--sans); font-size: var(--t-md); line-height: 1.55; color: var(--ink);
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(circle at 1px 1px, var(--grid) 1px, transparent 1.5px) 0 0 / 22px 22px fixed, var(--ground);
+  transition: background-color 240ms var(--ease), color 240ms var(--ease); }
+::selection { background: var(--sel); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 h1, h2, h3, h4, p { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
-a { color: var(--act); text-underline-offset: 0.2em; }
+a { color: var(--act); text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.icon { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .quiet { color: var(--ink-3); font-size: var(--t-sm); }
 .err { color: var(--invalid); font-size: var(--t-sm); min-height: 1.2em; }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 var(--s5); }
 
-/* Buttons: one action colour, only on things that do something. */
-.btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s4); border-radius: 6px;
-  border: 1px solid var(--rule-2); background: var(--stock); color: var(--ink); font-size: var(--t-sm); font-weight: 600;
-  cursor: pointer; transition: background 160ms var(--ease), border-color 160ms var(--ease), transform 160ms var(--ease); }
+/* Controls */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 36px; padding: 0 var(--s3);
+  border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
+  font-size: var(--t-sm); font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease); }
 .btn:hover { border-color: var(--ink-3); }
 .btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: 0.55; cursor: progress; }
-.btn-act { background: var(--act); border-color: var(--act); color: #fff; }
-.btn-act:hover { background: var(--act-hover); border-color: var(--act-hover); }
-.btn-act.is-done { background: var(--returned); border-color: var(--returned); }
-.btn-quiet { background: transparent; }
-.btn .icon { width: 1rem; height: 1rem; }
-
-/* Demo marker sits above everything so demo data is never mistaken for a real sheet. */
-.demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: var(--s2) var(--s5);
-  background: var(--blocked); color: var(--blocked-ink); font-size: var(--t-sm); }
-.demo-note { font-weight: 700; margin-right: auto; }
-.demo select { min-height: 32px; border-radius: 4px; border: 1px solid oklch(55% 0.08 75); background: oklch(97% 0.03 85); padding: 0 var(--s2); }
-
-/* The bay board: header and attention bay share one dark field. */
-.board, .band { background: var(--board); color: var(--board-ink); }
-.board-bar, .board-head, .sections, .band > .bay { max-width: 1240px; margin: 0 auto; padding-left: var(--s5); padding-right: var(--s5); }
-.board-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 60px; }
-.brand { display: flex; align-items: center; gap: var(--s2); font-weight: 700; letter-spacing: 0.01em; }
-.mark { width: 22px; height: 14px; border-radius: 2px; background: linear-gradient(90deg, var(--act) 0 34%, var(--stock) 34% 100%);
-  box-shadow: 0 0 0 1px oklch(100% 0 0 / 0.15); }
-.ro { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--s2); padding: 2px var(--s2); border-radius: 999px;
-  border: 1px solid var(--board-rule); color: var(--board-dim); font-size: var(--t-xs); font-weight: 600; }
-.ro .icon { width: 0.9rem; height: 0.9rem; }
-.tools { display: flex; align-items: center; gap: var(--s2); }
-.tools .btn, .stamp { white-space: nowrap; }
-.lang-short { display: none; }
-.summary.is-stale { opacity: 0.7; }
-.stamp { color: var(--board-dim); font-size: var(--t-sm); }
-.stamp.is-stale { color: var(--blocked); }
-.board .btn { border-color: var(--board-rule); color: var(--board-ink); background: transparent; }
-.board .btn:hover { background: var(--board-2); border-color: var(--board-dim); }
-.board :focus-visible, .band :focus-visible { outline-color: oklch(82% 0.11 258); }
-.board-head { padding-top: var(--s2); padding-bottom: var(--s3); }
-.title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); font-size: var(--t-md); font-weight: 600; color: var(--board-dim); }
-.ver { font-family: var(--mono); font-size: var(--t-xs); }
-.summary { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--t-2xl); line-height: 1.25;
-  font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; max-width: 34ch; }
-.summary.is-held { color: var(--blocked); }
-.summary.is-calm { color: var(--board-ink); font-weight: 600; }
-.summary .icon { width: 1.6rem; height: 1.6rem; }
-.counts { margin-top: var(--s2); color: var(--board-dim); font-size: var(--t-md); }
-.sections { display: flex; gap: var(--s1); overflow-x: auto; border-bottom: 1px solid var(--board-rule); scrollbar-width: none; }
-.sections a { display: inline-flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s3); color: var(--board-dim);
-  text-decoration: none; font-weight: 600; font-size: var(--t-sm); border-bottom: 2px solid transparent; white-space: nowrap; }
-.sections a:hover { color: var(--board-ink); border-bottom-color: var(--board-dim); }
-.sections .n { min-width: 1.5em; padding: 0 6px; border-radius: 999px; background: var(--board-2); color: var(--board-ink);
-  font-size: var(--t-xs); text-align: center; }
-
-.band { padding-bottom: var(--s6); }
-.bay > h2 { font-size: var(--t-sm); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-.band .bay > h2 { padding: var(--s5) 0 var(--s3); color: var(--board-dim); }
-.band.is-stale .strip { filter: saturate(0.35); }
-.band.is-stale .holder::after { content: ""; }
-.band .empty { padding: var(--s4); border: 1px dashed var(--board-rule); border-radius: 4px; color: var(--board-dim); }
-.empty.is-stale { border-color: var(--blocked); color: var(--blocked); }
-
-/* Strips: fixed field boxes on white stock. */
-.strips { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
-.strip { position: relative; width: calc(100% - var(--cock, 18px)); display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; min-height: 76px;
-  background: var(--stock); color: var(--ink); border-radius: 3px; box-shadow: var(--lift-board); overflow: hidden; }
-.holder { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: var(--s3); background: var(--waiting); color: var(--ink); }
-.holder .id { font-family: var(--mono); font-size: var(--t-md); font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.holder .kind { font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.03em; }
-.field { padding: var(--s3) var(--s4); border-left: 1px solid var(--rule); min-width: 0; }
-.field.what { display: grid; align-content: center; gap: 2px; }
-.field .head { font-weight: 700; font-size: var(--t-md); overflow-wrap: anywhere; }
-.field .next { color: var(--ink-2); font-size: var(--t-sm); overflow-wrap: anywhere; }
-.field .next.quiet { color: var(--ink-3); }
-.field .assign { color: var(--ink-2); font-size: var(--t-sm); overflow-wrap: anywhere; }
-.field.act { display: grid; grid-template-columns: auto auto; align-items: center; align-content: center; gap: 2px var(--s3); min-width: 220px; }
-.field.act .label { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--t-xs); font-weight: 600; }
-.phrase { font-family: var(--sans); font-weight: 800; letter-spacing: 0.01em; font-size: var(--t-lg); user-select: all; }
-.copy-note { grid-column: 1 / -1; color: var(--returned); font-size: var(--t-xs); min-height: 1em; }
-
-.k-ready .holder, .s-Ready .holder { background: var(--ready); color: #fff; }
-.k-collect .holder, .s-Returned .holder { background: var(--returned); color: #fff; }
-.k-blocked .holder, .s-Blocked .holder { background: var(--blocked); color: var(--blocked-ink); }
-.k-invalid .holder, .k-rowcheck .holder, .s-Invalid .holder { background: var(--invalid); color: #fff; }
-.s-Waiting .holder { background: var(--waiting); color: var(--ink-2); }
-
-/* Signature: a strip that needs a person is cocked out of line. */
-.strip.is-cocked { transform: translateX(var(--cock, 18px)); }
-@media (prefers-reduced-motion: no-preference) {
-  .strip.is-cocked { animation: cock 520ms var(--ease) both; }
-  .strips > .strip.is-cocked:nth-child(2) { animation-delay: 60ms; }
-  .strips > .strip.is-cocked:nth-child(3) { animation-delay: 120ms; }
-}
-@keyframes cock { from { transform: translateX(0); } to { transform: translateX(var(--cock, 18px)); } }
-
-/* Banner and failures never look like an empty queue. */
-.banner { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s5); background: var(--blocked-soft); color: var(--blocked-ink);
-  border-bottom: 1px solid oklch(80% 0.09 80); }
-.banner > div { flex: 1; }
-.banner p { font-size: var(--t-sm); }
-.banner .icon { width: 1.4rem; height: 1.4rem; }
-
-/* Light ground: handoffs and team. */
-.layout { max-width: 1240px; margin: 0 auto; padding: var(--s6) var(--s5) var(--s7); display: grid; gap: var(--s6);
-  grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
-.layout.is-single { grid-template-columns: minmax(0, 640px); justify-content: center; }
-.layout.is-stale .req, .layout.is-stale .members { filter: saturate(0.35); }
-.layout .bay > h2 { color: var(--ink-2); margin-bottom: var(--s3); }
-.col-main, .col-side { display: grid; gap: var(--s5); min-width: 0; }
-.col-main > *, .col-side > *, .req, .bay { min-width: 0; }
-.layout .empty { padding: var(--s5); border: 1px dashed var(--rule-2); border-radius: 4px; color: var(--ink-2); background: var(--stock); }
-
-.req { background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; margin-bottom: var(--s4); box-shadow: var(--lift); }
-.req-h { padding: var(--s4) var(--s4) var(--s3); display: grid; gap: var(--s1); }
-.req-h h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); font-size: var(--t-lg); }
-.rid { font-family: var(--mono); font-weight: 700; }
-.progress { font-size: var(--t-xs); font-weight: 700; padding: 1px var(--s2); border-radius: 3px; background: var(--waiting); color: var(--ink-2); align-self: center; }
-.p-Active .progress { background: var(--act-soft); color: var(--act); }
-.p-Blocked .progress { background: var(--blocked-soft); color: var(--blocked-ink); }
-.p-Returned .progress { background: var(--returned-soft); color: var(--returned); }
-.p-Invalid .progress { background: var(--invalid-soft); color: var(--invalid); }
-.p-Done .progress { background: var(--returned-soft); color: var(--done); }
-.p-Stopped .progress { background: var(--ground-2); color: var(--stopped); }
-.hint { font-size: var(--t-sm); font-weight: 400; color: var(--ink-3); }
-.mode { font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); letter-spacing: 0.03em; }
-.rtext { color: var(--ink-2); max-width: 75ch; overflow-wrap: anywhere; }
-
-/* Rail: HTML strips over an SVG wire layer with shared coordinates. */
-.rail { overflow-x: auto; padding: var(--s4);
-  /* Scroll shadows: an edge darkens only while more of the rail is hidden that way. */
-  background: linear-gradient(90deg, var(--ground-2) 30%, oklch(93.4% 0.009 178 / 0)) left / 40px 100% no-repeat local,
-    linear-gradient(270deg, var(--ground-2) 30%, oklch(93.4% 0.009 178 / 0)) right / 40px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, oklch(30% 0.03 178 / 0.22), transparent) left / 14px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, oklch(30% 0.03 178 / 0.22), transparent) right / 14px 100% no-repeat scroll,
-    var(--ground-2); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
-  scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
-.rail::-webkit-scrollbar { height: 8px; }
-.rail::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 4px; }
-.canvas { position: relative; }
-.wires { position: absolute; inset: 0; overflow: visible; }
-.wire { fill: none; stroke: var(--rule-2); stroke-width: 2; stroke-dasharray: 5 5; }
-.wire.is-done { stroke: var(--ink-2); stroke-dasharray: none; }
-.steps { list-style: none; margin: 0; padding: 0; }
-.step { position: absolute; width: 248px; height: 104px; grid-template-columns: 72px minmax(0, 1fr); min-height: 0; box-shadow: var(--lift); border: 1px solid var(--rule); }
-.step .holder { padding: var(--s2); }
-.step .holder .id { font-size: var(--t-sm); }
-.step .field { padding: var(--s2) var(--s3); }
-.step .who { display: flex; justify-content: space-between; gap: var(--s2); align-items: baseline; font-weight: 700; font-size: var(--t-sm); min-width: 0; }
-.step .who span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aid { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); font-weight: 400; white-space: nowrap; }
-.step .assign { font-size: var(--t-xs); line-height: 1.4; }
-.meta { display: flex; flex-wrap: wrap; gap: 2px var(--s2); font-size: var(--t-xs); color: var(--ink-3); }
-.src { font-size: var(--t-xs); font-weight: 700; padding: 0 6px; border-radius: 3px; background: var(--ground-2); color: var(--ink-2); }
-.src.is-fix { background: var(--act-soft); color: var(--act); }
-.src.is-ready { background: var(--act-soft); color: var(--act); }
-.struck { color: var(--ink-3); }
-.node { position: absolute; width: 96px; height: 56px; display: grid; align-content: center; padding: 0 var(--s2); border-radius: 28px;
-  background: var(--board); color: var(--board-ink); font-size: var(--t-xs); font-weight: 600; text-align: center; line-height: 1.3; }
-.node .label { color: var(--board-dim); font-weight: 400; }
-.node.is-closed { background: var(--done); }
-.btn-open { margin: var(--s3) var(--s4); }
+.btn:disabled { opacity: 0.5; cursor: progress; }
+.btn-ghost { background: transparent; border-color: var(--line); color: var(--ink-2); }
+.btn-ghost:hover { color: var(--ink); background: var(--surface-2); border-color: var(--line-2); }
+.btn-icon { width: 36px; padding: 0; }
+.btn-act { background: var(--act); border-color: var(--act); color: var(--surface); }
+.btn-act:hover { filter: brightness(1.08); border-color: var(--act); }
+.btn-open { min-height: 32px; color: var(--ink-2); background: transparent; border-color: var(--line); }
+.btn-open:hover { color: var(--ink); background: var(--surface-2); }
+.btn-open .icon { transition: transform 200ms var(--ease); }
 .btn-open[aria-expanded="true"] .icon { transform: rotate(180deg); }
-.closed > .btn { margin-bottom: var(--s3); }
-.closed > .btn[aria-expanded="true"] .icon { transform: rotate(180deg); }
 
-/* Detail: results only after an explicit open. */
-.detail { padding: 0 var(--s4) var(--s4); }
-.detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr); gap: var(--s5); }
-.detail-main, .detail-side { display: grid; gap: var(--s4); align-content: start; min-width: 0; }
-.detail-side { padding-left: var(--s5); border-left: 1px solid var(--rule); }
-.para h4 { font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); letter-spacing: 0.03em; margin-bottom: 2px; }
-.para .body { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 70ch; }
-.para.is-report { padding: var(--s3) var(--s4); background: var(--returned-soft); border-radius: 4px; }
-.para.is-q .body { color: var(--blocked-ink); }
-.jobd { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--rule); }
-.jobd-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); font-size: var(--t-sm); }
-.jobd-h .id { font-family: var(--mono); }
-.jobd-h .kind { font-size: var(--t-xs); color: var(--ink-3); }
-.links { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
-.para, .jobd, .links li { min-width: 0; }
-.links a { display: flex; width: fit-content; align-items: baseline; gap: var(--s2); max-width: 100%; font-size: var(--t-sm); }
-.links .icon { align-self: center; }
-.links .host { font-weight: 700; }
-.links .path { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* Demo marker: synthetic data is never mistaken for a real sheet. */
+.demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: 6px var(--s5);
+  background: var(--banner); color: var(--banner-ink); font-size: var(--t-xs); border-bottom: 1px solid var(--line); }
+.demo-note { font-weight: 700; margin-right: auto; letter-spacing: 0.02em; }
+.demo select { min-height: 28px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); padding: 0 var(--s2); }
 
-/* Team */
-.members { list-style: none; margin: 0; padding: 0; background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; box-shadow: var(--lift); }
-.member { padding: var(--s3) var(--s4); display: grid; gap: 4px; }
-.member + .member { border-top: 1px solid var(--rule); }
-.m-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s2); }
-.m-name { font-weight: 700; }
-.tag { font-size: var(--t-xs); font-weight: 700; padding: 0 6px; border-radius: 3px; background: var(--board); color: var(--board-ink); }
-.pickup { margin-left: auto; font-size: var(--t-xs); font-weight: 700; color: var(--returned); }
+/* Header: wordmark, copy, read state. */
+.top { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line);
+  background: color-mix(in oklch, var(--ground) 82%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); }
+.top-in { max-width: var(--page); margin: 0 auto; padding: 0 var(--s5); min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
+.id-block { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.wordmark { flex: none; font-weight: 750; font-size: var(--t-lg); letter-spacing: -0.02em; color: var(--ink); }
+.sheet { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; font-size: var(--t-sm); font-weight: 500; color: var(--ink-2);
+  padding-left: var(--s3); border-left: 1px solid var(--line-2); }
+.sheet-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ver { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
+.ro { display: inline-flex; align-items: center; gap: 4px; padding: 2px var(--s2); border-radius: 999px; border: 1px solid var(--line);
+  color: var(--ink-3); font-size: var(--t-xs); font-weight: 600; white-space: nowrap; }
+.ro .icon { width: 0.8rem; height: 0.8rem; }
+.tools { display: flex; align-items: center; gap: var(--s2); flex: none; }
+.stamp { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); white-space: nowrap; margin-right: var(--s1); }
+.stamp .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--returned); }
+.stamp.is-stale { color: var(--blocked); }
+.stamp.is-stale .dot { background: var(--blocked); }
+.lang-short { display: none; }
+
+/* Notices: holds and failures are stated, never implied by emptiness. */
+.banner { max-width: var(--page); width: calc(100% - 2 * var(--s5)); margin: var(--s4) auto 0; padding: var(--s3) var(--s4); display: flex; align-items: center; gap: var(--s3);
+  background: var(--banner); color: var(--banner-ink); border: 1px solid color-mix(in oklch, var(--blocked) 35%, transparent); border-radius: var(--r); }
+.banner > div { flex: 1; }
+.banner p { font-size: var(--t-sm); opacity: 0.92; }
+.banner .icon { width: 1.25rem; height: 1.25rem; }
+
+/* One column. */
+.layout { max-width: var(--page); margin: 0 auto; padding: var(--s5) var(--s5) var(--s7); display: grid; gap: var(--s5); }
+.layout.is-single { max-width: 640px; padding-top: var(--s7); }
+.layout.is-stale .req, .layout.is-stale .member, .layout.is-stale .closed-list { filter: saturate(0.3); opacity: 0.82; }
+.empty { padding: var(--s5); border: 1px dashed var(--line-2); border-radius: var(--r); color: var(--ink-2); background: var(--surface); }
+
+/* Team strip */
+.team { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--s2) var(--s4); }
+.team-h { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); padding-top: 14px; letter-spacing: 0.02em; }
+.members { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s2); }
+.member { padding: var(--s3) var(--s3) 10px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--raise);
+  display: grid; gap: 2px; min-width: 0; }
+.m-top { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.m-name { font-weight: 650; font-size: var(--t-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { margin-left: auto; font-size: 0.6875rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--node); color: var(--node-ink); white-space: nowrap; }
+.m-meta { display: flex; flex-wrap: wrap; gap: 2px var(--s2); font-size: var(--t-xs); color: var(--ink-3); }
+.aid { font-family: var(--mono); }
+.pickup { color: var(--ink-2); }
 .member.is-off .pickup { color: var(--invalid); }
 .member.is-off .m-name { color: var(--ink-2); }
-.m-check { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--s2); font-size: var(--t-xs); color: var(--ink-2); }
-.m-check .label { color: var(--ink-3); }
-.m-time { font-family: var(--mono); }
-.m-text { grid-column: 1 / -1; overflow-wrap: anywhere; }
-.m-load { display: flex; gap: var(--s2); }
-.note { margin-top: var(--s3); font-size: var(--t-xs); color: var(--ink-3); }
-.homelink { font-size: var(--t-sm); color: var(--ink-2); }
-.homelink summary { cursor: pointer; font-weight: 700; color: var(--ink); padding: var(--s2) 0; }
-.homelink p { margin-bottom: var(--s2); }
-.formula { display: block; padding: var(--s3); background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; font-family: var(--mono);
-  font-size: var(--t-xs); overflow-wrap: anywhere; user-select: all; margin-bottom: var(--s3); }
+.load { color: var(--ink-2); }
+.member.has-ready .load { color: var(--ready); font-weight: 650; }
+.m-check { display: flex; gap: var(--s2); font-size: var(--t-xs); color: var(--ink-3); min-width: 0; }
+.m-time { font-family: var(--mono); flex: none; }
+.m-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.note { grid-column: 2; font-size: var(--t-xs); color: var(--ink-3); }
+
+/* LEDs: a state dot carries the state colour in every theme. */
+.led { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--waiting); }
+.member.is-on .led { background: var(--returned); }
+.member.is-off .led { background: transparent; box-shadow: inset 0 0 0 1.5px var(--invalid); }
+
+/* Request panels */
+.flows { display: grid; gap: var(--s4); min-width: 0; }
+.req { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--raise); min-width: 0; overflow: hidden; }
+.req-h { padding: var(--s4) var(--s5) var(--s3); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s4); align-items: start; }
+.req-h h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); font-size: var(--t-lg); grid-column: 1; }
+.rid { font-family: var(--mono); font-weight: 700; letter-spacing: -0.01em; }
+.progress { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-xs); font-weight: 650; padding: 2px 9px 2px 7px; border-radius: 999px;
+  background: var(--waiting-bg); color: var(--waiting); }
+.progress .led { background: currentColor; }
+.p-Active .progress { background: var(--ready-bg); color: var(--ready); }
+.p-Blocked .progress { background: var(--blocked-bg); color: var(--blocked); }
+.p-Returned .progress, .p-Done .progress { background: var(--returned-bg); color: var(--returned); }
+.p-Invalid .progress { background: var(--invalid-bg); color: var(--invalid); }
+.hint { font-size: var(--t-sm); font-weight: 400; color: var(--ink-3); }
+.mode { grid-column: 2; grid-row: 1; font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); padding-top: 4px; white-space: nowrap; }
+.rtext { grid-column: 1 / -1; color: var(--ink-2); max-width: 90ch; overflow-wrap: anywhere; }
+.req > .btn-open { margin: var(--s3) var(--s5) var(--s4); }
+
+/* Rail: HTML modules over an SVG trace layer on one coordinate grid. */
+.rail { overflow-x: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface-2);
+  scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.rail::-webkit-scrollbar { height: 8px; }
+.rail::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; }
+.rail-in { padding: var(--s5); width: max-content; min-width: 100%; }
+.canvas { position: relative; }
+.wires { position: absolute; inset: 0; overflow: visible; }
+.wire { fill: none; stroke: var(--wire); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+.wire.is-done { stroke: var(--wire-done); stroke-dasharray: none; }
+.wire.is-live { stroke: color-mix(in oklch, var(--ready) 45%, transparent); stroke-dasharray: none; }
+.wire.is-stop { stroke: color-mix(in oklch, var(--blocked) 55%, transparent); stroke-dasharray: 2 5; }
+.pulse { fill: none; stroke: var(--ready); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 14 86; stroke-dashoffset: 100; opacity: 0.95; }
+@media (prefers-reduced-motion: no-preference) {
+  .pulse { animation: relay 2.4s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse { stroke-dasharray: none; opacity: 0.5; }
+}
+@keyframes relay { from { stroke-dashoffset: 100; } to { stroke-dashoffset: -14; } }
+.steps { list-style: none; margin: 0; padding: 0; }
+
+/* Step modules */
+.strip { position: relative; display: grid; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: var(--raise); overflow: hidden; }
+.step { position: absolute; width: 264px; height: 120px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.step .holder { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s2); padding: 6px var(--s3); border-right: 0; border-bottom: 1px solid var(--line); }
+.step .field { padding: var(--s2) var(--s3) 10px; }
+.step .field.what { align-content: start; }
+.holder { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: var(--s3); background: var(--waiting-bg); border-right: 1px solid var(--line); }
+.holder .id { font-family: var(--mono); font-size: var(--t-sm); font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.holder .kind { display: inline-flex; align-items: center; gap: 6px; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.02em; color: var(--waiting); }
+.holder .led { background: currentColor; }
+.s-Ready .holder { background: var(--ready-bg); } .s-Ready .kind { color: var(--ready); }
+.s-Returned .holder { background: var(--returned-bg); } .s-Returned .kind { color: var(--returned); }
+.s-Blocked .holder { background: var(--blocked-bg); } .s-Blocked .kind { color: var(--blocked); }
+.s-Invalid .holder { background: var(--invalid-bg); } .s-Invalid .kind { color: var(--invalid); }
+.s-Ready { border-color: color-mix(in oklch, var(--ready) 55%, var(--line)); }
+.s-Blocked { border-color: color-mix(in oklch, var(--blocked) 50%, var(--line)); }
+.s-Invalid { border-color: color-mix(in oklch, var(--invalid) 50%, var(--line)); }
+.s-Waiting { box-shadow: none; background: color-mix(in oklch, var(--surface) 70%, transparent); }
+.field { padding: 10px var(--s3); min-width: 0; }
+.field.what { display: grid; align-content: center; gap: 3px; }
+.step .who { font-weight: 650; font-size: var(--t-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step .assign { font-size: var(--t-xs); line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s2); font-size: 0.6875rem; color: var(--ink-3); }
+.src { font-size: 0.6875rem; font-weight: 650; padding: 0 6px; border-radius: 4px; background: var(--waiting-bg); color: var(--ink-2); }
+.src.is-fix { background: var(--ready-bg); color: var(--ready); }
+.struck { color: var(--ink-3); }
+
+/* Start and end nodes */
+.node { position: absolute; width: 104px; height: 56px; display: grid; align-content: center; padding: 0 var(--s3); border-radius: 28px;
+  background: var(--node); color: var(--node-ink); font-size: var(--t-xs); font-weight: 600; text-align: center; line-height: 1.3;
+  border: 1px solid var(--line-2); }
+.node .label { font-size: 0.6875rem; font-weight: 500; opacity: 0.7; }
+.node-end { background: var(--surface); color: var(--ink-2); border-style: dashed; }
+.node-end.is-closed { background: var(--returned-bg); color: var(--returned); border-style: solid; border-color: color-mix(in oklch, var(--returned) 40%, transparent); }
+
+/* Closed requests: one line each, inside the same column. */
+.closed-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--raise); overflow: hidden; }
+.closed-item + .closed-item { border-top: 1px solid var(--line); }
+.closed-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s4); padding: var(--s3) var(--s5); }
+.closed-row h3 { display: flex; align-items: center; gap: var(--s3); font-size: var(--t-md); }
+.closed-row .rtext { grid-column: auto; font-size: var(--t-sm); -webkit-line-clamp: 1; }
+.closed-item .detail { border-top: 1px solid var(--line); padding-top: var(--s4); }
+
+/* Detail: results only after an explicit open. */
+.detail { padding: var(--s2) var(--s5) var(--s5); }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.55fr); gap: var(--s6); }
+.detail-main, .detail-side { display: grid; gap: var(--s4); align-content: start; min-width: 0; }
+.detail-side { padding-left: var(--s5); border-left: 1px solid var(--line); }
+.para h4 { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); margin-bottom: 3px; }
+.para .body { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 72ch; }
+.para.is-report { padding: var(--s4); background: var(--returned-bg); border: 1px solid color-mix(in oklch, var(--returned) 25%, transparent); border-radius: var(--r-sm); }
+.para.is-q .body { color: var(--blocked); }
+.para, .jobd, .links li { min-width: 0; }
+.jobd { display: grid; gap: var(--s2); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.jobd-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); font-size: var(--t-sm); }
+.jobd-h .id { font-family: var(--mono); }
+.jobd-h .kind { font-size: var(--t-xs); color: var(--ink-3); font-weight: 500; }
+.links { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
+.links a { display: flex; width: fit-content; max-width: 100%; align-items: baseline; gap: var(--s2); font-size: var(--t-sm); }
+.links .icon { align-self: center; }
+.links .host { font-weight: 650; }
+.links .path { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 /* Setup, failure and loading */
-.setup, .failed { background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; padding: var(--s6); box-shadow: var(--lift); display: grid; gap: var(--s3); }
-.setup h2, .failed h2 { font-size: var(--t-xl); text-transform: none; letter-spacing: -0.01em; color: var(--ink); margin: 0; }
-.setup > p { color: var(--ink-2); }
+.setup, .failed { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s6); box-shadow: var(--raise); display: grid; gap: var(--s3); }
+.setup h2, .failed h2 { font-size: var(--t-xl); letter-spacing: -0.015em; }
+.setup > p, .failed p { color: var(--ink-2); }
 .setup-form { display: grid; gap: var(--s2); margin-top: var(--s2); }
-.setup-form label { font-weight: 700; font-size: var(--t-sm); }
-.setup-form input { min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--rule-2); border-radius: 6px; background: var(--stock); }
-.setup-form input:focus-visible { border-color: var(--act); }
-.setup-form .btn { justify-self: start; }
-.failed { border-color: oklch(80% 0.09 80); }
-.failed > .icon { width: 2rem; height: 2rem; color: var(--blocked-ink); }
-.failed p { color: var(--ink-2); }
+.setup-form label { font-weight: 650; font-size: var(--t-sm); }
+.setup-form input { min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--surface-2); }
+.setup-form input::placeholder { color: var(--ink-3); }
+.setup-form input:focus-visible { border-color: var(--focus); }
+.setup-form .btn { justify-self: start; min-height: 40px; padding: 0 var(--s4); }
+.failed { border-color: color-mix(in oklch, var(--blocked) 40%, var(--line)); }
+.failed > .icon { width: 1.75rem; height: 1.75rem; color: var(--blocked); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.skeleton { display: grid; gap: var(--s2); }
-.bone { height: 76px; border-radius: 3px; background: var(--ground-2); }
+.skeleton { display: grid; gap: var(--s3); }
+.bone { height: 120px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); }
 @media (prefers-reduced-motion: no-preference) {
   .bone { animation: pulse 1.4s ease-in-out infinite alternate; }
 }
-@keyframes pulse { to { opacity: 0.45; } }
+@keyframes pulse { to { opacity: 0.5; } }
 
-/* Tablet: team moves below handoffs. */
-@media (max-width: 1020px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  .col-side { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+/* Tablet */
+@media (max-width: 900px) {
+  .team { grid-template-columns: minmax(0, 1fr); }
+  .team-h { padding-top: 0; }
+  .note { grid-column: 1; }
+  .ro { display: none; }
 }
 
-/* Phone: strips stack, the rail becomes a straight list. */
+/* Phone: the trace becomes a straight list. */
 @media (max-width: 720px) {
-  .board-bar, .board-head, .sections, .band > .bay, .layout, .wrap { padding-left: var(--s4); padding-right: var(--s4); }
-  .board-bar { min-height: 52px; }
-  .ro { display: none; }
-  .btn-text, .lang-long { display: none; }
+  .top-in, .layout { padding-left: var(--s4); padding-right: var(--s4); }
+  .top-in { min-height: 54px; gap: var(--s2); }
+  .sheet, .btn-text, .lang-long, .stamp-l { display: none; }
   .lang-short { display: inline; }
-  .tools .btn { padding: 0 var(--s3); }
-  .stamp { font-size: var(--t-xs); }
-  .summary { font-size: var(--t-xl); }
-  .strip { grid-template-columns: 84px minmax(0, 1fr); }
-  .strip.is-cocked { --cock: 10px; margin-right: 10px; }
-  .field.act { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule); min-width: 0; grid-template-columns: 1fr auto; }
-  .layout { padding-top: var(--s5); }
-  .rail { padding: var(--s3); overflow: visible; }
+  .stamp { margin-right: 0; }
+  .banner { width: auto; margin: var(--s3) var(--s4) 0; }
+  .layout { padding-top: var(--s4); gap: var(--s4); }
+  .members { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(180px, 72%); overflow-x: auto;
+    scroll-snap-type: x mandatory; padding-bottom: var(--s1); scrollbar-width: none; }
+  .member { scroll-snap-align: start; }
+  .req-h, .closed-row { padding-left: var(--s4); padding-right: var(--s4); }
+  .req > .btn-open { margin-left: var(--s4); margin-right: var(--s4); }
+  .rail { overflow: visible; }
+  .rail-in { padding: var(--s3) var(--s4); width: auto; }
   .canvas { width: auto !important; height: auto !important; }
   .wires, .node { display: none; }
   .steps { display: grid; gap: var(--s2); position: relative; padding-left: var(--s4); }
-  .steps::before { content: ""; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; background: var(--rule-2); }
-  .strip { width: calc(100% - var(--cock)); }
-  .step { position: relative; width: auto; height: auto; min-height: 84px; left: auto !important; top: auto !important; }
+  .steps::before { content: ""; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 1.5px; background: var(--wire); }
+  .step { position: relative; width: auto; height: auto; min-height: 0; left: auto !important; top: auto !important; }
   .step .assign { -webkit-line-clamp: 3; }
-  .detail-grid { grid-template-columns: minmax(0, 1fr); }
-  .detail-side { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); padding-top: var(--s3); }
-  .setup, .failed { padding: var(--s5); }
-  .banner { padding: var(--s3) var(--s4); }
-}
-
-/* Closed requests stay findable: one line each, results behind the open button. */
-.closed-list { list-style: none; margin: 0; padding: 0; background: var(--stock); border: 1px solid var(--rule); border-radius: 4px; box-shadow: var(--lift); }
-.closed-item + .closed-item { border-top: 1px solid var(--rule); }
-.closed-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); }
-.closed-row .rtext { font-size: var(--t-sm); }
-.closed-row .btn-open { margin: 0; }
-.closed-item .detail { padding-top: var(--s2); }
-.bay-closed > h2 { margin-top: var(--s2); }
-@media (max-width: 720px) {
   .closed-row { grid-template-columns: auto minmax(0, 1fr); }
+  .closed-row .rtext { -webkit-line-clamp: 2; }
+  .step { width: auto !important; }
   .closed-row .btn-open { grid-column: 1 / -1; justify-self: start; }
+  .detail { padding-left: var(--s4); padding-right: var(--s4); }
+  .detail-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+  .detail-side { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); padding-top: var(--s4); }
+  .setup, .failed { padding: var(--s5); }
 }
 
 </style>
@@ -346,7 +356,7 @@ var AgentCurveText = (function () {
   'use strict';
   var zh = {
     lang: '繁體中文', other: 'English', otherShort: 'EN', otherCode: 'en',
-    app: 'AgentCurve 交接看板', readOnly: '唯讀',
+    app: 'AgentCurve 交接看板', readOnly: '唯讀', theme: {dark: '切換為深色模式', light: '切換為淺色模式'},
     readAt: '讀取於 {t}', reading: '讀取中', refresh: '重新讀取', refreshing: '讀取中…',
     nav: {queue: '待處理', flow: '交接進度', results: '成果', team: '團隊'},
     summaryNext: '下一步：對 {agent} 說「{phrase}」', summaryHeld: '列序不符，新步驟暫停中',
@@ -411,7 +421,7 @@ var AgentCurveText = (function () {
   };
   var en = {
     lang: 'English', other: '繁體中文', otherShort: '中文', otherCode: 'zh-TW',
-    app: 'AgentCurve handoff board', readOnly: 'Read only',
+    app: 'AgentCurve handoff board', readOnly: 'Read only', theme: {dark: 'Switch to dark mode', light: 'Switch to light mode'},
     readAt: 'Read at {t}', reading: 'Reading', refresh: 'Refresh', refreshing: 'Reading…',
     nav: {queue: 'Needs you', flow: 'Handoffs', results: 'Results', team: 'Team'},
     summaryNext: 'Next: say “{phrase}” to {agent}', summaryHeld: 'Rows out of order. New steps are on hold',
@@ -745,7 +755,9 @@ var AgentCurveUI = (function (Model, Text) {
     link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
     chevron: 'M8 10l4 4 4-4',
     alert: 'M12 4l9 16H3zM12 10v4M12 17v.5',
-    lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z'
+    lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z',
+    sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+    moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'
   };
 
   function h(tag, attrs) {
@@ -781,12 +793,15 @@ var AgentCurveUI = (function (Model, Text) {
   function start(root, source, options) {
     options = options || {};
     var state = {lang: options.lang || '', snap: null, view: null, error: null, loading: false,
-      bound: true, appUrl: '', openDetail: {}, details: {}, showClosed: false, setupBusy: false, setupError: ''};
+      bound: true, appUrl: '', theme: options.theme || '', openDetail: {}, details: {}, showClosed: false, setupBusy: false, setupError: ''};
     var live = h('div', {class: 'sr', 'aria-live': 'polite'});
 
     function t() { return Text.pick(state.lang || (state.snap && state.snap.locale) || 'zh-TW'); }
     function f(s, v) { return Text.fill(s, v); }
     function lang() { return state.lang || (state.snap && state.snap.locale) || 'zh-TW'; }
+    var dark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+    function theme() { return state.theme || (dark && dark.matches ? 'dark' : 'light'); }
+    if (dark && dark.addEventListener) dark.addEventListener('change', function () { if (!state.theme) render(); });
     function say(msg) { live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
     function time(iso) {
       var d = new Date(iso);
@@ -880,31 +895,30 @@ var AgentCurveUI = (function (Model, Text) {
 
     // Header: title, read time, refresh and language; then the one sentence that matters.
     function header() {
-      var T = t(), v = state.view, snap = state.snap;
+      var T = t(), v = state.view, snap = state.snap, next = theme() === 'dark' ? 'light' : 'dark';
       var stamp = state.loading ? T.reading : snap ? f(T.readAt, {t: time(snap.readAt)}) : '';
-      return h('header', {class: 'board'},
-        h('div', {class: 'board-bar'},
-          h('div', {class: 'brand'},
-            h('span', {class: 'mark', 'aria-hidden': 'true'}),
-            h('span', {class: 'brand-name', text: 'AgentCurve'}),
-            h('span', {class: 'ro'}, icon('lock'), T.readOnly)),
+      return h('header', {class: 'top'},
+        h('div', {class: 'top-in'},
+          h('div', {class: 'id-block'},
+            h('span', {class: 'wordmark', text: 'AgentCurve'}),
+            v && snap.title ? h('h1', {class: 'sheet'}, h('span', {class: 'sheet-name', text: snap.title}),
+              snap.version ? h('span', {class: 'ver', text: 'v' + snap.version}) : null) : h('h1', {class: 'sr', text: T.app}),
+            h('span', {class: 'ro', title: T.readOnly}, icon('lock'), h('span', {class: 'ro-t', text: T.readOnly}))),
           h('div', {class: 'tools'},
-            stamp ? h('span', {class: 'stamp' + (state.error && snap ? ' is-stale' : ''), text: stamp}) : null,
-            state.bound ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: refresh, disabled: state.loading,
+            stamp ? h('span', {class: 'stamp' + (state.error && snap ? ' is-stale' : '')}, h('span', {class: 'dot', 'aria-hidden': 'true'}),
+              state.loading || !snap ? h('span', {text: stamp}) : [h('span', {class: 'stamp-l', text: f(T.readAt, {t: ''}).trim() + ' '}), h('span', {text: time(snap.readAt)})]) : null,
+            state.bound ? h('button', {class: 'btn btn-ghost', type: 'button', onclick: refresh, disabled: state.loading,
               'aria-label': T.refresh}, icon('refresh'), h('span', {class: 'btn-text', text: state.loading ? T.refreshing : T.refresh})) : null,
-            h('button', {class: 'btn btn-quiet', type: 'button', lang: T.otherCode, 'aria-label': T.other, onclick: function () {
+            h('button', {class: 'btn btn-ghost btn-icon', type: 'button', 'aria-label': T.theme[next], title: T.theme[next], onclick: function () {
+              state.theme = next;
+              render();
+            }}, icon(next === 'dark' ? 'moon' : 'sun')),
+            h('button', {class: 'btn btn-ghost', type: 'button', lang: T.otherCode, 'aria-label': T.other, onclick: function () {
               state.lang = T.otherCode;
               document.documentElement.lang = state.lang;
               render();
               if (options.onLang) options.onLang(state.lang);
-            }}, h('span', {class: 'lang-long', text: T.other}), h('span', {class: 'lang-short', text: T.otherShort})))),
-        v ? h('div', {class: 'board-head'},
-          h('h1', {class: 'title'}, h('span', {text: snap.title || T.app}),
-            snap.version ? h('span', {class: 'ver', text: 'v' + snap.version}) : null)) : h('div', {class: 'board-head'}, h('h1', {class: 'title', text: T.app})),
-        v ? h('nav', {class: 'sections', 'aria-label': T.app},
-          h('a', {href: '#flow'}, T.nav.flow, h('span', {class: 'n', text: v.open.length})),
-          v.closed.length ? h('a', {href: '#results'}, T.nav.results, h('span', {class: 'n', text: v.closed.length})) : null,
-          h('a', {href: '#team'}, T.nav.team, h('span', {class: 'n', text: v.team.length}))) : null);
+            }}, h('span', {class: 'lang-long', text: T.other}), h('span', {class: 'lang-short', text: T.otherShort})))));
     }
 
     function banner() {
@@ -927,8 +941,11 @@ var AgentCurveUI = (function (Model, Text) {
     }
 
     // Handoff rail: deterministic geometry so HTML strips and the SVG connectors align.
-    var G = {w: 248, h: 104, gx: 44, gy: 14, end: 96};
+    var G = {w: 264, h: 120, gx: 44, gy: 16, end: 104};
     function rail(flow) {
+      // Fit the modules to the column: steps shrink to 196px before the rail scrolls.
+      var room = Math.min(root.clientWidth || 1320, 1320) - 98, n = Math.max(1, flow.ranks.length);
+      G.w = Math.max(196, Math.min(280, Math.floor((room - 2 * G.end - (n + 1) * G.gx) / n)));
       var T = t(), ranks = flow.ranks, rows = Math.max(1, ranks.reduce(function (m, r) { return Math.max(m, r.length); }, 0));
       var height = rows * G.h + (rows - 1) * G.gy, mid = height / 2;
       var width = G.end * 2 + ranks.length * G.w + (ranks.length + 1) * G.gx;
@@ -939,14 +956,23 @@ var AgentCurveUI = (function (Model, Text) {
       svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
       svg.setAttribute('aria-hidden', 'true');
       var canvas = h('div', {class: 'canvas', style: {width: width + 'px', height: height + 'px'}}, svg);
-      function wire(x1, y1, x2, y2, done) {
-        var p = document.createElementNS(SVG, 'path'), cx = (x1 + x2) / 2;
-        p.setAttribute('d', 'M' + x1 + ' ' + y1 + ' C' + cx + ' ' + y1 + ' ' + cx + ' ' + y2 + ' ' + x2 + ' ' + y2);
-        p.setAttribute('class', done ? 'wire is-done' : 'wire');
+      function wire(x1, y1, x2, y2, done, kind) {
+        var cx = (x1 + x2) / 2, d = 'M' + x1 + ' ' + y1 + ' C' + cx + ' ' + y1 + ' ' + cx + ' ' + y2 + ' ' + x2 + ' ' + y2;
+        var p = document.createElementNS(SVG, 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('class', 'wire' + (done ? ' is-done' : '') + (kind ? ' is-' + kind : ''));
         svg.appendChild(p);
+        // Signature: the baton travels as a pulse along the trace into a Ready step.
+        if (kind === 'live') {
+          var pulse = document.createElementNS(SVG, 'path');
+          pulse.setAttribute('d', d);
+          pulse.setAttribute('pathLength', '100');
+          pulse.setAttribute('class', 'pulse');
+          svg.appendChild(pulse);
+        }
       }
       var lead = state.view.lead, leadName = lead ? who(lead.id) : T.lead;
-      canvas.appendChild(h('div', {class: 'node node-end', style: {left: '0px', top: (mid - 28) + 'px'}},
+      canvas.appendChild(h('div', {class: 'node node-start', style: {left: '0px', top: (mid - 28) + 'px'}},
         h('span', {class: 'label', text: T.lead}), h('span', {text: leadName})));
       var prev = [{x: G.end, y: mid, done: flow.dispatch === 'Sent'}], x = G.end + G.gx;
       var list = h('ol', {class: 'steps'});
@@ -954,24 +980,25 @@ var AgentCurveUI = (function (Model, Text) {
         var top = (height - (rank.length * G.h + (rank.length - 1) * G.gy)) / 2, here = [];
         rank.forEach(function (job, i) {
           var y = top + i * (G.h + G.gy);
-          prev.forEach(function (p) { wire(p.x, p.y, x, y + G.h / 2, p.done); });
-          here.push({x: x + G.w, y: y + G.h / 2, done: job.state === 'Returned'});
-          list.appendChild(step(job, {left: x + 'px', top: y + 'px'}));
+          prev.forEach(function (p) { wire(p.x, p.y, x, y + G.h / 2, p.done, job.state === 'Ready' ? 'live' : ''); });
+          here.push({x: x + G.w, y: y + G.h / 2, done: job.state === 'Returned', stop: job.state === 'Blocked' || job.state === 'Invalid'});
+          list.appendChild(step(job, {left: x + 'px', top: y + 'px', width: G.w + 'px'}));
         });
         prev = flow.mode === 'Parallel' ? here : here.slice(-1);
         x += G.w + G.gx;
       });
       var closed = flow.closed;
-      prev.forEach(function (p) { wire(p.x, p.y, x, mid, p.done); });
+      prev.forEach(function (p) { wire(p.x, p.y, x, mid, p.done, p.stop ? 'stop' : ''); });
       canvas.appendChild(list);
       canvas.appendChild(h('div', {class: 'node node-end' + (closed ? ' is-closed' : ''), style: {left: x + 'px', top: (mid - 28) + 'px'}},
         h('span', {class: 'label', text: closed ? flow.progress : T.progressHint.Returned}), h('span', {text: leadName})));
-      return h('div', {class: 'rail', tabindex: '0', role: 'group', 'aria-label': flow.id + ' ' + T.flowTitle}, canvas);
+      return h('div', {class: 'rail', tabindex: '0', role: 'group', 'aria-label': flow.id + ' ' + T.flowTitle}, h('div', {class: 'rail-in'}, canvas));
     }
     function step(job, pos) {
       var T = t(), counted = job.conflict ? T.counted.Conflict : job.fixed ? f(T.counted.fix, {n: job.fixed}) : job.delivered ? T.counted.Jobs : '';
       return h('li', {class: 'strip step s-' + job.state, style: pos},
-        h('div', {class: 'holder'}, h('span', {class: 'id', text: job.id}), h('span', {class: 'kind', text: job.state})),
+        h('div', {class: 'holder'}, h('span', {class: 'id', text: job.id}),
+          h('span', {class: 'kind'}, h('span', {class: 'led', 'aria-hidden': 'true'}), job.state)),
         h('div', {class: 'field what'},
           h('p', {class: 'who', title: job.agent}, h('span', {text: who(job.agent)})),
           h('p', {class: 'assign clamp', text: job.assignment}),
@@ -1038,7 +1065,7 @@ var AgentCurveUI = (function (Model, Text) {
       return h('article', {class: 'req p-' + flow.progress, 'aria-labelledby': 'r-' + flow.id},
         h('header', {class: 'req-h'},
           h('h3', {id: 'r-' + flow.id}, h('span', {class: 'rid', text: flow.id}),
-            h('span', {class: 'progress', text: flow.progress}),
+            h('span', {class: 'progress'}, h('span', {class: 'led', 'aria-hidden': 'true'}), flow.progress),
             h('span', {class: 'hint', text: T.progressHint[flow.progress] || ''})),
           h('p', {class: 'mode', text: (T.mode[flow.mode] || flow.mode || '') + (flow.jobs.length ? ' · ' + f(T.steps, {n: flow.jobs.length}) : '')}),
           h('p', {class: 'rtext clamp', text: flow.request})),
@@ -1052,7 +1079,7 @@ var AgentCurveUI = (function (Model, Text) {
       var T = t(), open = !!state.openDetail[flow.id];
       return h('li', {class: 'closed-item p-' + flow.progress},
         h('div', {class: 'closed-row'},
-          h('h3', {id: 'r-' + flow.id}, h('span', {class: 'rid', text: flow.id}), ' ', h('span', {class: 'progress', text: flow.progress})),
+          h('h3', {id: 'r-' + flow.id}, h('span', {class: 'rid', text: flow.id}), ' ', h('span', {class: 'progress'}, h('span', {class: 'led', 'aria-hidden': 'true'}), flow.progress)),
           h('p', {class: 'rtext clamp', text: flow.request}),
           h('button', {class: 'btn btn-open', type: 'button', id: 'd-' + flow.id, 'aria-expanded': open ? 'true' : 'false',
             'aria-controls': 'dp-' + flow.id, onclick: function () { toggleDetail(flow); }},
@@ -1061,33 +1088,32 @@ var AgentCurveUI = (function (Model, Text) {
     }
     function flows() {
       var T = t(), v = state.view;
-      return [h('section', {id: 'flow', class: 'bay bay-flow', 'aria-labelledby': 'flow-h'},
-        h('h2', {id: 'flow-h', text: T.flowTitle}),
+      return h('section', {id: 'flow', class: 'flows', 'aria-labelledby': 'flow-h'},
+        h('h2', {id: 'flow-h', class: 'sr', text: T.flowTitle}),
         v.open.length ? null : h('p', {class: 'empty', text: v.closed.length ? T.flowNoneOpen : T.flowEmpty}),
-        v.open.map(bayFor)),
-        v.closed.length ? h('section', {id: 'results', class: 'bay bay-closed', 'aria-labelledby': 'closed-h'},
-          h('h2', {id: 'closed-h', text: f(T.closedTitle, {n: v.closed.length})}),
-          h('ul', {class: 'closed-list'}, v.closed.slice().reverse().map(closedRow))) : null];
+        v.open.map(bayFor),
+        v.closed.length ? h('ul', {class: 'closed-list', 'aria-label': T.nav.results}, v.closed.slice().reverse().map(closedRow)) : null);
     }
 
+    // The team is a few people: one compact strip, not a column.
     function team() {
       var T = t(), v = state.view;
-      return h('aside', {id: 'team', class: 'bay bay-team', 'aria-labelledby': 'team-h'},
-        h('h2', {id: 'team-h', text: T.teamTitle}),
+      return h('section', {id: 'team', class: 'team', 'aria-labelledby': 'team-h'},
+        h('h2', {id: 'team-h', class: 'team-h', text: T.teamTitle}),
         h('ul', {class: 'members'}, v.team.map(function (m) {
-          return h('li', {class: 'member' + (m.connected ? '' : ' is-off')},
+          var load = m.ready ? f(T.readyCount, {n: m.ready}) : m.waiting ? f(T.waitingCount, {n: m.waiting}) : '';
+          return h('li', {class: 'member' + (m.connected ? ' is-on' : ' is-off') + (m.ready ? ' has-ready' : '')},
             h('div', {class: 'm-top'},
+              h('span', {class: 'led', 'aria-hidden': 'true'}),
               h('span', {class: 'm-name', text: m.platform || m.id}),
+              m.lead ? h('span', {class: 'tag', text: T.lead}) : null),
+            h('p', {class: 'm-meta'},
               h('span', {class: 'aid', text: m.id}),
-              m.lead ? h('span', {class: 'tag', text: T.lead}) : null,
-              h('span', {class: 'pickup', text: T.pickup[m.connected ? m.pickup : 'none']})),
-            h('p', {class: 'm-check'},
-              h('span', {class: 'label', text: T.lastCheck}),
+              h('span', {class: 'pickup', text: T.pickup[m.connected ? m.pickup : 'none']}),
+              load ? h('span', {class: 'load', text: load}) : null),
+            h('p', {class: 'm-check', title: m.lastCheck || T.noCheck},
               h('span', {class: 'm-time', text: m.time || T.timeUnknown}),
-              h('span', {class: 'm-text clamp', text: m.lastCheck || T.noCheck})),
-            m.ready || m.waiting ? h('p', {class: 'm-load'},
-              m.ready ? h('span', {class: 'src is-ready', text: f(T.readyCount, {n: m.ready})}) : null,
-              m.waiting ? h('span', {class: 'src', text: f(T.waitingCount, {n: m.waiting})}) : null) : null);
+              h('span', {class: 'm-text', text: m.lastCheck || T.noCheck})));
         })),
         h('p', {class: 'note', text: T.readyNote}));
     }
@@ -1114,14 +1140,6 @@ var AgentCurveUI = (function (Model, Text) {
         h('button', {class: 'btn btn-act', type: 'submit', disabled: state.setupBusy, text: state.setupBusy ? S.busy : S.submit}));
       return h('section', {class: 'bay setup'}, h('h2', {text: S.title}), h('p', {text: S.body}), form);
     }
-    function homeLink() {
-      var T = t(), S = T.setup;
-      if (!state.view || (!state.appUrl && !source.forget)) return null;
-      var formula = '=HYPERLINK("' + state.appUrl + '","' + (lang() === 'en' ? 'Dashboard' : '查看進度') + '")';
-      return h('details', {class: 'homelink'}, h('summary', {text: S.linkTitle}),
-        state.appUrl ? [h('p', {text: S.linkBody}), h('code', {class: 'formula', text: formula})] : null,
-        source.forget ? h('button', {class: 'btn btn-quiet', type: 'button', onclick: forget, text: S.forget}) : null);
-    }
     function failed() {
       var T = t(), e = state.error;
       var rebind = ['schema', 'notfound', 'denied', 'master'].indexOf(e.code) >= 0 && source.forget;
@@ -1139,10 +1157,11 @@ var AgentCurveUI = (function (Model, Text) {
     function render() {
       var T = t(), y = window.scrollY;
       document.documentElement.lang = lang();
+      document.documentElement.setAttribute('data-theme', theme());
       var main;
       if (!state.bound) main = h('main', {class: 'layout is-single'}, setup());
       else if (state.view) main = h('main', {class: 'layout' + (state.error ? ' is-stale' : '')},
-        h('div', {class: 'col-main'}, flows()), h('div', {class: 'col-side'}, team(), homeLink()));
+        team(), flows());
       else if (state.error) main = h('main', {class: 'layout is-single'}, failed());
       else main = h('main', {class: 'layout is-single'}, skeleton());
       var focusId = document.activeElement && document.activeElement.id;
@@ -1152,6 +1171,13 @@ var AgentCurveUI = (function (Model, Text) {
       window.scrollTo(0, y);
     }
 
+    var lastWidth = root.clientWidth, resizing = 0;
+    if (typeof window.addEventListener === 'function') window.addEventListener('resize', function () {
+      clearTimeout(resizing);
+      resizing = setTimeout(function () {
+        if (Math.abs(root.clientWidth - lastWidth) > 24 && state.view) { lastWidth = root.clientWidth; render(); }
+      }, 150);
+    });
     var api = {
       refresh: refresh, render: render, state: state,
       setLang: function (l) { state.lang = l; render(); },
