@@ -8,6 +8,18 @@ import tempfile
 from openpyxl import load_workbook
 from openpyxl.formula.translate import Translator
 
+# LibreOffice exercises SORTBY, not Sheets SORT. Guard the native batch too:
+# with a single job, FILTER(State) becomes text instead of a sort-column index.
+for locale in ('zh-TW', 'en'):
+    batch = json.loads(subprocess.check_output(['node', str(Path(__file__).with_name('sheets_batch.mjs')), locale]))
+    updates = [item['updateCells'] for item in batch['requests'] if 'updateCells' in item]
+    rows = next(u['rows'] for u in updates if u['rows'][0]['values'][0].get('userEnteredValue', {}).get('stringValue') == 'Job ID'
+                and len(u['rows'][0]['values']) == 6)
+    fields = [cell.get('userEnteredValue', {}) for cell in rows[1]['values']]
+    formula = fields[0]['formulaValue']
+    assert not any(fields[1:]) and 'IFERROR' not in formula, 'View must spill from A2 and expose errors'
+    assert 'SORT(FILTER(HSTACK(Jobs!A2:B,Jobs!D2:E,Jobs!C2:C,Jobs!L2:L),Jobs!B2:B<>""),5,TRUE)' in formula, 'one-job View'
+
 book = load_workbook(sys.argv[1])
 assert book.sheetnames == ['Home', 'Requests', 'Jobs', 'Team', 'Rules', 'Settings', 'Fixes', 'View']
 assert book['Home']['B3'].value is None

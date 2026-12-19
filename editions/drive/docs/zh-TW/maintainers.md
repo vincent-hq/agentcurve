@@ -11,6 +11,8 @@ node tools/sheets_batch.mjs en > /tmp/agentcurve-en.json
 
 初始列數用於排版。Team E、Requests A:B、J:K 與 N、Jobs A、C、K、L 與 N、Fixes J:K 的 MAP 公式位於第 2 列，會自動延伸。每個公式欄都有僅警告的保護，本人仍可確認後修改。View 依狀態排序並複製 Job ID、Request ID、Agent ID、Assignment、狀態與 Jobs L，不含任何回覆內容。Settings B11 計算戳記與指紋不符的列數，大於 0 時所有 Ready 步驟暫停放行。只填輸入欄，勿整列寫入。若空列不足，先在分頁底部加列。在測試副本新增第五位成員與五步驟委託，確認超過原始列數後仍能取得編號與狀態。確認將公開母版網址貼入 B3 時不會產生可用的設定指令。
 
+發布前請在 Google 試算表測試副本確認 View。空表只顯示標題，加入第一筆工作後，第 2 列應顯示完整六欄。再加入不同狀態的工作，確認排序後每筆編號、承辦者與成果來源仍相符。離線版使用不同的排序函式。
+
 ## 本機回歸測試
 
 需要 Python 3.9 以上、openpyxl 和 LibreOffice。XLSX 只提供本機測試用的單列公式。發布動態版本請使用上方的原生試算表請求。

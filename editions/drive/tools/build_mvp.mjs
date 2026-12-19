@@ -99,14 +99,17 @@ for (const [letter, expr] of Object.entries(fixRows)) {
 }
 // View copies only Job ID, Request ID, Agent ID, Assignment, state and the counted source.
 const view = grid('View', [14,14,16,52,16,18], 2, 40, ['Job ID','Request ID','Agent ID','Assignment','State','Counted']);
-const viewRows = native ? 'Jobs!B2:B' : 'Jobs!B2:B2000';
-const viewKey = native ? 'Jobs!C2:C' : 'Jobs!C2:C2000';
-['A','B','D','E','C','L'].forEach((letter, i) => {
-  const range = native ? `Jobs!${letter}2:${letter}` : `Jobs!${letter}2:${letter}2000`;
-  view[1][i] = native
-    ? `=IFERROR(SORT(FILTER(${range},${viewRows}<>""),FILTER(${viewKey},${viewRows}<>""),TRUE),"")`
-    : `=_xlfn.SORTBY(_xlfn._xlws.FILTER(${range},${viewRows}<>""),_xlfn._xlws.FILTER(${viewKey},${viewRows}<>""),1)`;
-});
+if (native) {
+  // A one-row FILTER yields a scalar sort key in Sheets. Sort whole rows by
+  // the numeric State column so a single job works and all six fields stay aligned.
+  view[1][0] = '=IF(COUNTIF(Jobs!B2:B,"<>")=0,"",SORT(FILTER(HSTACK(Jobs!A2:B,Jobs!D2:E,Jobs!C2:C,Jobs!L2:L),Jobs!B2:B<>""),5,TRUE))';
+} else {
+  const viewRows = 'Jobs!B2:B2000', viewKey = 'Jobs!C2:C2000';
+  ['A','B','D','E','C','L'].forEach((letter, i) => {
+    const range = `Jobs!${letter}2:${letter}2000`;
+    view[1][i] = `=_xlfn.SORTBY(_xlfn._xlws.FILTER(${range},${viewRows}<>""),_xlfn._xlws.FILTER(${viewKey},${viewRows}<>""),1)`;
+  });
+}
 if (native) {
   process.stdout.write(JSON.stringify(sheets));
 } else {

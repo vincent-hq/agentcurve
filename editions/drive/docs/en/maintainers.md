@@ -11,6 +11,8 @@ Send one JSON body to Google Sheets spreadsheets.batchUpdate on a **new, empty s
 
 The initial grid sizes are for layout. Team E, Requests A:B, J:K and N, Jobs A, C, K, L and N, Fixes J:K are open-ended MAP formulas anchored in row 2. Each formula column carries a warning-only protection, so the owner can still confirm an edit. View sorts a copy of Job ID, Request ID, Agent ID, Assignment, state and Jobs L without any reply data; Settings B11 counts stamped rows whose fingerprint no longer matches and holds every Ready step while it is above zero. Write only inputs, never whole rows. Append rows at the bottom before crossing the current grid boundary. On a private test copy, add a fifth member, submit a five-step request and verify that both IDs and statuses extend beyond the original grid. Confirm B3 never generates setup instructions for a public master.
 
+Before release, check View in a disposable Google Sheet. Start with headers only, add exactly one job and verify all six fields in row 2. Add jobs with other states and verify each ID stays with its assignee and source after sorting. The offline workbook uses a different sort function.
+
 ## Offline regression tests
 
 Python 3.9+, openpyxl and LibreOffice are required. The XLSX contains scalar formula seeds for the test harness. Use the native batch above to publish the dynamic version.
