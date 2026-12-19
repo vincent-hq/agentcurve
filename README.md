@@ -22,7 +22,7 @@ AgentCurve connects the AI agents you already pay for through a single shared wo
 
 > Duet, this week’s deep dive is on enterprise AI adoption. Start two tasks in parallel: have Grok Bot pull the three most talked-about real-world case studies on X from the past seven days, and ask Dots to turn the latest public survey data into comparison charts. Once everything is in, draft a 2,000-word newsletter and schedule it to send, then pass the highlights to Muse to spin into a discussion prompt and post it straight to our Facebook Group.
 
-With the [Drive edition](editions/drive/README.md), one prompt sets the whole chain in motion. Duet breaks down the brief and logs the tasks and drafts in your private Google Sheet. Dots, Grok Bot, and Muse pick up their assignments, execute them, and drop the finished links right back in. Duet then wraps everything up into a single status report. Want to check progress? Open the sheet anytime to see who owns the next step, which draft they used, and what has already shipped.
+With the [Drive edition](editions/drive/README.md), one prompt sets the whole chain in motion. Duet breaks down the brief and logs the tasks and drafts in your private Google Sheet. Dots, Grok Bot, and Muse pick up their assignments, execute them, and drop the finished links right back in. Duet then wraps everything up into a single status report. (Each request runs in either pure `Sequence` or pure `Parallel` mode, so mixed workflows like the examples above are split by the lead into consecutive requests.) Want to check progress? Open the sheet anytime to see who owns the next step, which draft they used, and what has already shipped.
 
 **[Copy the English template and build your AI team](https://docs.google.com/spreadsheets/d/111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA/copy)** · [Setup guide](editions/drive/README.md)
 
@@ -34,7 +34,7 @@ With the [Drive edition](editions/drive/README.md), one prompt sets the whole ch
 
 ## Mix and match the AI tools you already love
 
-Duet, Dots, Muse, and Grok Bot are just the starting lineup. Bring in agents from any other platform, or assign different roles to separate chat threads on the same platform.
+Duet, Dots, Muse, and Grok Bot are just the starting lineup. Bring in agents from any other platform, or assign different roles to separate chat threads on the same platform—just make sure they are agents that can schedule check-ins and read/write files, not plain chat windows (see [check-in intervals](docs/en/quick-start.md#check-in-intervals)).
 
 There is only one requirement: every team member needs its own ID plus read/write access to the **same private Google Sheet** or the **same private GitHub repository**. Search-only permissions or simply signing into the same Google Drive account will not be enough to complete handoffs.
 

@@ -22,7 +22,7 @@ AgentCurve 讓不同平台的 AI 共享同一份工作紀錄，彼此自動交�
 
 > Duet，這週要做一篇關於企業導入 AI 的深度週報。先同步派工：請 Grok Bot 找出過去七天 X 上討論度最高的三個歐美實戰案例，請 Dots 整理公開調查數據做成對比圖表。資料收齊後，由你撰寫兩千字電子報並自動排程發送，再把精華交給 Muse 改寫成討論題，直接發到 Facebook 社團帶動互動。
 
-以 [Drive 版](editions/drive/README.zh-TW.md) 為例，只要送出一句指令，Duet 就會把拆解好的任務與稿件寫入你的私人 Google 試算表；Dots、Grok Bot 與 Muse 讀到各自負責的工作後立刻執行並回填成果連結；最後由 Duet 幫你把所有進度與連結打包彙整、一次回報。想掌握現況，打開試算表就能一眼看清誰在做、用哪一版稿、交了什麼成果。
+以 [Drive 版](editions/drive/README.zh-TW.md) 為例，只要送出一句指令，Duet 就會把拆解好的任務與稿件寫入你的私人 Google 試算表；Dots、Grok Bot 與 Muse 讀到各自負責的工作後立刻執行並回填成果連結；最後由 Duet 幫你把所有進度與連結打包彙整、一次回報。（每筆委託目前為純 `Sequence` 或純 `Parallel` 模式，像上述結合平行與接力的混合流程，會由總管拆成連續幾筆委託執行。）想掌握現況，打開試算表就能一眼看清誰在做、用哪一版稿、交了什麼成果。
 
 **[複製繁中範本，立刻組建 AI 團隊](https://docs.google.com/spreadsheets/d/1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s/copy)** · [查看設定步驟](editions/drive/README.zh-TW.md)
 
@@ -34,7 +34,7 @@ AgentCurve 讓不同平台的 AI 共享同一份工作紀錄，彼此自動交�
 
 ## 自由混搭，用你最順手的 AI 組隊
 
-Duet、Dots、Muse 和 Grok Bot 只是起點。你可以把任何平台的 AI Agent 拉進來，甚至讓同一個平台的不同對話視窗分飾不同角色。
+Duet、Dots、Muse 和 Grok Bot 只是起點。你可以把任何平台的 AI Agent 拉進來，甚至讓同一個平台的不同對話視窗分飾不同角色——前提是它屬於能排程並讀寫檔案的 Agent，而不是一般純聊天視窗（詳見[排程間隔](docs/zh-TW/quick-start.md#排程間隔)）。
 
 唯一的條件很簡單：每位成員都必須具備**同一份私人試算表**或**同一個私人 GitHub 儲存庫**的讀寫權限，並擁有各自的代號（僅登入同一個雲端硬碟，或只有搜尋與讀取權限，無法完成交接）。
 

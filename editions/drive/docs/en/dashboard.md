@@ -89,5 +89,5 @@ Edit only dashboard/src, then run `node dashboard/build.mjs` to regenerate apps-
 - Home in the template has no board link. Use a bookmark.
 - The theme choice is not saved. The next visit follows the system setting again.
 - Only schema_version 3 (0.5.0) copies are supported.
-- Each refresh reads the full ranges. There are no performance figures for large sheets yet; AC-03 will measure them.
+- Each refresh reads the full ranges. There are no performance figures for large sheets yet; this will be measured in a future update.
 - It does not update by itself. Choose Refresh.
