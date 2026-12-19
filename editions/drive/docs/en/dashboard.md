@@ -14,17 +14,16 @@ The demo and the web app share the same interface code. Only the data source dif
 
 | Area | What it shows |
 | --- | --- |
-| Header | Copy name, read time, refresh, language and one sentence such as “Next: say ‘AC Check in’ to Claude Duet” |
-| Needs you | Rows on hold, Invalid, Blocked, lead to collect and Ready, in that order. Items that need you are pushed out of line, the way a controller slides a flight strip out as a reminder |
+| Header | Copy name, read time, refresh and language. A hold notice appears below it when rows no longer match their stamps |
 | Handoffs | One flow per request. Sequence passes step to step. Parallel fans out and returns to the lead. Corrections show their attempt and the original is marked as not counted, never hidden. Phones get a vertical list |
 | Closed with results | Done and Stopped requests. The report is read only when you open it |
 | Team | Members, pickup mode and last check from Team. A check without a time reads Time unknown. Ready means a step can be picked up, not that the member is working or online |
 
 Lists include request text, IDs, members, assignments and states. The server reads the full ranges. It sends results, rationale, open questions, correction reasons and lead reports to the browser only when you open details. Jobs Counted identifies the effective version. Only https links are listed, with their domain.
 
-The Copy “AC Check in” button only puts those words on the clipboard for you to paste into that member’s chat. It is not offered while rows are on hold or when the latest read failed.
+The board has no action buttons. To see whose turn it is, find the blue Ready strip in Handoffs and say “AC Check in” in that member’s chat.
 
-A failed read is shown as a failure, never as an empty queue. Going offline retains the last snapshot and its timestamp. Access denial, a missing sheet or an incompatible schema clears the old view. Reopen details after a successful refresh.
+A failed read is shown as a failure, never as an empty board. Going offline retains the last snapshot and its timestamp. Access denial, a missing sheet or an incompatible schema clears the old view. Reopen details after a successful refresh.
 
 ## Personal or shared deployment
 
@@ -65,7 +64,7 @@ For shared deployments follow [Apps Script authorization](https://developers.goo
 | No access and revoked access | Read failure with a reason | Passes in simulation, not yet tested live |
 | Wrong copy or public template | Binding refused | Passes in simulation, not yet tested live |
 | Incompatible structure | Incompatible, naming the missing field | Passes locally |
-| Empty sheet | Empty explanations in the queue and handoffs, members shown as not connected | Checked in a local browser |
+| Empty sheet | An empty explanation in Handoffs, members shown as not connected | Checked in a local browser |
 | Parallel work partly blocked | The blocked step is marked and the others stay Ready | Local tests and browser |
 | Long text | Clamped in lists, wrapped in details, layout intact | Desktop and phone browser |
 | Phone | Usable at 390 wide, flows as a vertical list | Browser |
@@ -85,7 +84,6 @@ Edit only dashboard/src, then run `node dashboard/build.mjs` to regenerate apps-
 ## Known limits
 
 - Not yet tested on a real Apps Script deployment, Google consent screen or second account. Whether the advanced Sheets service reads with only the read-only scope also awaits a live test.
-- Apps Script pages run in an iframe and some browsers block clipboard writes there. The board then selects “AC Check in” for you to copy by hand.
 - Home in the template has no built-in board link. Paste the formula yourself.
 - Only schema_version 3 (0.5.0) copies are supported.
 - Each refresh reads the full ranges. There are no performance figures for large sheets yet; AC-03 will measure them.

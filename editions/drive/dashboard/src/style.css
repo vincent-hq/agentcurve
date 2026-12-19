@@ -91,7 +91,7 @@ a { color: var(--act); text-underline-offset: 0.2em; }
 .board .btn { border-color: var(--board-rule); color: var(--board-ink); background: transparent; }
 .board .btn:hover { background: var(--board-2); border-color: var(--board-dim); }
 .board :focus-visible, .band :focus-visible { outline-color: oklch(82% 0.11 258); }
-.board-head { padding-top: var(--s5); padding-bottom: var(--s4); }
+.board-head { padding-top: var(--s2); padding-bottom: var(--s3); }
 .title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); font-size: var(--t-md); font-weight: 600; color: var(--board-dim); }
 .ver { font-family: var(--mono); font-size: var(--t-xs); }
 .summary { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--t-2xl); line-height: 1.25;

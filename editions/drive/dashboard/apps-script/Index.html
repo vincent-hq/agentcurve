@@ -100,7 +100,7 @@ a { color: var(--act); text-underline-offset: 0.2em; }
 .board .btn { border-color: var(--board-rule); color: var(--board-ink); background: transparent; }
 .board .btn:hover { background: var(--board-2); border-color: var(--board-dim); }
 .board :focus-visible, .band :focus-visible { outline-color: oklch(82% 0.11 258); }
-.board-head { padding-top: var(--s5); padding-bottom: var(--s4); }
+.board-head { padding-top: var(--s2); padding-bottom: var(--s3); }
 .title { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s2) var(--s3); font-size: var(--t-md); font-weight: 600; color: var(--board-dim); }
 .ver { font-family: var(--mono); font-size: var(--t-xs); }
 .summary { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s2); font-size: var(--t-2xl); line-height: 1.25;
@@ -876,44 +876,9 @@ var AgentCurveUI = (function (Model, Text) {
       return load(source.snapshot());
     }
 
-    function copyPhrase(agentId, button) {
-      var phrase = t().phrase, done = function (ok) {
-        button.classList.toggle('is-done', ok);
-        var msg = ok ? f(t().copied, {agent: who(agentId)}) : t().copyFail;
-        button.parentNode.querySelector('.copy-note').textContent = msg;
-        if (!ok) {
-          var range = document.createRange(), sel = window.getSelection();
-          range.selectNodeContents(button.parentNode.querySelector('.phrase'));
-          sel.removeAllRanges();
-          sel.addRange(range);
-        }
-        say(msg);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(phrase).then(function () { done(true); }, function () { done(fallbackCopy(phrase)); });
-      } else done(fallbackCopy(phrase));
-    }
-    function fallbackCopy(value) {
-      var area = h('textarea', {class: 'sr', readonly: true});
-      area.value = value;
-      document.body.appendChild(area);
-      area.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      area.remove();
-      return ok;
-    }
-
     // Header: title, read time, refresh and language; then the one sentence that matters.
     function header() {
       var T = t(), v = state.view, snap = state.snap;
-      var summary = null, counts = null;
-      if (v) {
-        if (v.held) summary = h('p', {class: 'summary is-held'}, icon('alert'), h('span', {text: T.summaryHeld}));
-        else if (v.next) summary = h('p', {class: 'summary' + (state.error ? ' is-stale' : '')}, h('span', {text: f(T.summaryNext, {agent: who(v.next.agent), phrase: T.phrase})}));
-        else summary = h('p', {class: 'summary is-calm'}, h('span', {text: T.summaryNone}));
-        counts = h('p', {class: 'counts', text: f(T.summaryCounts, {a: v.counts.attention, c: v.counts.collect, r: v.counts.ready, d: v.counts.results})});
-      }
       var stamp = state.loading ? T.reading : snap ? f(T.readAt, {t: time(snap.readAt)}) : '';
       return h('header', {class: 'board'},
         h('div', {class: 'board-bar'},
@@ -933,10 +898,8 @@ var AgentCurveUI = (function (Model, Text) {
             }}, h('span', {class: 'lang-long', text: T.other}), h('span', {class: 'lang-short', text: T.otherShort})))),
         v ? h('div', {class: 'board-head'},
           h('h1', {class: 'title'}, h('span', {text: snap.title || T.app}),
-            snap.version ? h('span', {class: 'ver', text: 'v' + snap.version}) : null),
-          summary, counts) : h('div', {class: 'board-head'}, h('h1', {class: 'title', text: T.app})),
+            snap.version ? h('span', {class: 'ver', text: 'v' + snap.version}) : null)) : h('div', {class: 'board-head'}, h('h1', {class: 'title', text: T.app})),
         v ? h('nav', {class: 'sections', 'aria-label': T.app},
-          h('a', {href: '#queue'}, T.nav.queue, h('span', {class: 'n', text: v.items.length})),
           h('a', {href: '#flow'}, T.nav.flow, h('span', {class: 'n', text: v.open.length})),
           v.closed.length ? h('a', {href: '#results'}, T.nav.results, h('span', {class: 'n', text: v.closed.length})) : null,
           h('a', {href: '#team'}, T.nav.team, h('span', {class: 'n', text: v.team.length}))) : null);
@@ -944,6 +907,12 @@ var AgentCurveUI = (function (Model, Text) {
 
     function banner() {
       var T = t(), e = state.error;
+      // A row-order hold is the one queue state kept: without it the flows would look stalled for no reason.
+      if (!e && state.view && state.view.held) {
+        var r = T.reasons.rowcheck, n = {n: state.snap.rowMismatches};
+        return h('div', {class: 'banner', role: 'status'}, icon('alert'),
+          h('div', null, h('strong', {text: f(r[0], n)}), h('p', {text: f(r[1], n)})));
+      }
       if (!e || !state.snap) return null;
       return h('div', {class: 'banner', role: 'alert'}, icon('alert'),
         h('div', null, h('strong', {text: T.errors.title}),
@@ -953,40 +922,6 @@ var AgentCurveUI = (function (Model, Text) {
     function message(e) {
       var T = t();
       return f(T.errors[e.code] || T.errors.unknown, {why: e.why || ''});
-    }
-
-    // The attention bay: strips that need a person are cocked out of line.
-    function queue() {
-      var T = t(), v = state.view;
-      var list = h('ol', {class: 'strips'});
-      v.items.forEach(function (item) {
-        var r = T.reasons[item.reason], vals = {job: item.jobId, req: item.requestId, agent: who(item.agent),
-          n: item.kind === 'rowcheck' ? item.count : item.attempt};
-        var cocked = item.kind !== 'ready' && item.kind !== 'collect';
-        var act = null;
-        if (item.copy && item.agent && !v.held && !state.error) {
-          var btn = h('button', {class: 'btn btn-act', type: 'button'}, icon('copy'), h('span', {text: f(T.copy, {phrase: T.phrase})}));
-          btn.addEventListener('click', function () { copyPhrase(item.agent, btn); });
-          act = h('div', {class: 'field act'},
-            h('span', {class: 'label', text: f(T.sayTo, {agent: who(item.agent)})}),
-            h('span', {class: 'phrase', text: T.phrase}), btn,
-            h('span', {class: 'copy-note', 'aria-hidden': 'true'}));
-        }
-        list.appendChild(h('li', {class: 'strip k-' + item.kind + (cocked ? ' is-cocked' : '')},
-          h('div', {class: 'holder'},
-            h('span', {class: 'id', text: item.jobId || item.requestId || '!'}),
-            h('span', {class: 'kind', text: T.kinds[item.kind]})),
-          h('div', {class: 'field what'},
-            h('p', {class: 'head', text: f(r[0], vals)}),
-            r[1] ? h('p', {class: 'next', text: f(r[1], vals)}) : null,
-            item.assignment ? h('p', {class: 'assign', text: item.assignment}) : null,
-            item.kind === 'ready' ? h('p', {class: 'next quiet', text: T.notAuto}) : null),
-          act));
-      });
-      var empty = state.error ? T.queueEmptyStale : T.queueEmpty;
-      return h('section', {id: 'queue', class: 'bay bay-queue', 'aria-labelledby': 'queue-h'},
-        h('h2', {id: 'queue-h', text: T.queueTitle}),
-        v.items.length ? list : h('p', {class: 'empty' + (state.error ? ' is-stale' : ''), text: empty}));
     }
 
     // Handoff rail: deterministic geometry so HTML strips and the SVG connectors align.
@@ -1210,8 +1145,7 @@ var AgentCurveUI = (function (Model, Text) {
       else main = h('main', {class: 'layout is-single'}, skeleton());
       var focusId = document.activeElement && document.activeElement.id;
       root.textContent = '';
-      var band = state.view && state.bound ? h('div', {class: 'band' + (state.error ? ' is-stale' : '')}, queue()) : null;
-      add(root, [options.chrome ? options.chrome(T, state) : null, header(), banner(), band, main, live]);
+      add(root, [options.chrome ? options.chrome(T, state) : null, header(), banner(), main, live]);
       if (focusId) { var again = document.getElementById(focusId); if (again) again.focus({preventScroll: true}); }
       window.scrollTo(0, y);
     }
