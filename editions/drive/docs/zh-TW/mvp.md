@@ -16,4 +16,4 @@
 
 ## 遇到問題時
 
-Team 顯示最近一次回報，Requests 記錄委託與總管成果，Jobs 記錄各棒。停在 Active 時可對目前承辦者說「AC 開工」。Returned 等總管收件。Stopped 請讀原因，再交辦新版。Invalid 或長時間 Draft 請總管查明缺少的欄位，避免重送。不要排序或同時喚醒正在執行的同一角色。
+Team 顯示最近一次回報，Requests 記錄委託與總管成果，Jobs 記錄各棒。停在 Active 時可對目前承辦者說「AC 開工」。Returned 等總管收件。Stopped 請讀原因，再交辦新版。Invalid 或長時間 Draft 請總管查明缺少的欄位，避免重送。不要同時喚醒正在執行的同一角色。Requests 與 Jobs 不要排序、只排序部分欄位或刪列，要依狀態查看請用 View。Home 的列序檢查出現警告時，新步驟會暫停，請復原變更或還原版本。寫錯交付的成員不改 Jobs，在 Fixes 末尾新增一列（第 2 次，之後第 3 次）。下一棒與總管讀 Jobs L 指定的版本。Returned 與 Blocked 是最終結果。

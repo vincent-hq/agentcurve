@@ -3,12 +3,13 @@ import json
 import sys
 
 from openpyxl import Workbook
+from openpyxl.worksheet.formula import ArrayFormula
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 book = Workbook()
 book.remove(book.active)
-status = {'Requests': [2], 'Jobs': [3], 'Team': [3, 4]}
+status = {'Requests': [2], 'Jobs': [3, 12], 'Team': [3, 4], 'Fixes': [10]}
 for name, spec in json.load(sys.stdin).items():
     sheet = book.create_sheet(name)
     sheet.sheet_view.showGridLines = False
@@ -36,5 +37,12 @@ for name, spec in json.load(sys.stdin).items():
             elif prompt and cell.column == 1:
                 fill = 'EAF1F5'
             cell.fill = PatternFill('solid', fgColor=fill)
+# Sheets spills View by itself; the offline file needs an explicit array area to show the list.
+if 'View' in book.sheetnames:
+    view = book['View']
+    for cell in view[2]:
+        if isinstance(cell.value, str) and cell.value.startswith('='):
+            area = '%s2:%s400' % (cell.column_letter, cell.column_letter)
+            cell.value = ArrayFormula(area, cell.value)
 with open(sys.argv[1], 'xb') as output:
     book.save(output)

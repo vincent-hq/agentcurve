@@ -9,7 +9,7 @@ node tools/sheets_batch.mjs en > /tmp/agentcurve-en.json
 
 每份 JSON 對應一次 Google Sheets spreadsheets.batchUpdate。請只套用到**唯一分頁 ID 為 0 的全新空白試算表**，勿套用到工作副本。腳本只產生請求內容，不會連線或變更權限。若換發母版，請先更新release.json 中的公開範本 ID。Home B3 留白，母版只開放檢視。
 
-初始列數用於排版。Team E、Requests A:B 與 J:K、Jobs A、C、K 的 MAP 公式位於第 2 列，會自動延伸。只填輸入欄，勿整列寫入。若空列不足，先在分頁底部加列。在測試副本新增第五位成員與五步驟委託，確認超過原始列數後仍能取得編號與狀態。確認將公開母版網址貼入 B3 時不會產生可用的設定指令。
+初始列數用於排版。Team E、Requests A:B、J:K 與 N、Jobs A、C、K、L 與 N、Fixes J:K 的 MAP 公式位於第 2 列，會自動延伸。每個公式欄都有僅警告的保護，本人仍可確認後修改。View 依狀態排序並複製 Job ID、Request ID、Agent ID、Assignment、狀態與 Jobs L，不含任何回覆內容。Settings B11 計算戳記與指紋不符的列數，大於 0 時所有 Ready 步驟暫停放行。只填輸入欄，勿整列寫入。若空列不足，先在分頁底部加列。在測試副本新增第五位成員與五步驟委託，確認超過原始列數後仍能取得編號與狀態。確認將公開母版網址貼入 B3 時不會產生可用的設定指令。
 
 ## 本機回歸測試
 
@@ -23,8 +23,8 @@ node tools/build_mvp.mjs cases.xlsx zh-TW
 python3 tools/check_mvp.py cases.xlsx
 ```
 
-請用未占用的檔名。測英文時將 zh-TW 換成 en。檢查也會重算 [protocol/cases.json](../../protocol/cases.json) 的共用交接案例，GitHub 版必須通過同一批案例。請讓這份副本與 AgentCurve 根目錄的版本保持一致。
+請用未占用的檔名。測英文時將 zh-TW 換成 en。檢查也會重算 [protocol/cases.json](../../protocol/cases.json) 的共用交接案例，GitHub 版必須通過同一批案例。請讓這份副本與 AgentCurve 根目錄的版本保持一致。測試也會用 Fixes 分頁跑完所有補件案例，並為列序重算兩次：先是原狀，再套用只排序 Requests C:G、整列排序、排序後再排回、刪除委託列、只排序 Jobs D:E 與刪除步驟列。確認被移動的列成為 Invalid、暫停期間沒有任何 Ready，且 Home 出現警告。離線 View 是固定大小的陣列區，未使用的格子顯示 #N/A，Sheets 會自動展開。以上都是離線測試，這組測試尚未在原生 Google 試算表副本驗證。
 
 ## 發布新版
 
-兩種語言共用 [release.json](../../release.json)。同步更新語意化版號、發布日期與兩種語言的摘要。資料欄位或解讀方式改變時才遞增 schema_version。Home 會引用 Settings 的儲存格，請保留欄位名稱與順序。發布前核對兩份預覽與複製連結。既有母版只更新必要範圍，保留原網址。
+兩種語言共用 [release.json](../../release.json)。同步更新語意化版號、發布日期與兩種語言的摘要。資料欄位或解讀方式改變時才遞增 schema_version。Home 會引用 Settings 的儲存格，請保留欄位名稱與順序。發布前核對兩份預覽與複製連結。既有母版只更新必要範圍，保留原網址。版號以 -dev 結尾（例如 0.5.0-dev，schema_version 3）表示尚未發布，公開母版維持 0.4.1，直到本人發布。不要把開發版副本的資料搬回 0.4.1 副本。

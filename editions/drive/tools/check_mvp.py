@@ -9,11 +9,11 @@ from openpyxl import load_workbook
 from openpyxl.formula.translate import Translator
 
 book = load_workbook(sys.argv[1])
-assert book.sheetnames == ['Home', 'Requests', 'Jobs', 'Team', 'Rules', 'Settings']
+assert book.sheetnames == ['Home', 'Requests', 'Jobs', 'Team', 'Rules', 'Settings', 'Fixes', 'View']
 assert book['Home']['B3'].value is None
 url = 'https://docs.google.com/spreadsheets/d/example/edit'
 book['Home']['B3'] = url
-requests, jobs = book['Requests'], book['Jobs']
+requests, jobs, fixes = book['Requests'], book['Jobs'], book['Fixes']
 cases = [
     ('Sequence', '---', 'Active', 'RWW'),
     ('Sequence', '+--', 'Active', 'TRW'),
@@ -55,7 +55,7 @@ cases += [('Sequence', '+'*5, 'Returned', 'TTTTT')]*8 + [
 starts = {}
 j = 2
 for r, (mode, steps, expected, _) in enumerate(cases, 2):
-    expand(requests, r, 'ABJK')
+    expand(requests, r, 'ABJKN')
     starts[r] = j
     for col, value in enumerate(['request', 'v1', 'internal', mode], 3):
         requests.cell(r, col, value)
@@ -66,7 +66,7 @@ for r, (mode, steps, expected, _) in enumerate(cases, 2):
         requests.cell(r, 8, f'R{r-1:03}')
         requests.cell(r, 9, 'summary')
     for index, step in enumerate(steps):
-        expand(jobs, j, 'ACK')
+        expand(jobs, j, 'ACKLN')
         jobs.cell(j, 2, f'R{r-1:03}')
         jobs.cell(j, 4, 'unknown' if step=='z' else team.cell(3+index%4, 1).value)
         if step != '_':
@@ -94,8 +94,21 @@ for member in shared['team']:
 defaults = shared['defaults']
 protocol_rows = {}
 r = len(cases) + 2
+fr = 2
+
+
+def fill_reply(sheet, row, first, kind, reply_id):
+    """Write reply ID, output, rationale, open questions and status starting at column first."""
+    sheet.cell(row, first, 'wrong' if kind == 'wrong_reply_id' else reply_id)
+    if kind in ('submitted', 'wrong_reply_id'):
+        sheet.cell(row, first + 1, 'output')
+        sheet.cell(row, first + 2, 'source')
+    sheet.cell(row, first + 3, 'reason')
+    sheet.cell(row, first + 4, 'Blocked' if kind == 'blocked' else 'Submitted')
+
+
 for case in shared['cases']:
-    expand(requests, r, 'ABJK')
+    expand(requests, r, 'ABJKN')
     starts[r] = j
     rid = f'R{r-1:03}'
     protocol_rows[r] = case
@@ -110,33 +123,142 @@ for case in shared['cases']:
         requests.cell(r, 8, rid)
         requests.cell(r, 9, 'summary')
     for index, step in enumerate(case['steps'], 1):
-        agent, reply = step[0], step[1]
-        assignment = step[2] if len(step) > 2 else defaults['assignment']
-        expand(jobs, j, 'ACK')
+        if isinstance(step, dict):
+            agent, reply, fixes_for = step['agent'], step['reply'], step.get('corrections', [])
+            assignment = step.get('assignment', defaults['assignment'])
+        else:
+            agent, reply, fixes_for = step[0], step[1], []
+            assignment = step[2] if len(step) > 2 else defaults['assignment']
+        expand(jobs, j, 'ACKLN')
         jobs.cell(j, 2, rid)
         jobs.cell(j, 4, names.get(agent, agent))
         if assignment:
             jobs.cell(j, 5, assignment)
         if reply != 'none':
-            jobs.cell(j, 6, 'wrong' if reply == 'wrong_reply_id' else f'{rid}-{index}')
-            if reply in ('submitted', 'wrong_reply_id'):
-                jobs.cell(j, 7, 'output')
-                jobs.cell(j, 8, 'source')
-            jobs.cell(j, 9, 'reason')
-            jobs.cell(j, 10, 'Blocked' if reply == 'blocked' else 'Submitted')
+            fill_reply(jobs, j, 6, reply, f'{rid}-{index}')
+        for attempt, fix in enumerate(fixes_for, 2):
+            expand(fixes, fr, 'JK')
+            who = fix.get('agent', agent)
+            fixes.cell(fr, 1, f'{rid}-{index}')
+            fixes.cell(fr, 2, str(fix.get('attempt', attempt)))
+            fixes.cell(fr, 3, names.get(who, who))
+            if fix.get('reason', 'Fix'):
+                fixes.cell(fr, 4, fix.get('reason', 'Fix'))
+            fill_reply(fixes, fr, 5, fix['reply'], f'{rid}-{index}')
+            fr += 1
         j += 1
     r += 1
+
+
+# DR-01: stamp every row the way the lead does before Sent, then damage some copies.
+def text(sheet, row, col):
+    value = sheet.cell(row, col).value
+    return '' if value is None else str(value)
+
+
+def field(value):
+    return f'{len(value)}:{value}'
+
+
+def stamp_requests(rows):
+    for row in rows:
+        if text(requests, row, 3):
+            requests.cell(row, 13, '|'.join([f'R{row-1:03}', field(text(requests, row, 3)), field(text(requests, row, 4)),
+                                             field(text(requests, row, 5)), text(requests, row, 6), text(requests, row, 12)]))
+
+
+def stamp_jobs(rows):
+    seen = {}
+    for row in range(2, max(rows) + 1):
+        rid = text(jobs, row, 2)
+        if rid:
+            seen[rid] = seen.get(rid, 0) + 1
+            if row in rows:
+                jobs.cell(row, 13, '|'.join([f'{rid}-{seen[rid]}', field(text(jobs, row, 4)), field(text(jobs, row, 5))]))
+
+
+def swap(sheet, a, b, cols):
+    for col in cols:
+        first, second = sheet.cell(a, col).value, sheet.cell(b, col).value
+        sheet.cell(a, col, second)
+        sheet.cell(b, col, first)
+
+
+def shift_up(sheet, row, last, cols):
+    """Delete a row the way Sheets does for input cells: later rows move up, formulas stay."""
+    for current in range(row, last):
+        for col in cols:
+            sheet.cell(current, col, sheet.cell(current + 1, col).value)
+    for col in cols:
+        sheet.cell(last, col, None)
+
+
+stamp_requests(range(2, r))
+stamp_jobs(range(2, j))
+REQUEST_INPUTS, JOB_INPUTS = (3, 4, 5, 6, 7, 8, 9, 12, 13), (2, 4, 5, 6, 7, 8, 9, 10, 13)
+scenarios = {}
+
+
+def scenario(name, contents, steps=(('Dots-02',),)):
+    """Add Sent requests with the given original requests and pending jobs, stamped by the lead."""
+    global r, j
+    rows = []
+    for content in contents:
+        expand(requests, r, 'ABJKN')
+        for col, value in ((3, content), (4, 'v1'), (5, 'None'), (6, 'Sequence'), (7, 'Sent'), (12, str(len(steps)))):
+            requests.cell(r, col, value)
+        stamp_requests([r])
+        job_rows = []
+        for agent, *task in steps:
+            expand(jobs, j, 'ACKLN')
+            jobs.cell(j, 2, f'R{r-1:03}')
+            jobs.cell(j, 4, agent)
+            jobs.cell(j, 5, task[0] if task else content)
+            job_rows.append(j)
+            j += 1
+        stamp_jobs(job_rows)
+        rows.append((r, job_rows))
+        r += 1
+    scenarios[name] = rows
+    return rows
+
+
+(a, _), (b, _) = scenario('partial sort C:G', ['撰寫春季文案', '撰寫秋季文案'])
+damage = [lambda: swap(requests, a, b, range(3, 8))]
+(a2, _), (b2, _) = scenario('full row sort', ['Spring copy', 'Autumn copy'])
+damage.append(lambda: swap(requests, a2, b2, REQUEST_INPUTS))
+(a3, _), (b3, _) = scenario('restored sort', ['Spring note', 'Autumn note'])
+damage += [lambda: swap(requests, a3, b3, range(3, 8))] * 2
+(a4, _), (b4, _), (c4, _) = scenario('request deleted', ['First', 'Second', 'Third'])
+damage.append(lambda: shift_up(requests, b4, c4, REQUEST_INPUTS))
+[(a5, (x5, y5))] = scenario('job partial sort', ['Two steps'], (('Dots-02', 'Draft A'), ('Muse-03', 'Draft B')))
+damage.append(lambda: swap(jobs, x5, y5, (4, 5)))
+[(a6, (x6, y6, z6))] = scenario('job deleted', ['Three steps'],
+                               (('Dots-02', 'Step 1'), ('Muse-03', 'Step 2'), ('Dots-02', 'Step 3')))
+damage.append(lambda: shift_up(jobs, y6, z6, JOB_INPUTS))
 empty_row = r
-expand(requests, empty_row, 'ABJK')
+expand(requests, empty_row, 'ABJKN')
+
+
+def recalc(folder, name):
+    book.save(folder/name)
+    subprocess.run([shutil.which('soffice') or '/Applications/LibreOffice.app/Contents/MacOS/soffice',
+                    '-env:UserInstallation='+(folder/'profile').as_uri(), '--headless',
+                    '--convert-to', 'xlsx', '--outdir', str(folder/'out'), str(folder/name)],
+                   check=True, timeout=90)
+    return load_workbook(folder/'out'/name, data_only=True)
+
+
+def home_value(result, labels):
+    return next(row[1].value for row in result['Home'].iter_rows() if row[0].value in labels)
+
+
 with tempfile.TemporaryDirectory() as folder:
     path = Path(folder)
-    book.save(path/'cases.xlsx')
-    subprocess.run([shutil.which('soffice') or '/Applications/LibreOffice.app/Contents/MacOS/soffice',
-                    '-env:UserInstallation='+(path/'profile').as_uri(), '--headless',
-                    '--convert-to', 'xlsx', '--outdir', str(path/'out'), str(path/'cases.xlsx')],
-                   check=True, timeout=60)
-    result = load_workbook(path/'out/cases.xlsx', data_only=True)
-    errors = [(s.title, c.coordinate, c.value) for s in result for row in s for c in row if c.data_type == 'e']
+    result = recalc(path, 'cases.xlsx')
+    # The offline array area for View is larger than the list; its unused cells read #N/A.
+    errors = [(s.title, c.coordinate, c.value) for s in result for row in s for c in row
+              if c.data_type == 'e' and not (s.title == 'View' and c.value == '#N/A')]
     assert not errors, errors[:3]
     rules = '\n'.join(cell.value for cell in result['Rules']['B'])
     english = result['Home']['B1'].value.startswith('Hand off')
@@ -168,8 +290,45 @@ with tempfile.TemporaryDirectory() as folder:
         assert result['Requests'].cell(row, 2).value == case['expect']['progress'], case['id']
         for i, state in enumerate(case['expect']['jobs']):
             assert result['Jobs'].cell(starts[row]+i, 3).value == state, (case['id'], i)
+    def progress(row):
+        return result['Requests'].cell(row, 2).value
+
+    def state(row):
+        return result['Jobs'].cell(row, 3).value
+
+    def seen():
+        return {name: [(progress(row), [state(x) for x in job_rows]) for row, job_rows in rows]
+                for name, rows in scenarios.items()}
+
+    clean = seen()
+    assert all(rows == [('Active', ['Ready'] + ['Waiting'] * (len(states) - 1))] * len(rows)
+               for rows in clean.values() for _, states in rows), clean
+    assert home_value(result, ('Row check', '列序檢查')) in ('Row order OK', '列序正常')
+    assert result['Settings']['B11'].value == 0 and result['Settings']['A11'].value == 'row_mismatches'
+    view = [row for row in result['View'].iter_rows(min_row=2, values_only=True) if row[0] and row[0] != '#N/A']
+    assert [c for c in result['View'][1]][4].value == 'State' and not any('output' in str(v) for row in view for v in row), 'view'
+    assert any(row[5] and str(row[5]).startswith('Fixes row ') for row in view), 'view shows counted source'
+    jobs_ready = sum(result['Jobs'].cell(row, 3).value == 'Ready' for row in range(2, j))
+    corrected = next(row for row, case in protocol_rows.items() if case['id'] == 'five-step-fourth-corrected')
+    assert result['Jobs'].cell(starts[corrected] + 3, 12).value.startswith('Fixes row '), 'counted version'
+    assert result['Jobs'].cell(starts[corrected], 12).value == 'Jobs'
     assert result['Requests'].cell(empty_row, 2).value == 'Empty'
     assert result['Requests']['A26'].value == 'R025'
     assert 'Review-05' in result['Team']['E6'].value and url in result['Team']['E6'].value
     assert j > 74
-    print(len(cases), 'MVP cases,', len(protocol_rows), 'shared protocol cases and five setup prompts passed')
+    for change in damage:
+        change()
+    result = recalc(path, 'damaged.xlsx')
+    hurt = seen()
+    assert [p for p, _ in hurt['partial sort C:G']] == ['Invalid', 'Invalid'], hurt
+    assert [p for p, _ in hurt['full row sort']] == ['Invalid', 'Invalid'], hurt
+    assert hurt['restored sort'] == [('Active', ['Waiting'])] * 2, hurt
+    assert hurt['request deleted'][0] == ('Active', ['Waiting']) and hurt['request deleted'][1][0] == 'Invalid', hurt
+    assert hurt['job partial sort'] == [('Invalid', ['Invalid', 'Invalid'])], hurt
+    assert hurt['job deleted'][0][0] == 'Invalid', hurt
+    warning = home_value(result, ('Row check', '列序檢查'))
+    assert result['Settings']['B11'].value > 0 and str(int(result['Settings']['B11'].value)) in warning, warning
+    assert 'on hold' in warning or '暫停' in warning, warning
+    assert jobs_ready > 0 and not any(result['Jobs'].cell(row, 3).value == 'Ready' for row in range(2, j)), 'hold'
+    print(len(cases), 'MVP cases,', len(protocol_rows), 'shared protocol cases and five setup prompts passed;',
+          len(scenarios), 'row-order scenarios passed')

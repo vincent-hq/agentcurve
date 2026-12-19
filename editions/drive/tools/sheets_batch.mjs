@@ -6,7 +6,8 @@ import {fileURLToPath} from 'node:url';
 const builder = fileURLToPath(new URL('./build_mvp.mjs',import.meta.url));
 const spec = JSON.parse(execFileSync(process.execPath,[builder,'--sheets',process.argv[2] || 'zh-TW']));
 const structure = [], content = [];
-const sizes = {Home:spec.Home.data.length, Team:32, Rules:8, Requests:100, Jobs:300, Settings:spec.Settings.data.length};
+const sizes = {Home:spec.Home.data.length, Team:32, Rules:spec.Rules.data.length, Requests:100, Jobs:300,
+  Settings:spec.Settings.data.length, Fixes:200, View:300};
 const rgb = hex => Object.fromEntries(['red','green','blue'].map((name,i) =>
   [name,parseInt(hex.slice(i*2,i*2+2),16)/255]));
 
@@ -28,7 +29,7 @@ for (const [index, title] of Object.keys(sizes).entries()) {
   }
   widths.forEach((width,i)=>size('COLUMNS',i,i+1,Math.round(width*7.5)));
   size('ROWS',0,1,index?42:54);
-  size('ROWS',1,n,[62,180,185,88,88,65][index]);
+  size('ROWS',1,n,[62,180,185,88,88,65,65,40][index]);
   if (!index) size('ROWS',4,8,175);
   function style(startRowIndex,endRowIndex,startColumnIndex,endColumnIndex,bg,fg,bold=false,fontSize=11) {
     const range = {sheetId,startRowIndex,endRowIndex,startColumnIndex,endColumnIndex};
@@ -44,7 +45,23 @@ for (const [index, title] of Object.keys(sizes).entries()) {
     style(4,8,0,1,'E1EEF6','12344B',true);
   } else if (title==='Team') style(1,n,2,4,'DFF3EF','105F58');
   else if (title==='Rules' || title==='Settings') style(1,n,0,1,'E1EEF6','12344B',true);
+  else if (title==='Fixes') style(1,n,9,10,'DFF3EF','105F58',true);
+  else if (title==='View') {
+    style(1,n,0,w,'EEF2F5','5B6B78');
+    content.push({addProtectedRange:{protectedRange:{range:{sheetId},warningOnly:true,
+      description:'Read-only view. Edit Jobs instead.'}}});
+  }
   else style(1,n,index-2,index-1,'DFF3EF','105F58',true);
+  // DR-01: warn (owner can still confirm) before anyone types over a formula column.
+  if (['Team','Requests','Jobs','Fixes'].includes(title)) {
+    (data[1] || []).forEach((value, col) => {
+      if (typeof value === 'string' && value.startsWith('=')) {
+        content.push({addProtectedRange:{protectedRange:{warningOnly:true,
+          range:{sheetId,startRowIndex:1,endRowIndex:n,startColumnIndex:col,endColumnIndex:col+1},
+          description:`Formula column ${String.fromCharCode(65+col)}. Do not type, paste, sort or clear here.`}}});
+      }
+    });
+  }
   const rows = data.map(row=>({values:row.map(v=>v==null ? {} : {
     userEnteredValue:v.startsWith('=')?{formulaValue:v}:{stringValue:v}
   })}));
