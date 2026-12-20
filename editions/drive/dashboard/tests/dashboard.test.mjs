@@ -278,3 +278,42 @@ test('refresh closes old details, ignores late replies and clears data on access
   assert.equal(ui.state.view, null);
   assert.equal(ui.state.error.code, 'denied');
 });
+
+test('management uses the current lead without changing previous job owners', () => {
+  const legacy = Model.derive(Model.snapshot(sheet()));
+  assert.equal(legacy.lead.id, 'PM-01');
+  const raw = sheet();
+  raw.Settings.push(['current_lead', 'Muse-03'], ['member:Dots-02', 'Paused|20']);
+  const view = Model.derive(Model.snapshot(raw));
+  assert.equal(view.lead.id, 'Muse-03');
+  assert.deepEqual(view.team.filter(m => m.lead).map(m => m.id), ['Muse-03']);
+  assert.equal(view.team.find(m => m.id === 'Dots-02').membership, 'Paused');
+  assert.ok(view.items.some(item => item.kind === 'collect' && item.agent === 'Muse-03'));
+  raw.Settings[raw.Settings.length-2][1] = 'Unknown';
+  assert.throws(() => Model.snapshot(raw), e => e.code === 'schema');
+  raw.Settings[raw.Settings.length-2][1] = '';
+  assert.throws(() => Model.snapshot(raw), e => e.code === 'schema');
+  raw.Settings[raw.Settings.length-2][1] = 'Muse-03';
+  raw.Settings.push(['current_lead', 'Dots-02']);
+  assert.throws(() => Model.snapshot(raw), e => e.code === 'schema');
+});
+
+test('schedule warnings use the automatic heartbeat, not a later manual check', () => {
+  function warning(last, minutes = '10', status = 'OK', pickup = 'Scheduled') {
+    const raw = sheet();
+    raw.Team[1][2] = pickup;
+    raw.Team[1][3] = last.includes('Idle') ? last :
+      ['2026-12-20T01:20:00Z', minutes, last, status, 'Idle'].join(' | ');
+    const row = Model.derive(Model.snapshot(raw, {readAt: '2026-12-20T01:20:00Z'})).team[0];
+    assert.equal(row.lastCheck, 'Idle');
+    return row.warning;
+  }
+  assert.equal(warning('2026-12-20T01:00:00Z'), '');
+  assert.equal(warning('2026-12-20T00:59:59Z'), 'overdue');
+  assert.equal(warning('2026-12-20T00:59:59Z', '60'), '');
+  assert.equal(warning('2026-12-20T01:10:00Z', '10', 'Unknown'), 'unverified');
+  assert.equal(warning('2026-12-20T01:21:00Z'), 'unverified');
+  assert.equal(warning('2026-12-20 01:20 Idle'), 'unverified');
+  assert.equal(warning('-', '-'), 'unverified');
+  assert.equal(warning('-', '-', 'Unknown', 'Manual'), '');
+});

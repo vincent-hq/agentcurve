@@ -1,21 +1,22 @@
 export const homeRows = [
-  ['AgentCurve', 'Hand off work to your AI team'],
-  ['01   Connect', 'Paste this private sheet’s URL in the yellow cell. After copying, update the URL and reconnect each assistant.'],
+  ['AgentCurve', 'Hand off work to your agents'],
+  ['01   Connect', 'Paste this private sheet’s URL in the yellow cell. After copying, update the URL and reconnect each agent.'],
   ['Google Sheets', null],
-  ['02   Set up', 'Copy each full prompt into a dedicated chat. Append “Do not schedule” for manual use. Scheduled checks may consume quota.'],
-  ['03   Delegate', 'Give Duet your request. Say “AC Check in” to the worker for immediate pickup, then to Duet to collect results.'],
-  ['Try this', 'Ask Dots to name a 20-minute Friday lunchtime online reading group and write an invitation. Keep the name in a two-line reply. Do not send it.'],
+  ['02   Set up', 'Copy each setup message into a fresh chat reserved for this copy. Append “Do not schedule” for manual use. Scheduled checks may consume quota.'],
+  ['03   Delegate', '="Give your brief to "&Settings!B12&". Send “AC Check in” to the next agent to start right away."'],
+  ['Try this', 'Ask an active teammate for three names for a 20-minute Friday lunchtime online book club. Pick one and draft a two-line invitation. Do not send it.'],
   ['04   Follow up', 'See Team for check-ins, Requests for reports and Jobs for individual results. Preserve row order.'],
-  ['Scheduling', 'Setup requests a check every ten minutes until disabled on the platform. Actual intervals vary. Use “AC Check in” if unavailable.'],
-  ['Privacy', 'Only connect trusted accounts. Members may see the entire sheet. Each assistant uses its own tools and reports actual results.'],
-  ['Grow your team', 'Append a unique ID and platform to Team. Paste column E into the new chat. Requests and steps grow as needed.']
+  ['Scheduling', 'Check times vary by agent. Confirm the next run in chat. Even idle checks use quota. Use “AC Check in” if unavailable.'],
+  ['Privacy', 'Only connect trusted accounts. Members may see the entire sheet. Each agent uses its own tools and reports actual results.'],
+  ['Grow your team', 'Tell your lead which agent to add. Paste the setup message it gives you into a fresh chat with that agent.']
 ];
 
 export function setupFormula() {
-  const role = 'IF(@row=2,"Accept requests, dispatch and return results in this chat.","Take only your jobs.")';
+  const role = 'IF(@A=Settings!$B$12,"Accept requests, dispatch and return results in this chat.","Take only your jobs.")';
   const url = 'https://docs.google.com/spreadsheets/d/';
-  const intro = `You are "&@A&". "&${role}&" Stay in this chat. On each scheduled run or when I send “AC Check in” by itself, read all Rules and check once. Use your own tools as requested and report actual results. Sheet: `;
-  const setup = 'Read Rules now, verify your ID and register in Team. Unless I say Do not schedule, request a native check at my chosen interval (default ten minutes) with this URL, ID and instructions. Never duplicate a schedule. Use manual mode if unavailable or pending approval. Report mode and next run.';
+  const intro = `You are "&@A&". "&${role}&" Stay in this chat. On each scheduled run or when I send “AC Check in” by itself, read Rules and Settings, handle your pending operations and check once in your current role. Use your own tools as requested and report actual results. Sheet: `;
+  const cadence = 'IF(TRIM(@B)="Claude Duet","1 hour",IF(TRIM(@B)="ChatGPT Dots","30 minutes",IF(TRIM(@B)="Grok Bot","5 minutes","10 minutes")))';
+  const setup = `Verify your ID and follow Connection in Rules. For an existing member follow Reconnect instead and never restart a stopped schedule. For a new connection, unless I say Do not schedule, check every "&${cadence}&" or at my requested interval. Include this URL, ID and check instructions. Never duplicate a schedule. Use manual mode if unavailable or pending approval. Report mode and next run.`;
   return `IF(LEFT(Home!$B$3,LEN("${url}"))="${url}","${intro}"&Home!$B$3&" ${setup}","Enter the sheet URL in Home B3")`;
 }
 
@@ -26,7 +27,7 @@ export const protocols = [
   'Set Requests L to the planned number of steps. Read A. Append one Jobs row per step in order. Fill B with the request ID, D with worker ID and E with assignment. Workers may repeat. Verify against the request and check Requests G is blank. Confirm the Home row check is OK, copy each Fingerprint (Requests N and every Jobs N) exactly into Stamp (M) on the same row, then write Sent last. Confirm B is Active before reporting dispatch. Open revisions separately referencing the old ID. Check when asked for progress.',
   'Take first Jobs row with your D, Ready C and Active request. Read matching Requests A:G. For Sequence verify all previous jobs Returned and read the counted version from Jobs L: G:I in Jobs or F:H in the named Fixes row. For Parallel use original inputs only. Execute E with your own tools. Recheck Active, Ready and blank F:J. Set F to A, G to output or usable link, H to rationale, I to open issues or None, then J to Submitted. If unable, fill only F and I with ID and reason, then J with Blocked. Verify C.',
   'Take first Returned or Blocked request. Verify all jobs, original text and reply IDs. Read the version named in Jobs L. Summarize outputs, links, reasons and open issues or explain blockage and partial work. Verify B unchanged and H:I blank. Set H to A and I to full report. Verify Done or Stopped. Reply in the original chat. If unavailable retain in I and bring the latest report on “AC Check in”. Otherwise report progress. Never redispatch.',
-  'Append only. Never sort, partly sort, insert between records, delete, move or reuse rows. Use View to see work by state. If the Home row check warns, stop dispatching and delivering and ask the owner to undo or restore a version. If space runs out, the lead adds rows at the bottom and checks formulas extended. If unable, ask the owner to add rows. On owner request append Team A (unique letters, digits or hyphens) and B (platform). Give the new member the setup in E. Preserve Team E, Requests A:B, J:K and N, Jobs A, C, K, L and N, Fixes J:K. Find space by input columns. Never write full rows.',
+  'Append only. Never sort, partly sort, insert between records, delete, move or reuse rows. Use View to see work by state. If the Home row check warns, stop dispatching and delivering and ask the owner to undo or restore a version. If space runs out, the lead adds rows at the bottom and checks formulas extended. If unable, ask the owner to add rows. When asked to add an agent, the lead checks Team by ID and platform, ignoring case and outer spaces. Ask about ambiguous matches. Reuse an existing row and report the mode if connected. Otherwise reread and append missing members only, using the full name for both A and B by default. Never fill C or D for someone else or change sharing. For new or disconnected members verify A, B and the displayed message in E against the ID and private URL. Stop on errors. Give the owner the complete setup message in one code block to paste into a dedicated new chat. Never just point to a cell. Wait for registration before assigning work. Preserve Team E, Requests A:B, J:K and N, Jobs A, C, K, L and N, Fixes J:K. Find space by input columns. Never write full rows.',
   'Correct only your own written but wrong delivery (Jobs C Invalid with F:J filled). Never edit Jobs. Append to Fixes: A job ID, B 2 (3 for a second correction), C your ID, D reason, E job ID, F:H full result, then I Submitted or Blocked last. At most two corrections. Returned and Blocked are final. If a write was refused and nothing was saved, simply redo the step. If an external action may have happened, mark Blocked and ask the owner. Never resend automatically.'
 ];
 

@@ -34,3 +34,11 @@ The optional board lives in dashboard/. Edit dashboard/src only, run `node dashb
 ## Release a version
 
 Both languages share [release.json](../../release.json). Update the semantic version, release date and both summaries together. Increment schema_version when record layout or interpretation changes. Keep the keys and order of Settings stable because Home references those cells. Verify both previews and copy links before release. Apply targeted edits to existing masters to preserve their URLs. Version 0.5.0 uses schema_version 3. Retain the old sheet for reference and reconnect in a new copy.
+
+## Management v1
+
+Keep the Rules A10 marker and Settings A12:A13 keys in sync. B12 starts as a reference to Team A2. Only a confirmed successor may replace it. B13 records the last closed Jobs row before transfer. Preserve row order, IDs, stamps and history. From Settings row 14, use unique member keys for Active, Paused|N and Removed|N and append-only operation keys for schedule changes and transfers. Verify the target's actual schedule before reporting success.
+
+Rules A16:B19 cover setup and reconnection. A20:B22 bind a chat to a single copy and define polling and dispatch checks. Team D holds the UTC report time, interval in minutes, UTC automatic check time, OK or Unknown and action, separated by vertical bars. Use YYYY-MM-DDTHH:mm:ssZ. A manual check leaves the automatic time intact.
+
+Run `node tools/management_kit.mjs en` and `node tools/management_kit.mjs zh-TW` to generate the website's management-en.json and management.json. After rebuilding the dashboard, sync the website's `Code.gs.txt` and `Index.html.txt`. For existing Management v1 copies, only append missing trailing rules when the rows starting at `Rules A10` match the first 6, 10 or 13 rules exactly; never overwrite existing management data. Keep migration formulas in the optional file only. Never apply a full template batch to an existing team. Use two fictional copies to verify that removing a schedule for one leaves the other untouched. Confirm role transfers and native scheduling in real agent chats before release. Offline recalculation cannot exercise the agents.

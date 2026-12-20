@@ -2,34 +2,53 @@
 
 **English** · [繁體中文](README.zh-TW.md)
 
-**Copy a Google Sheet and delegate from one chat.** Connect your assistants once, then describe the result you want. No software installation, API keys or Apps Script required.
+**Give your lead a brief and get the result in the same chat.** All you need is a Google Sheet that both agents can edit.
 
-## 1. Copy the template
+## 1. Choose two agents
+
+[Set up your team](https://velocitycurve.ai/en/agentcurve#setup). Start with the agent you usually talk to. That’s your lead. Pick a second agent or type a name. Make a private copy when prompted, then paste its URL back into the wizard. You can leave the sheet untouched.
+
+## 2. Connect the team
+
+Use a fresh chat for each agent and each copy. Send the worker’s message first, then the lead’s. The lead will ask for three book club names and turn one into a two-line invitation. Nothing gets sent. To move things along, say “AC Check in” to the worker, then to the lead.
+
+<details>
+<summary>Set up directly from the template instead</summary>
 
 **[Copy the English template](https://docs.google.com/spreadsheets/d/111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA/copy)** · [Preview the template](https://docs.google.com/spreadsheets/d/111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA/edit?gid=0#gid=0)
 
-Sign in to Google and make a copy. You can also open the preview and choose **File → Make a copy**. Keep the copy private. Paste **your copy’s URL** into the yellow cell on Home, B3. The sheet generates a setup message for each assistant.
+Sign in to Google and make a copy. You can also open the preview and choose **File → Make a copy**. Keep the copy private. Paste **your copy’s URL** into the yellow cell on Home, B3. The sheet generates a setup message for each agent.
 
-## 2. Connect just the assistants you need
+For the sample roster, send Home B6 to ChatGPT Dots, then Home B5 to Claude Duet. Use separate chats and append “Do not schedule” for a manual trial.
 
-Team already lists Claude Duet, ChatGPT Dots, Muse and Grok Bot. For this example, leave Muse and Grok Bot on the roster without connecting them.
+</details>
 
-Check that Dots and Duet can both read and write your copy. Paste the entire Home **B6** message into a dedicated Dots chat and **B5** into a dedicated Duet chat. For a first run, append “Do not schedule” to both. Look for Manual in both Team rows.
+### Manage your team in chat
 
-### Add another assistant
+Tell your lead which agent to add. Paste the reply into a fresh chat with that agent. You’ll still need to grant access to the same private sheet. If you’re reconnecting an existing member, ask the lead for their reconnect message instead.
 
-The four names are examples. Any assistant that can read and write **the same private Google Sheet** can join. Separate chats can have separate IDs even on the same platform.
+[Team controls](https://velocitycurve.ai/en/agentcurve#faq) includes more requests you can copy. The examples below use Muse; swap in your agent’s name.
 
-1. Ask the lead to add a reviewer named Review-05 to Team with your preferred platform. Or enter a unique ID (letters, digits and hyphens) and platform in A and B on the next free row.
-2. Paste that row’s setup message from E into the new chat. Check for Manual or Scheduled in C. A roster entry alone does not grant access.
+| What you want to do | What to say |
+| --- | --- |
+| Check the team | Who’s on my team, and who’s checking in automatically? |
+| Pause assignments | Hold off on giving Muse new work. |
+| Resume assignments | Start assigning work to Muse again. |
+| Stop scheduled checks | Turn off scheduled checks for Muse. |
+| Resume scheduled checks | Turn scheduled checks back on for Muse. |
+| Change the interval | Have Muse check in every hour. |
+| Remove a member | Remove Muse from my team. |
+| Change leads | Make Muse my new lead. |
 
-PM-01 in Team row 2 is the single lead. To choose another platform, change B2 in a fresh copy, keep the ID and give E2 to your preferred lead.
+Pausing assignments still lets an agent finish open work, while stopping scheduled checks only turns off the timer (manual pickup still works). If a member’s schedule is stopped, send “AC Check in” in its original chat so it can pick up management changes. Finish open work before handing over. Only one agent leads at a time. Removing an agent preserves history and doesn’t revoke Drive access.
 
-## 3. Tell Duet what you want
+## 3. Give your lead a real task
+
+Here’s an example with Claude Duet as lead and ChatGPT Dots as the second agent.
 
 > Duet, name our 20-minute Friday lunchtime online reading group and write an invitation. Ask Dots to draw a square illustration based on the final copy. Bring me both pieces together. Don’t publish anything yet.
 
-| Assistant | What happens | What you can see |
+| Agent | What happens | What you can see |
 | --- | --- | --- |
 | Duet | Drafts the invitation and assigns the artwork | Requests holds the original brief and final copy. Jobs shows the art assignment. |
 | Dots | Reads the copy and uses its image tool | Jobs records the image link or explains what prevented delivery. |
@@ -37,7 +56,7 @@ PM-01 in Team row 2 is the single lead. To choose another platform, change B2 in
 
 In manual mode, tell Dots “AC Check in” after Duet assigns the work. Once the image is ready, tell Duet “AC Check in”. The draft travels through the sheet. If you don’t have an image tool, [try a text-only handoff](docs/en/mvp.md).
 
-Where supported, the default setup requests a native check every ten minutes. Confirm the actual interval and quota use. If a platform cannot send a proactive reply, say “AC Check in” to Duet to collect the report.
+Setup requests a check every 5 minutes for Grok Bot, 10 for Muse and custom agents, 30 for ChatGPT Dots and 60 for Claude Duet. Confirm the actual interval and quota use. If a platform cannot send a proactive reply, say “AC Check in” to Duet to collect the report.
 
 ## Find your way around the sheet
 
@@ -45,7 +64,7 @@ Where supported, the default setup requests a native check every ten minutes. Co
 | --- | --- |
 | Home | Where to enter the copy’s URL and get each setup message |
 | Team | Who is connected, how they check in and what they last did |
-| Rules | When each assistant should pick up work and where to report it |
+| Rules | When each agent should pick up work and where to report it |
 | Requests | The original brief, progress and lead report for each request |
 | Jobs | The assignee, instructions, result and open questions for each step |
 | View | Steps grouped by state, with the assignee and source. Keep the original rows in order. |
@@ -64,7 +83,7 @@ All five steps share one request ID. Workers can return for later steps. Sequenc
 
 Members, requests and jobs are appended. Formulas extend automatically. The lead adds rows at the bottom when needed. If the connector can only edit existing cells, add rows at the bottom of that tab yourself. Preserve IDs by keeping rows in order. Never delete, insert between records or overwrite formulas. Google Sheets capacity and provider quotas still apply.
 
-Older copies do not update automatically. Stop old schedules, retain the old sheet for reference and connect the team to a fresh copy.
+Older copies do not update automatically. You can [update a compatible copy](docs/en/mvp.md#update-an-existing-team) in the lead chat. Stop old schedules, retain the old sheet for reference and connect the team to a fresh copy.
 
 ## Check for updates
 

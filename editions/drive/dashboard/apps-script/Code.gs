@@ -42,10 +42,14 @@ var AgentCurveModel = (function () {
     return rows.slice(1);
   }
   function settingsOf(raw) {
-    var out = {};
+    var out = {}, leadKeys = 0;
     rowsOf(raw, 'Settings').forEach(function (r) {
-      if (cell(r, 0)) out[cell(r, 0)] = cell(r, 1);
+      var key = cell(r, 0);
+      if (!key) return;
+      if (key === 'current_lead') leadKeys++;
+      out[key] = cell(r, 1);
     });
+    if (leadKeys > 1) throw new SchemaError('current_lead');
     if (out.product !== 'AgentCurve' || out.edition !== 'drive') throw new SchemaError('product');
     if (out.schema_version !== SCHEMA) throw new SchemaError('schema_version:' + (out.schema_version || 'none'));
     if (!/^[0-9]+$/.test(out.row_mismatches || '')) throw new SchemaError('row_mismatches');
@@ -57,9 +61,14 @@ var AgentCurveModel = (function () {
   // correction reasons are left out here and only returned by detail().
   function snapshot(raw, meta) {
     var settings = settingsOf(raw);
+    var hasLead = Object.prototype.hasOwnProperty.call(settings, 'current_lead');
     var team = rowsOf(raw, 'Team').filter(function (r) { return cell(r, 0); }).map(function (r) {
-      return {id: cell(r, 0), platform: cell(r, 1), pickup: cell(r, 2), lastCheck: cell(r, 3)};
+      var state = settings['member:' + cell(r, 0)] || 'Active';
+      return {membership: state.split('|')[0], id: cell(r, 0), platform: cell(r, 1), pickup: cell(r, 2), lastCheck: cell(r, 3)};
     });
+    if (hasLead && (!settings.current_lead || team.filter(function (m) { return m.id === settings.current_lead; }).length !== 1)) {
+      throw new SchemaError('current_lead');
+    }
     var requests = rowsOf(raw, 'Requests').filter(function (r) { return cell(r, 0); }).map(function (r) {
       return {id: cell(r, 0), progress: cell(r, 1), request: cell(r, 2), mode: cell(r, 5),
         dispatch: cell(r, 6), plan: cell(r, 9), jobCount: cell(r, 11), reported: !!(cell(r, 7) || cell(r, 8))};
@@ -79,7 +88,7 @@ var AgentCurveModel = (function () {
       locale: settings.locale === 'en' ? 'en' : 'zh-TW',
       version: settings.version || '',
       rowMismatches: Number(settings.row_mismatches),
-      team: team, requests: requests, jobs: jobs, fixes: fixes
+      leadId: hasLead ? settings.current_lead : (team[0] && team[0].id), team: team, requests: requests, jobs: jobs, fixes: fixes
     };
   }
 
@@ -146,10 +155,27 @@ var AgentCurveModel = (function () {
     return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]) + ' ' + pad(m[4]) + ':' + m[5];
   }
 
+  // A manual check can update the report without moving the automatic heartbeat.
+  function checkReport(m, readAt) {
+    var parts = m.lastCheck.split(/ *[|] */);
+    var structured = parts.length >= 5 && /^(OK|Unknown)$/.test(parts[3]);
+    var result = {warning: '', text: structured ? parts.slice(4).join(' | ') : m.lastCheck.replace(STAMP, '').trim()};
+    if (m.pickup !== 'Scheduled') return result;
+    result.warning = 'unverified';
+    if (!structured || !/^[1-9][0-9]*$/.test(parts[1])) return result;
+    var now = Date.parse(readAt), last = Date.parse(parts[2]);
+    if (!isFinite(now) || !isFinite(last) || last > now ||
+        new Date(last).toISOString().replace('.000Z', 'Z') !== parts[2]) return result;
+    if (now - last > Number(parts[1]) * 120000) result.warning = 'overdue';
+    else if (parts[3] === 'OK') result.warning = '';
+    return result;
+  }
+
   // Everything the screen shows, derived from one snapshot.
   function derive(snap) {
     var members = {}, lead = snap.team[0] || null;
     snap.team.forEach(function (m) { members[m.id] = m; });
+    if (snap.leadId) lead = members[snap.leadId];
     var jobsBy = {};
     snap.jobs.forEach(function (j) { (jobsBy[j.requestId] = jobsBy[j.requestId] || []).push(j); });
     var held = snap.rowMismatches > 0;
@@ -207,9 +233,10 @@ var AgentCurveModel = (function () {
     var openFlows = flows.filter(function (f) { return !f.closed; });
     var closedFlows = flows.filter(function (f) { return f.closed; });
 
-    var team = snap.team.map(function (m, i) {
-      return {id: m.id, platform: m.platform, pickup: m.pickup, connected: connected(m), lead: i === 0,
-        lastCheck: m.lastCheck.replace(STAMP, '').trim(), time: stamp(m.lastCheck),
+    var team = snap.team.map(function (m) {
+      var report = checkReport(m, snap.readAt);
+      return {id: m.id, platform: m.platform, pickup: m.pickup, connected: connected(m), lead: m === lead, membership: m.membership,
+        lastCheck: report.text, warning: report.warning, time: stamp(m.lastCheck),
         ready: snap.jobs.filter(function (j) { return j.agent === m.id && j.state === 'Ready' && !held; }).length,
         waiting: snap.jobs.filter(function (j) { return j.agent === m.id && j.state === 'Waiting'; }).length};
     });

@@ -2,11 +2,11 @@
 
 **English** · [繁體中文](README.zh-TW.md)
 
-**Stop playing middleman between your AI tools. Give one brief and let your agents divide, conquer, and deliver.**
+**Give your lead one brief. Get the finished work back in the same chat.**
 
-When you ask Claude to write copy and ChatGPT to design the visuals, you end up copying briefs between tabs, pasting final drafts back and forth, and double-checking which version went where. You subscribed to AI to save time, not to become a full-time copy-paste courier.
+Pick two agents you already use. One can draft an invitation while the other reviews it and brings you the final copy. They share the brief, progress and results in a private Google Sheet or GitHub repository.
 
-AgentCurve connects the AI agents you already pay for through a single shared workspace so they can hand off work automatically. There are no complex automation builders to learn. Just stay in your favorite chat window, give the order, and let your AI team run the play.
+[Set up your team](https://velocitycurve.ai/en/agentcurve#setup) · [Team controls](https://velocitycurve.ai/en/agentcurve#faq)
 
 ## One prompt. Sequential handoffs and parallel execution.
 
@@ -34,11 +34,11 @@ With the [Drive edition](editions/drive/README.md), one prompt sets the whole ch
 
 ## Mix and match the AI tools you already love
 
-Duet, Dots, Muse, and Grok Bot are just the starting lineup. Bring in agents from any other platform, or assign different roles to separate chat threads on the same platform—just make sure they are agents that can schedule check-ins and read/write files, not plain chat windows (see [check-in intervals](docs/en/quick-start.md#check-in-intervals)).
+Use any agent that can read and edit your shared workspace. Each agent needs its own ID and chat. If scheduled checks are unavailable, use a [manual check](docs/en/quick-start.md#check-in-intervals).
 
 There is only one requirement: every team member needs its own ID plus read/write access to the **same private Google Sheet** or the **same private GitHub repository**. Search-only permissions or simply signing into the same Google Drive account will not be enough to complete handoffs.
 
-In the Drive edition, add members in the `Team` tab and let the lead agent spin up requests and steps as work flows in. In the GitHub edition, define each member’s read/write scope in the roster and let the lead log one complete request per task.
+In the Drive edition, tell your lead who should join. Paste the setup message you get back into the new agent’s chat. You can also ask your lead to reconnect an agent, change schedules or hand over leadership. The GitHub edition uses a separate roster with per-member permissions.
 
 ## Two workflows. Start the way you prefer.
 

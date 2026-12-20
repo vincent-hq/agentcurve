@@ -7,7 +7,7 @@ const builder = fileURLToPath(new URL('./build_mvp.mjs',import.meta.url));
 const spec = JSON.parse(execFileSync(process.execPath,[builder,'--sheets',process.argv[2] || 'zh-TW']));
 const structure = [], content = [];
 const sizes = {Home:spec.Home.data.length, Team:32, Rules:spec.Rules.data.length, Requests:100, Jobs:300,
-  Settings:spec.Settings.data.length, Fixes:200, View:300};
+  Settings:Math.max(spec.Settings.data.length, 100), Fixes:200, View:300};
 const rgb = hex => Object.fromEntries(['red','green','blue'].map((name,i) =>
   [name,parseInt(hex.slice(i*2,i*2+2),16)/255]));
 
@@ -31,6 +31,8 @@ for (const [index, title] of Object.keys(sizes).entries()) {
   size('ROWS',0,1,index?42:54);
   size('ROWS',1,n,[62,180,185,88,88,65,65,40][index]);
   if (!index) size('ROWS',4,8,175);
+  if (title === 'Rules') size('ROWS',7,8,350);
+  if (title === 'Rules' && n > 9) size('ROWS',9,n,350);
   function style(startRowIndex,endRowIndex,startColumnIndex,endColumnIndex,bg,fg,bold=false,fontSize=11) {
     const range = {sheetId,startRowIndex,endRowIndex,startColumnIndex,endColumnIndex};
     const userEnteredFormat = {backgroundColor:rgb(bg),verticalAlignment:'MIDDLE',wrapStrategy:'WRAP',

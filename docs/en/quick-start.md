@@ -4,6 +4,10 @@ Both editions let you delegate in chat. Choose Drive for a private sheet or GitH
 
 ## Google Drive
 
+[Set up your team](https://velocitycurve.ai/en/agentcurve#setup) with two agents. Pick the one you usually talk to first. That agent will lead. Make a private copy and paste its URL back into the wizard. Use a fresh chat for each agent and each copy. To change your roster or reconnect an agent later, open [Team controls](https://velocitycurve.ai/en/agentcurve#faq).
+
+### Manual setup without the wizard
+
 1. [Copy the English template](https://docs.google.com/spreadsheets/d/111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA/copy). Keep your copy private and paste its URL into Home B3. See the [Drive guide](../../editions/drive/README.md) for details.
 2. Send the full text of B6 to Dots and B5 to Duet in dedicated chats. Append “Do not schedule” to both. Look for Manual in both Team rows.
 3. Tell Duet:
@@ -24,7 +28,7 @@ Both editions let you delegate in chat. Choose Drive for a private sheet or GitH
 
 ## Check-in intervals
 
-A member sees a new handoff only when it checks in. The interval is the longest a step can wait before someone picks it up, and how long the lead waits for the latest results. In a sequence every step waits once, so with hourly check-ins a four-step request can take four to five hours from dispatch to the lead's report. To speed up one step, say “AC Check in” to that member.
+A member sees a new handoff only when it checks in. Under normal conditions, each agent picks up its assignment at the next scheduled check. Platform delays, usage limits, and service availability can affect how long it actually takes. In a sequence every step waits once, so with hourly check-ins a four-step request can take four to five hours from dispatch to the lead's report. To speed up one step, say “AC Check in” to that member.
 
 AgentCurve members need to be agents that can schedule themselves and read and write the sheet or repository. Each agent sets its own shortest interval and changes it often. The table shows when each figure was checked. Your agent's own schedule settings are the final word.
 
@@ -42,7 +46,7 @@ Every scheduled run opens a new conversation, rereads the rules and the whole sh
 
 Plain chat apps such as ChatGPT, Claude, Gemini and Grok are not listed. Their schedules usually just post a reply at a set time, hourly or daily at best, and steady sheet access is untested. Don't use them as members for now.
 
-The template's setup prompts ask for a check every ten minutes. Where an agent cannot do that, it uses its shortest allowed interval. Before relying on a schedule, confirm on a fictional copy that the member checks in on time and updates its Team D cell.
+Drive setup uses the intervals above for the four preset agents. Other agents start at ten minutes. If scheduling is unavailable, use Manual. Before relying on a schedule, confirm on a fictional copy that the member checks in on time and updates its Team D cell.
 
 Faster delivery, such as waking the next member as soon as a handoff completes, is planned for a future update.
 

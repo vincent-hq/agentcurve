@@ -91,3 +91,7 @@ Edit only dashboard/src, then run `node dashboard/build.mjs` to regenerate apps-
 - Only schema_version 3 (0.5.0) copies are supported.
 - Each refresh reads the full ranges. There are no performance figures for large sheets yet; this will be measured in a future update.
 - It does not update by itself. Choose Refresh.
+
+## Schedule warnings
+
+On refresh, the board shows **Check overdue** if more than two intervals have passed since the last automatic check. **Schedule unverified** means the record is incomplete or the agent could not verify its schedule. Send “AC Check in” to that agent. A manual check won’t reset the automatic timer.

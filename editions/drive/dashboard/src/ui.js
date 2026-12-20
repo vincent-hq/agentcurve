@@ -357,14 +357,15 @@ var AgentCurveUI = (function (Model, Text) {
         h('h2', {id: 'team-h', class: 'team-h', text: T.teamTitle}),
         h('ul', {class: 'members'}, v.team.map(function (m) {
           var load = m.ready ? f(T.readyCount, {n: m.ready}) : m.waiting ? f(T.waitingCount, {n: m.waiting}) : '';
-          return h('li', {class: 'member' + (m.connected ? ' is-on' : ' is-off') + (m.ready ? ' has-ready' : '')},
+          return h('li', {class: 'member' + (m.warning ? ' is-warning' : m.connected ? ' is-on' : ' is-off') + (m.ready ? ' has-ready' : '')},
             h('div', {class: 'm-top'},
               h('span', {class: 'led', 'aria-hidden': 'true'}),
               h('span', {class: 'm-name', text: m.platform || m.id}),
               m.lead ? h('span', {class: 'tag', text: T.lead}) : null),
             h('p', {class: 'm-meta'},
               h('span', {class: 'aid', text: m.id}),
-              h('span', {class: 'pickup', text: T.pickup[m.connected ? m.pickup : 'none']}),
+              h('span', {class: 'pickup', text: m.warning ? T.schedule[m.warning] : T.pickup[m.connected ? m.pickup : 'none']}),
+              m.membership && m.membership !== 'Active' ? h('span', {class: 'tag', text: m.membership}) : null,
               load ? h('span', {class: 'load', text: load}) : null),
             h('p', {class: 'm-check', title: m.lastCheck || T.noCheck},
               h('span', {class: 'm-time', text: m.time || T.timeUnknown}),

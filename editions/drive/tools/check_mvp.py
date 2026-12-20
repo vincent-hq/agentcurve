@@ -285,6 +285,12 @@ with tempfile.TemporaryDirectory() as folder:
     assert result['Home']['B16'].value == release['notes'][locale]
     assert ('user constraints' in rules and 'If unable' in rules) if english else '對外操作' not in rules and '使用者指定條件' in rules
     assert (english or '無法完成時' in rules) and 'Blocked' in rules
+    if not english:
+        growth = result['Rules']['B8'].value
+        for phrase in ('先按代號和平台查 Team', '沿用原列', '不得代填 C、D', '單一程式碼區塊', '完整設定指令'):
+            assert phrase in growth, phrase
+        for row, interval in enumerate(('1 小時', '30 分鐘', '10 分鐘', '5 分鐘', '10 分鐘'), 2):
+            assert f'預設每 {interval}一次' in result['Team'][f'E{row}'].value
     wake = 'AC Check in' if english else 'AC 開工'
     for text in [rules, result['Home']['B9'].value, result['Home']['B12'].value, result['Team']['E6'].value]:
         assert wake in text
@@ -328,6 +334,58 @@ with tempfile.TemporaryDirectory() as folder:
     assert result['Requests']['A26'].value == 'R025'
     assert 'Review-05' in result['Team']['E6'].value and url in result['Team']['E6'].value
     assert j > 74
+    if english:
+        for row, interval in enumerate(("1 hour","30 minutes","10 minutes","5 minutes","10 minutes"), 2):
+            assert f"check every {interval}" in result["Team"][f"E{row}"].value
+        assert "complete setup message" in result["Rules"]["B8"].value
+    # Recalculate independent management scenarios without touching the damage fixture.
+    original = book
+    book = load_workbook(path / 'cases.xlsx')
+    settings = book['Settings']
+    assert result['Settings']['B12'].value == 'PM-01'
+    assert result['Rules']['A10'].value == 'Management v1'
+    assert result['Rules']['A15'].value == 'Transfer'
+    assert [result['Rules'][f'A{n}'].value for n in range(16,20)] == [
+        'Setup · Worker', 'Setup · Lead', 'Connection', 'Reconnect']
+    assert ('Connected' if english else '已連接') in result['Rules']['B16'].value and ('Assigned' if english else '已派工') in result['Rules']['B17'].value
+    assert [result['Rules'][f'A{n}'].value for n in range(20,23)] == [
+        'Conversation scope', 'Schedule check', 'Dispatch check']
+    if english:
+        assert 'Never guess' in result['Rules']['B20'].value
+        assert 'Never recreate' in result['Rules']['B21'].value
+        assert 'two actual intervals' in result['Rules']['B22'].value
+    else:
+        for n, phrases in [(20, ['不跨表', '專屬新對話']), (21, ['不得自行重建', '保留 C', 'Manual', '不能刷新']), (22, ['兩個實際週期', '不得代改'])]:
+            assert all(phrase in result['Rules'][f'B{n}'].value for phrase in phrases)
+        assert '不重複排程' in result['Rules']['B19'].value
+    assert 'Settings' in result['Team']['E6'].value
+    # Use the closed one-step fixture and five subsequent assignments.
+    last = starts[6]
+    assert state(last) == 'Returned'
+    settings['B12'] = 'Dots-02'
+    settings['B13'] = str(last)
+    settings['A14'], settings['B14'] = 'member:Muse-03', 'Paused|' + str(last+1)
+    settings['A15'], settings['B15'] = 'member:Grok-04', 'Removed|' + str(last)
+    # Move no source rows. Stamp the agent on a fresh assignment before Sent.
+    target = book['Jobs']
+    for offset, member in enumerate(['Muse-03','Muse-03','Grok-04','Dots-02','PM-01'], 1):
+        row = last+offset
+        target['D'+str(row)] = member
+        target['M'+str(row)] = target['M'+str(row)].value.split('|')[0]+'|'+field(member)+'|5:write'
+    managed = recalc(path, 'managed.xlsx')
+    assert managed['Settings']['B11'].value == 0
+    assert managed['Rules']['A4'].value == 'Dots-02 · Dispatch'
+    assert 'Dots-02' in managed['Home']['B9'].value
+    assert ('Accept requests' if english else '日常接受') in managed['Team']['E3'].value and ('Take only' if english else '只接自己') in managed['Team']['E2'].value
+    assert managed['Requests']['B6'].value == 'Done'
+    assert [managed['Jobs']['K'+str(last+i)].value for i in range(6)] == [
+        'Returned','Pending','Invalid','Invalid','Invalid','Returned']
+    settings['B14'] = 'Active'
+    settings['B15'] = 'Active'
+    resumed = recalc(path, 'resumed.xlsx')
+    assert resumed['Jobs']['K'+str(last+2)].value == 'Pending'
+    assert resumed['Jobs']['K'+str(last+3)].value == 'Pending'
+    book = original
     for change in damage:
         change()
     result = recalc(path, 'damaged.xlsx')
