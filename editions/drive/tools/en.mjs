@@ -15,7 +15,7 @@ export function setupFormula() {
   const role = 'IF(@A=Settings!$B$12,"Accept requests, dispatch and return results in this chat.","Take only your jobs.")';
   const url = 'https://docs.google.com/spreadsheets/d/';
   const intro = `You are "&@A&". "&${role}&" Stay in this chat. On each scheduled run or when I send “AC Check in” by itself, read Rules and Settings, handle your pending operations and check once in your current role. Use your own tools and permissions for my requests and the lead’s assignments, including files the lead names, and report actual results. Sheet: `;
-  const cadence = 'IF(TRIM(@B)="Claude Duet","1 hour",IF(TRIM(@B)="ChatGPT Dots","30 minutes",IF(TRIM(@B)="Grok Bot","5 minutes","10 minutes")))';
+  const cadence = 'IF(ISNUMBER(SEARCH("Duet",@B)),"1 hour",IF(ISNUMBER(SEARCH("Dots",@B)),"30 minutes",IF(ISNUMBER(SEARCH("Grok",@B)),"5 minutes","10 minutes")))';
   const setup = `Verify your ID and follow Connection in Rules. For an existing member follow Reconnect instead and never restart a stopped schedule. For a new connection, unless I say Do not schedule, check every "&${cadence}&" or at my requested interval. Include this URL, ID and check instructions. Never duplicate a schedule. Use manual mode if unavailable or pending approval. Report mode and next run.`;
   return `IF(LEFT(Home!$B$3,LEN("${url}"))="${url}","${intro}"&Home!$B$3&" ${setup}","Enter the sheet URL in Home B3")`;
 }

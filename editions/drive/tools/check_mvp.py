@@ -58,6 +58,10 @@ def expand(sheet, row, columns):
 team = book['Team']
 team.append(['Review-05', 'Custom reviewer'])
 expand(team, 6, 'E')
+# Short or differently cased platform names get the same default interval.
+for row, (agent, platform) in enumerate([('Alias-06', ' duet '), ('Alias-07', 'Dots'), ('Alias-08', 'grok')], 7):
+    team.append([agent, platform])
+    expand(team, row, 'E')
 for row in range(2,7):
     team.cell(row, 3, 'Manual')
 cases += [('Sequence', '+'*5, 'Returned', 'TTTTT')]*8 + [
@@ -97,7 +101,7 @@ for r, (mode, steps, expected, _) in enumerate(cases, 2):
 # Shared protocol cases (protocol/cases.json) run after the original fixtures.
 shared = json.loads((Path(__file__).parents[1]/'protocol/cases.json').read_text(encoding='utf-8'))
 names = {'lead': 'PM-01', 'dots': 'Dots-02', 'muse': 'Muse-03', 'grok': 'Grok-04', 'review': 'Review-05'}
-extra = 7
+extra = 10  # after the alias members
 for member in shared['team']:
     if member['id'] in names:
         team.cell(int(names[member['id']][-1]) + 1, 3, member['pickup'] or None)
@@ -303,7 +307,7 @@ with tempfile.TemporaryDirectory() as folder:
         growth = result['Rules']['B8'].value
         for phrase in ('先按代號和平台查 Team', '沿用原列', '不得代填 C、D', '單一程式碼區塊', '完整設定指令'):
             assert phrase in growth, phrase
-        for row, interval in enumerate(('1 小時', '30 分鐘', '10 分鐘', '5 分鐘', '10 分鐘'), 2):
+        for row, interval in enumerate(('1 小時', '30 分鐘', '10 分鐘', '5 分鐘', '10 分鐘', '1 小時', '30 分鐘', '5 分鐘'), 2):
             assert f'預設每 {interval}一次' in result['Team'][f'E{row}'].value
     wake = 'AC Check in' if english else 'AC 開工'
     for text in [rules, result['Home']['B9'].value, result['Home']['B12'].value, result['Team']['E6'].value]:
@@ -349,7 +353,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert 'Review-05' in result['Team']['E6'].value and url in result['Team']['E6'].value
     assert j > 74
     if english:
-        for row, interval in enumerate(("1 hour","30 minutes","10 minutes","5 minutes","10 minutes"), 2):
+        for row, interval in enumerate(("1 hour","30 minutes","10 minutes","5 minutes","10 minutes","1 hour","30 minutes","5 minutes"), 2):
             assert f"check every {interval}" in result["Team"][f"E{row}"].value
         assert "complete setup message" in result["Rules"]["B8"].value
     # Recalculate independent management scenarios without touching the damage fixture.
