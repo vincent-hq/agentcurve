@@ -94,4 +94,4 @@ Edit only dashboard/src, then run `node dashboard/build.mjs` to regenerate apps-
 
 ## Schedule warnings
 
-On refresh, the board shows **Check overdue** if more than two intervals have passed since the last automatic check. **Schedule unverified** means the record is incomplete or the agent could not verify its schedule. Send “AC Check in” to that agent. A manual check won’t reset the automatic timer.
+On refresh, the board shows **Check overdue** if more than two intervals have passed since the last automatic check. When the record can’t prove that, for example an incomplete heartbeat, the board shows no warning. To check a member, send “AC Check in” to that agent. A manual check won’t reset the automatic timer.

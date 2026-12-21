@@ -156,18 +156,16 @@ var AgentCurveModel = (function () {
   }
 
   // A manual check can update the report without moving the automatic heartbeat.
+  // Warn only when a complete heartbeat proves the check is overdue; say nothing otherwise.
   function checkReport(m, readAt) {
     var parts = m.lastCheck.split(/ *[|] */);
     var structured = parts.length >= 5 && /^(OK|Unknown)$/.test(parts[3]);
     var result = {warning: '', text: structured ? parts.slice(4).join(' | ') : m.lastCheck.replace(STAMP, '').trim()};
-    if (m.pickup !== 'Scheduled') return result;
-    result.warning = 'unverified';
-    if (!structured || !/^[1-9][0-9]*$/.test(parts[1])) return result;
+    if (m.pickup !== 'Scheduled' || !structured || !/^[1-9][0-9]*$/.test(parts[1])) return result;
     var now = Date.parse(readAt), last = Date.parse(parts[2]);
     if (!isFinite(now) || !isFinite(last) || last > now ||
         new Date(last).toISOString().replace('.000Z', 'Z') !== parts[2]) return result;
     if (now - last > Number(parts[1]) * 120000) result.warning = 'overdue';
-    else if (parts[3] === 'OK') result.warning = '';
     return result;
   }
 

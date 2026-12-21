@@ -43,7 +43,7 @@ var AgentCurveText = (function () {
       output: '成果', rationale: '依據', questions: '未決事項', reason: '補件原因', links: '連結',
       notYet: '尚未交回', linkNote: '只列出 https 連結，開啟前請確認網域。'
     },
-    schedule: {overdue: '巡檢逾時', unverified: '排程未確認'},
+    schedule: {overdue: '巡檢逾時'},
     teamTitle: '團隊', pickup: {Manual: 'Manual 手動', Scheduled: 'Scheduled 排程', none: '未連接'},
     lastCheck: '最近回報', timeUnknown: '時間未知', noCheck: '尚無回報',
     readyCount: '{n} 件可接手', waitingCount: '{n} 件等待', readyNote: 'Ready 代表可以接手，不代表對方正在執行或在線。',
@@ -109,7 +109,7 @@ var AgentCurveText = (function () {
       output: 'Result', rationale: 'Rationale', questions: 'Open questions', reason: 'Correction reason', links: 'Links',
       notYet: 'Not delivered yet', linkNote: 'Only https links are listed. Check the domain before opening.'
     },
-    schedule: {overdue: 'Check overdue', unverified: 'Schedule unverified'},
+    schedule: {overdue: 'Check overdue'},
     teamTitle: 'Team', pickup: {Manual: 'Manual', Scheduled: 'Scheduled', none: 'Not connected'},
     lastCheck: 'Last check', timeUnknown: 'Time unknown', noCheck: 'No check yet',
     readyCount: '{n} ready', waitingCount: '{n} waiting', readyNote: 'Ready means a step can be picked up, not that the member is working or online.',

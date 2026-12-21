@@ -311,9 +311,10 @@ test('schedule warnings use the automatic heartbeat, not a later manual check', 
   assert.equal(warning('2026-12-20T01:00:00Z'), '');
   assert.equal(warning('2026-12-20T00:59:59Z'), 'overdue');
   assert.equal(warning('2026-12-20T00:59:59Z', '60'), '');
-  assert.equal(warning('2026-12-20T01:10:00Z', '10', 'Unknown'), 'unverified');
-  assert.equal(warning('2026-12-20T01:21:00Z'), 'unverified');
-  assert.equal(warning('2026-12-20 01:20 Idle'), 'unverified');
-  assert.equal(warning('-', '-'), 'unverified');
+  assert.equal(warning('2026-12-20T00:59:59Z', '10', 'Unknown'), 'overdue');
+  assert.equal(warning('2026-12-20T01:10:00Z', '10', 'Unknown'), '');
+  assert.equal(warning('2026-12-20T01:21:00Z'), '');
+  assert.equal(warning('2026-12-20 01:20 Idle'), '');
+  assert.equal(warning('-', '-'), '');
   assert.equal(warning('-', '-', 'Unknown', 'Manual'), '');
 });
