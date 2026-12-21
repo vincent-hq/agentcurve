@@ -88,10 +88,10 @@ Edit only dashboard/src, then run `node dashboard/build.mjs` to regenerate apps-
 - On 2026-12-19 a personal deployment was tested live with one account: with only the read-only scope, the advanced Sheets service read a fictional test copy and showed a closed request with its details. A second account and revoked access are not yet tested live.
 - Home in the template has no board link. Use a bookmark.
 - The theme choice is not saved. The next visit follows the system setting again.
-- Only schema_version 3 (0.5.0) copies are supported.
+- Only schema_version 3 (0.5.x) copies are supported.
 - Each refresh reads the full ranges. There are no performance figures for large sheets yet; this will be measured in a future update.
 - It does not update by itself. Choose Refresh.
 
 ## Schedule warnings
 
-On refresh, the board shows **Check overdue** if more than two intervals have passed since the last automatic check. **Schedule unverified** means the record is incomplete or the agent could not verify its schedule. Send “AC Check in” to that agent. A manual check won’t reset the automatic timer.
+On refresh, the board shows **Check overdue** if more than two intervals have passed since the last automatic check. When the record can’t prove that, for example an incomplete heartbeat, the board shows no warning. To check a member, send “AC Check in” to that agent. A manual check won’t reset the automatic timer.

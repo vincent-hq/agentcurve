@@ -1,13 +1,13 @@
 {
-  "version": "0.5.0",
+  "version": "0.5.1",
   "schema_version": 3,
-  "release_date": "2026-12-19",
+  "release_date": "2026-12-21",
   "templates": {
     "zh-TW": "1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s",
     "en": "111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA"
   },
   "notes": {
-    "zh-TW": "View 依狀態顯示工作。Fixes 保留原稿並記錄補件。列序異常時暫停派工。舊表留存查閱，請在新副本重新連接成員。",
-    "en": "View groups jobs by state. Fixes keeps corrections alongside the original record. Row mismatches pause dispatch. Keep the old sheet for reference and reconnect in a new copy."
+    "zh-TW": "補充可直接接在原文末尾，不再暫停派工。成員交件前重讀並註明已納入的補充。暫停期間已完成的工作維持原結果。成員依總管指派，用自己的權限直接處理指定檔案。",
+    "en": "Additions appended to the original text no longer pause dispatch. Members reread before delivering and note the additions covered. Finished work keeps its result during a hold. Members follow the lead’s assignments and edit named files with their own permissions."
   }
 }

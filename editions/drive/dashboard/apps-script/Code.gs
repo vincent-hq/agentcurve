@@ -59,6 +59,8 @@ var AgentCurveModel = (function () {
   // Snapshot: everything the lists need, nothing the owner has not opened.
   // Outputs, rationale, open questions, sources, constraints, lead reports and
   // correction reasons are left out here and only returned by detail().
+  // Like the sheet, any mode other than Parallel runs as Sequence.
+  function modeOf(value) { return text(value).toLowerCase() === 'parallel' ? 'Parallel' : 'Sequence'; }
   function snapshot(raw, meta) {
     var settings = settingsOf(raw);
     var hasLead = Object.prototype.hasOwnProperty.call(settings, 'current_lead');
@@ -70,7 +72,7 @@ var AgentCurveModel = (function () {
       throw new SchemaError('current_lead');
     }
     var requests = rowsOf(raw, 'Requests').filter(function (r) { return cell(r, 0); }).map(function (r) {
-      return {id: cell(r, 0), progress: cell(r, 1), request: cell(r, 2), mode: cell(r, 5),
+      return {id: cell(r, 0), progress: cell(r, 1), request: cell(r, 2), mode: modeOf(cell(r, 5)),
         dispatch: cell(r, 6), plan: cell(r, 9), jobCount: cell(r, 11), reported: !!(cell(r, 7) || cell(r, 8))};
     });
     var jobs = rowsOf(raw, 'Jobs').filter(function (r) { return cell(r, 0); }).map(function (r) {
@@ -120,7 +122,7 @@ var AgentCurveModel = (function () {
     });
     return {
       ok: true, id: requestId, progress: cell(req, 1), request: cell(req, 2), source: cell(req, 3),
-      constraints: cell(req, 4), mode: cell(req, 5),
+      constraints: cell(req, 4), mode: modeOf(cell(req, 5)),
       report: ['Done', 'Stopped'].indexOf(cell(req, 1)) >= 0 ? cell(req, 8) : '',
       jobs: jobs
     };
@@ -156,18 +158,16 @@ var AgentCurveModel = (function () {
   }
 
   // A manual check can update the report without moving the automatic heartbeat.
+  // Warn only when a complete heartbeat proves the check is overdue; say nothing otherwise.
   function checkReport(m, readAt) {
     var parts = m.lastCheck.split(/ *[|] */);
     var structured = parts.length >= 5 && /^(OK|Unknown)$/.test(parts[3]);
     var result = {warning: '', text: structured ? parts.slice(4).join(' | ') : m.lastCheck.replace(STAMP, '').trim()};
-    if (m.pickup !== 'Scheduled') return result;
-    result.warning = 'unverified';
-    if (!structured || !/^[1-9][0-9]*$/.test(parts[1])) return result;
+    if (m.pickup !== 'Scheduled' || !structured || !/^[1-9][0-9]*$/.test(parts[1])) return result;
     var now = Date.parse(readAt), last = Date.parse(parts[2]);
     if (!isFinite(now) || !isFinite(last) || last > now ||
         new Date(last).toISOString().replace('.000Z', 'Z') !== parts[2]) return result;
     if (now - last > Number(parts[1]) * 120000) result.warning = 'overdue';
-    else if (parts[3] === 'OK') result.warning = '';
     return result;
   }
 

@@ -20,7 +20,7 @@ Field names, states and IDs stay in English in every language.
 
 Progress is derived from the plan, the deliveries and the report. Nobody writes a shared status field.
 
-- A request is **Valid** only when it is Sent, has the original request, source and constraints, uses Sequence or Parallel, and lists exactly as many jobs as planned. Otherwise it reads as **Draft** (not yet sent) or **Invalid**.
+- A request is **Valid** only when it is Sent, has the original request, source and constraints, uses Sequence or Parallel (the Drive edition reads any other mode as Sequence), and lists exactly as many jobs as planned. Otherwise it reads as **Draft** (not yet sent) or **Invalid**.
 - A job is **Invalid** when it has no assignment, names someone who is not a connected worker (unknown, duplicated, the lead, or without pickup), or carries a reply that does not match.
 - **Sequence** opens only the first unfinished job. Later jobs wait as **Waiting**. **Parallel** makes every job **Ready** at once.
 - A delivery counts as **Returned** only with the matching reply ID, status Submitted and output, rationale and open questions filled. **Blocked** needs the matching ID and a reason. A delivery to a job that is not Ready yet makes it **Invalid**.
@@ -29,7 +29,7 @@ Progress is derived from the plan, the deliveries and the report. Nobody writes 
 
 Only a written but wrong delivery may be corrected, by the same assigned member, with a new record naming the job, the attempt (2 or 3) and the reason. The original stays. Returned and Blocked are final. A command refused before writing needs no correction. An external action with an unknown result is reported as Blocked and the owner decides. Conflicts (a correction without a wrong original, after a valid attempt, with a gap or repeated number, beyond three attempts, by another member or without a reason) make the job Invalid. A correction before the job’s turn stays Invalid like an early delivery. The next step and the lead always read the counted version.
 
-Repeated check-ins change nothing. Revisions are new requests that reference the old ID. Any Invalid state is a stop: report the reason and never overwrite.
+Members work on the lead’s assignments. Files and tools an assignment names are in scope, limited only by the member’s own platform permissions; a member reports Blocked only when its platform lacks a permission it needs. Outward actions such as sending, publishing or paying still follow the request’s constraints and need the owner’s approval. Repeated check-ins change nothing. In the Drive edition, additions are normal work: anyone may append a numbered addition after the existing text of a request or job, never editing or deleting the original. Before delivering, a member rereads the request and its job, covers any addition made since starting and states the last addition covered. Delivered work never reopens. The lead compares addition numbers when closing and opens a new request for anything missed. Revisions are new requests that reference the old ID. Any Invalid state is a stop: report the reason and never overwrite.
 
 ## Shared cases
 
