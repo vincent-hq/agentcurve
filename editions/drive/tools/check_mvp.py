@@ -43,6 +43,9 @@ cases = [
     ('Sequence', '-', 'Draft', 'W'),
     ('Sequence', '_', 'Invalid', 'I'),
     ('Sequence', '!', 'Invalid', 'I'),
+    ('Single', '--', 'Active', 'RW'),
+    ('Single', '+-', 'Active', 'TR'),
+    ('', '+', 'Done', 'T'),
 ]
 # Grow the scalar calculation fixture just as the native MAP columns spill.
 def expand(sheet, row, columns):

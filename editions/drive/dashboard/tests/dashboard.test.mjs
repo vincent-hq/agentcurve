@@ -66,6 +66,17 @@ test('a partly blocked parallel request keeps its other steps ready', () => {
   assert.equal(r2.jobs[1].fixed, 2, 'R002-2 counts Fixes attempt 2');
 });
 
+test('any mode other than Parallel runs as Sequence, like the sheet', () => {
+  const raw = sheet();
+  const row = raw.Requests.find(r => r[0] === 'R003');
+  for (const [mode, want] of [['Single', 'Sequence'], ['', 'Sequence'], ['parallel', 'Parallel']]) {
+    row[5] = mode;
+    const r3 = Model.derive(Model.snapshot(raw)).open.find(f => f.id === 'R003');
+    assert.equal(r3.mode, want);
+    assert.equal(r3.ranks.length, want === 'Parallel' ? 1 : r3.jobs.length);
+  }
+});
+
 test('row mismatch holds every ready step and names no next person', () => {
   const v = Model.derive(Model.snapshot(sheet('en', 'held')));
   assert.equal(v.items[0].kind, 'rowcheck');

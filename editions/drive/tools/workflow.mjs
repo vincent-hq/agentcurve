@@ -42,7 +42,7 @@ const cut = (x, p) => `${stampedLength(p)}&":"&LEFT(${x},${stampedLength(p)})`;
 // the full fingerprint, which then fails EXACT like any other mismatch.
 const stamped = (full, kept) => `IF(@M="",${full},IFERROR(${kept},${full}))`;
 const jobsStamped = 'COUNTIFS(Jobs!$B:$B,@A,Jobs!$M:$M,"<>")=COUNTIF(Jobs!$B:$B,@A)';
-const plan = `AND(@G="Sent",COUNTA(@C:@E)=3,OR(@F="Sequence",@F="Parallel"),IFERROR(VALUE(@L),0)>0,COUNTIF(Jobs!$B:$B,@A)=IFERROR(VALUE(@L),0),@M<>"",EXACT(@M,@N),${jobsStamped})`;
+const plan = `AND(@G="Sent",COUNTA(@C:@E)=3,IFERROR(VALUE(@L),0)>0,COUNTIF(Jobs!$B:$B,@A)=IFERROR(VALUE(@L),0),@M<>"",EXACT(@M,@N),${jobsStamped})`;
 
 export const requests = {
   A: 'IF(@C="","","R"&TEXT(@row-1,"000"))',

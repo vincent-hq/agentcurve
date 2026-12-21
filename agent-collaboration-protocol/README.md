@@ -20,7 +20,7 @@ Field names, states and IDs stay in English in every language.
 
 Progress is derived from the plan, the deliveries and the report. Nobody writes a shared status field.
 
-- A request is **Valid** only when it is Sent, has the original request, source and constraints, uses Sequence or Parallel, and lists exactly as many jobs as planned. Otherwise it reads as **Draft** (not yet sent) or **Invalid**.
+- A request is **Valid** only when it is Sent, has the original request, source and constraints, uses Sequence or Parallel (the Drive edition reads any other mode as Sequence), and lists exactly as many jobs as planned. Otherwise it reads as **Draft** (not yet sent) or **Invalid**.
 - A job is **Invalid** when it has no assignment, names someone who is not a connected worker (unknown, duplicated, the lead, or without pickup), or carries a reply that does not match.
 - **Sequence** opens only the first unfinished job. Later jobs wait as **Waiting**. **Parallel** makes every job **Ready** at once.
 - A delivery counts as **Returned** only with the matching reply ID, status Submitted and output, rationale and open questions filled. **Blocked** needs the matching ID and a reason. A delivery to a job that is not Ready yet makes it **Invalid**.
