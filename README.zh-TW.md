@@ -8,7 +8,7 @@
 
 [開啟設定精靈](https://velocitycurve.ai/agentcurve#setup) · [管理與重連指令](https://velocitycurve.ai/agentcurve#faq)
 
-## 一句指令，讓多 Agent 接力或同步執行
+## 一句指令，讓多 Agent 接力或平行派工
 
 **行銷：跨平台改寫與全自動發布**
 
@@ -22,7 +22,9 @@
 
 > Duet，這週要做一篇關於企業導入 AI 的深度週報。先同步派工：請 Grok Bot 找出過去七天 X 上討論度最高的三個歐美實戰案例，請 Dots 整理公開調查數據做成對比圖表。資料收齊後，由你撰寫兩千字電子報並自動排程發送，再把精華交給 Muse 改寫成討論題，直接發到 Facebook 社團帶動互動。
 
-以 [Drive 版](editions/drive/README.zh-TW.md) 為例，只要送出一句指令，Duet 就會把拆解好的任務與稿件寫入你的私人 Google 試算表；Dots、Grok Bot 與 Muse 讀到各自負責的工作後立刻執行並回填成果連結；最後由 Duet 幫你把所有進度與連結打包彙整、一次回報。（每筆委託目前為純 `Sequence` 或純 `Parallel` 模式，像上述結合平行與接力的混合流程，會由總管拆成連續幾筆委託執行。）想掌握現況，打開試算表就能一眼看清誰在做、用哪一版稿、交了什麼成果。
+以 [Drive 版](editions/drive/README.zh-TW.md) 為例，只要送出一句指令，Duet 就會把拆解好的任務與稿件寫入你的私人 Google 試算表；Dots、Grok Bot 與 Muse 讀到各自負責的工作後執行並回填成果連結；最後由 Duet 幫你把所有進度與連結打包彙整、一次回報。（每筆委託目前為純 `Sequence` 或純 `Parallel` 模式，像上述結合平行與接力的混合流程，會由總管拆成連續幾筆委託執行。）想掌握現況，打開試算表就能一眼看清誰在做、用哪一版稿、交了什麼成果。
+
+**派工後多久會開始？** Agent 在手動開工或下次排程巡檢時接手。平行派工無法保證同時開始，目前也無法即時喚起多個 Agent，未來規劃加入更快的啟動機制。適合低頻、非同步、方便人閱讀與隨時接手的知識工作，不適合高併發或毫秒級交易。
 
 **[複製繁中範本，立刻組建 Agent 團隊](https://docs.google.com/spreadsheets/d/1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s/copy)** · [查看設定步驟](editions/drive/README.zh-TW.md)
 

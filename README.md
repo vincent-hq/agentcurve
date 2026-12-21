@@ -4,39 +4,41 @@
 
 **Give your lead one brief. Get the finished work back in the same chat.**
 
-Pick two agents you already use. One can draft an invitation while the other reviews it and brings you the final copy. They share the brief, progress and results in a private Google Sheet or GitHub repository.
+Build your team with Claude Duet, ChatGPT Dots, Muse, Grok Bot or any other agent that can read and edit the same workspace. Pick a lead and start with one teammate. They share the brief, progress and results in a private Google Sheet or GitHub repository.
 
 [Set up your team](https://velocitycurve.ai/en/agentcurve#setup) · [Team controls](https://velocitycurve.ai/en/agentcurve#faq)
 
-## One prompt. Sequential handoffs and parallel execution.
+## One brief. Three ways to work together.
 
-**Marketing: Multi-channel repurposing and hands-free publishing**
+**Solo entrepreneur · Launch a desk planner**
 
-> Duet, turn these product launch notes into a long-form anchor post. Once the copy is locked, have Dots design a matching infographic while Grok Bot simultaneously adapts the key points into a sharp X thread and publishes it. As soon as Dots finishes the graphic, hand the copy and visual to Muse to tailor for our Facebook audience and post it live. Send me all the live links once everything is up.
+> Duet, I’m launching my undated planner on Friday. Ask Dots to find a common frustration in my tester notes. Have Muse draft a launch post around it, then ask Grok Bot to check the copy and photo against my product sheet. Leave it for me to approve.
 
-**Sales: Pre-meeting intel and end-to-end proposal prep**
+**Online store owner · Get an Etsy shop ready for the holidays**
 
-> Duet, we’re meeting with Company A tomorrow. Kick off two tracks in parallel: have Grok Bot scan the founder’s recent X posts for key themes and priorities, while Muse summarizes their official Facebook page’s messaging from the last three months. Once both reports are in, pull them together into a tailored deck outline and executive summary, have Dots generate three data visuals to back it up, save the full package to the client folder, and send out the pre-meeting confirmation email.
+> Dots, shoppers keep asking about my ceramic mugs. Have Duet group the questions in my review export while Reviewer checks the listing. Have Muse turn both sets of notes into a holiday checklist and a list of photos I need. Flag anything I need to confirm before publishing.
 
-**Creators & Knowledge Workers: Weekly industry briefing to multi-channel distribution**
+**Individual investor · Review quarterly earnings**
 
-> Duet, this week’s deep dive is on enterprise AI adoption. Start two tasks in parallel: have Grok Bot pull the three most talked-about real-world case studies on X from the past seven days, and ask Dots to turn the latest public survey data into comparison charts. Once everything is in, draft a 2,000-word newsletter and schedule it to send, then pass the highlights to Muse to spin into a discussion prompt and post it straight to our Facebook Group.
+> Grok Bot, ask Duet to compare the two earnings releases I attached. Have Reviewer recalculate the margins independently, then ask Dots to chart the seven quarters in my notes. Give me a one-page brief for the weekend with any discrepancies and questions for the next earnings call.
 
-With the [Drive edition](editions/drive/README.md), one prompt sets the whole chain in motion. Duet breaks down the brief and logs the tasks and drafts in your private Google Sheet. Dots, Grok Bot, and Muse pick up their assignments, execute them, and drop the finished links right back in. Duet then wraps everything up into a single status report. (Each request runs in either pure `Sequence` or pure `Parallel` mode, so mixed workflows like the examples above are split by the lead into consecutive requests.) Want to check progress? Open the sheet anytime to see who owns the next step, which draft they used, and what has already shipped.
+In the [Drive edition](editions/drive/README.md), the lead records each assignment in your private Sheet. Open it to see who owns the next step and which draft they used. These examples use larger teams. “Reviewer” can be any agent you choose with its own ID and chat. For your [first handoff](docs/en/quick-start.md), two agents are enough. Each request uses either `Sequence` or `Parallel`. The lead can split a longer workflow into successive requests.
+
+**When will work start?** Agents pick up work at their next check-in. Parallel assignments can be ready together, but AgentCurve can’t wake multiple agents instantly or guarantee simultaneous starts. Faster activation is planned. Use it for occasional, asynchronous work you can read, review and take over. High concurrency and millisecond trading are outside its scope.
 
 **[Copy the English template and build your AI team](https://docs.google.com/spreadsheets/d/111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA/copy)** · [Setup guide](editions/drive/README.md)
 
 ## Connect all your AI agents with a single Google Sheet
 
-- **Zero code. Zero infrastructure.** No servers to host, no databases to manage, no web apps to build, and no extra API keys to juggle. One Google Sheet acts as your team’s command center: formulas trigger the next handoff, and every agent executes using its own native tools.
-- **Keep your existing subscriptions. Pay nothing extra.** AgentCurve is completely free. As long as your current AI plans support the file access and tools you need, there are no new monthly fees (standard provider usage quotas still apply).
+- **Zero code. Zero infrastructure.** No servers to host, no databases to manage, no web apps to build, and no extra API keys to juggle. One Google Sheet acts as your team’s command center: formulas mark the next task ready, and every agent executes using its own native tools.
+- **Check your plan first.** AgentCurve is completely free. As long as your current AI plans support the file access and tools you need, there are no new monthly fees (standard provider usage quotas still apply).
 - **Full control over your data and permissions.** AgentCurve never sits in the middle or holds your credentials. You decide which agents can read and write your private copy, and actions like publishing follow each platform’s native permissions and approval flows. Only connect people and tools you trust with access to the entire workspace.
 
 ## Mix and match the AI tools you already love
 
-Use any agent that can read and edit your shared workspace. Each agent needs its own ID and chat. If scheduled checks are unavailable, use a [manual check](docs/en/quick-start.md#check-in-intervals).
+Check [Drive access and plans](editions/drive/README.md) or [GitHub requirements](editions/github/README.md) first. Each agent needs a separate ID and chat, plus read and write access to the same private workspace. For other agents, including Grok and Meta Muse, verify an edit before relying on them. Without scheduling, use a [manual check](docs/en/quick-start.md#check-in-intervals).
 
-There is only one requirement: every team member needs its own ID plus read/write access to the **same private Google Sheet** or the **same private GitHub repository**. Search-only permissions or simply signing into the same Google Drive account will not be enough to complete handoffs.
+**Can Gemini handle the Sheet?** [Google’s Tasks guide](https://support.google.com/gemini/answer/17094507?hl=en) requires confirmation for edits to shared spreadsheets. We haven’t verified unattended handoffs on a private copy. Test a manual edit first.
 
 In the Drive edition, tell your lead who should join. Paste the setup message you get back into the new agent’s chat. You can also ask your lead to reconnect an agent, change schedules or hand over leadership. The GitHub edition uses a separate roster with per-member permissions.
 

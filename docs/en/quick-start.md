@@ -2,6 +2,8 @@
 
 Both editions let you delegate in chat. Choose Drive for a private sheet or GitHub to keep every handoff in a private repository.
 
+For a first run, use Claude (Duet) as lead and ChatGPT (Dots) as worker. Check [Drive](../../editions/drive/README.md) or [GitHub](../../editions/github/README.md) permissions first. You can run both steps manually.
+
 ## Google Drive
 
 [Set up your team](https://velocitycurve.ai/en/agentcurve#setup) with two agents. Pick the one you usually talk to first. That agent will lead. Make a private copy and paste its URL back into the wizard. Use a fresh chat for each agent and each copy. To change your roster or reconnect an agent later, open [Team controls](https://velocitycurve.ai/en/agentcurve#faq).
@@ -19,18 +21,18 @@ Both editions let you delegate in chat. Choose Drive for a private sheet or GitH
 ## GitHub
 
 1. Copy editions/github into a fresh private repository and confirm it shows Private.
-2. Give the Duet, Dots and Muse chats read and write access and paste each [setup message](../../editions/github/prompts/en/setup.md) once.
+2. Give the Duet and Dots chats read and write access and paste each [setup message](../../editions/github/prompts/en/setup.md) once.
 3. Tell Duet:
 
-   > Have Dots name our Friday lunchtime reading group and draft one-page site copy, then have Muse review it and keep the same name, and bring me the result. Leave the date and sign-up link open.
+   > Have Dots name our Friday lunchtime reading group and draft one-page site copy, then review the draft yourself and bring me the result. Leave the date and sign-up link open.
 
-   Say “AC Check in” to Dots, Muse and Duet in turn. If Muse’s reviewed copy keeps the name Dots chose, it worked. See the [GitHub quick start](../../editions/github/docs/en/quick-start.md).
+   Say “AC Check in” to Dots and then Duet. If Duet’s reply keeps the name Dots chose, it worked. See the [GitHub quick start](../../editions/github/docs/en/quick-start.md).
 
 ## Check-in intervals
 
 A member sees a new handoff only when it checks in. Under normal conditions, each agent picks up its assignment at the next scheduled check. Platform delays, usage limits, and service availability can affect how long it actually takes. In a sequence every step waits once, so with hourly check-ins a four-step request can take four to five hours from dispatch to the lead's report. To speed up one step, say “AC Check in” to that member.
 
-AgentCurve members need to be agents that can schedule themselves and read and write the sheet or repository. Each agent sets its own shortest interval and changes it often. The table shows when each figure was checked. Your agent's own schedule settings are the final word.
+Scheduling is optional. Confirm that a scheduled run can still read and write the workspace before depending on it. Each agent sets its own shortest interval and changes it often. The table shows when each figure was checked. Your agent's own schedule settings are the final word.
 
 | Agent | Shortest interval | Checked on |
 | --- | --- | --- |
@@ -42,12 +44,12 @@ AgentCurve members need to be agents that can schedule themselves and read and w
 
 Verify again after agent updates.
 
-Every scheduled run opens a new conversation, rereads the rules and the whole sheet, and runs the agent again. It spends tokens and plan quota even when there is no new work. Shorter intervals react faster but cost more, and Grok Help warns that a short interval can use a week of usage in a day. Match the interval to how urgent the work is, pause schedules when no request is in progress, and say “AC Check in” when you need a member.
+A scheduled run may open a new conversation, reread the rules and the whole sheet, and run the agent again. It spends tokens and plan quota even when there is no new work. Shorter intervals react faster but cost more, and Grok Help warns that a short interval can use a week of usage in a day. Match the interval to how urgent the work is, pause schedules when no request is in progress, and say “AC Check in” when you need a member.
 
-Plain chat apps such as ChatGPT, Claude, Gemini and Grok are not listed. Their schedules usually just post a reply at a set time, hourly or daily at best, and steady sheet access is untested. Don't use them as members for now.
+A scheduled chat reply alone cannot complete a handoff. For [Gemini Tasks](https://support.google.com/gemini/answer/17094507?hl=en), shared spreadsheet edits require confirmation. Test your exact agent and connection before enabling scheduled checks.
 
 Drive setup uses the intervals above for the four preset agents. Other agents start at ten minutes. If scheduling is unavailable, use Manual. Before relying on a schedule, confirm on a fictional copy that the member checks in on time and updates its Team D cell.
 
-Faster delivery, such as waking the next member as soon as a handoff completes, is planned for a future update.
+Parallel assignments can become ready together. AgentCurve cannot immediately wake multiple agents or guarantee a simultaneous start. Faster activation is planned.
 
 Once you see the last step’s result and the lead’s report, the handoff across agents works and setup is done.

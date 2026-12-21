@@ -4,6 +4,19 @@
 
 **Give your lead a brief and get the result in the same chat.** All you need is a Google Sheet that both agents can edit.
 
+## Platform requirements and connectors
+
+US accounts · Official documentation checked December 21, 2026. Plan eligibility varies by region and organization. An administrator may need to enable the app. Before paying for a plan, confirm the exact actions available in your chat.
+
+| Agent | Plan or eligibility | Connection and edit check |
+| --- | --- | --- |
+| [Claude Duet](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet) | Pro, Max, Ultra or enabled Team. Enterprise requires beta access. | Connect [Google Drive](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors). Test an edit to an existing cell in Duet. |
+| [ChatGPT Dots](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) | Eligible Plus or Pro accounts, or an enabled Business, Enterprise, Edu or Healthcare workspace | Enable [Google Drive with Sheets actions](https://help.openai.com/en/articles/10929079-google-drive-app-and-setup-in-chatgpt). Check that your dot can save a change. |
+| [Gemini Tasks](https://support.google.com/gemini/answer/17094507?hl=en) | Eligible personal account. Basic daily scheduling can be free. | Connect Google Workspace. Shared spreadsheet edits require review and confirmation. |
+| Grok Bot or Meta Muse | Minimum plan unverified | Verify both reading and editing an existing Sheet. Search or upload alone is insufficient. |
+
+**Scheduling.** Start manually. On a disposable sheet, have each agent read a test value, change it and read it back. Verify the change from the other chat. Repeat on a schedule before relying on unattended work. We haven’t verified unattended writes for these accounts. [Gemini task schedules](https://support.google.com/gemini/answer/17094710?hl=en) differ from scheduled actions in chat. Free and AI Plus allow up to one daily run in a general time window. AI Pro and Ultra offer more timing options.
+
 ## 1. Choose two agents
 
 [Set up your team](https://velocitycurve.ai/en/agentcurve#setup). Start with the agent you usually talk to. That’s your lead. Pick a second agent or type a name. Make a private copy when prompted, then paste its URL back into the wizard. You can leave the sheet untouched.
@@ -27,18 +40,18 @@ For the sample roster, send Home B6 to ChatGPT Dots, then Home B5 to Claude Duet
 
 Tell your lead which agent to add. Paste the reply into a fresh chat with that agent. You’ll still need to grant access to the same private sheet. If you’re reconnecting an existing member, ask the lead for their reconnect message instead.
 
-[Team controls](https://velocitycurve.ai/en/agentcurve#faq) includes more requests you can copy. The examples below use Muse; swap in your agent’s name.
+[Team controls](https://velocitycurve.ai/en/agentcurve#faq) includes more requests you can copy. The examples below use Dots. Swap in your agent’s name.
 
 | What you want to do | What to say |
 | --- | --- |
 | Check the team | Who’s on my team, and who’s checking in automatically? |
-| Pause assignments | Hold off on giving Muse new work. |
-| Resume assignments | Start assigning work to Muse again. |
-| Stop scheduled checks | Turn off scheduled checks for Muse. |
-| Resume scheduled checks | Turn scheduled checks back on for Muse. |
-| Change the interval | Have Muse check in every hour. |
-| Remove a member | Remove Muse from my team. |
-| Change leads | Make Muse my new lead. |
+| Pause assignments | Hold off on giving Dots new work. |
+| Resume assignments | Start assigning work to Dots again. |
+| Stop scheduled checks | Turn off scheduled checks for Dots. |
+| Resume scheduled checks | Turn scheduled checks back on for Dots. |
+| Change the interval | Have Dots check in every hour. |
+| Remove a member | Remove Dots from my team. |
+| Change leads | Make Dots my new lead. |
 
 Pausing assignments still lets an agent finish open work, while stopping scheduled checks only turns off the timer (manual pickup still works). If a member’s schedule is stopped, send “AC Check in” in its original chat so it can pick up management changes. Finish open work before handing over. Only one agent leads at a time. Removing an agent preserves history and doesn’t revoke Drive access.
 
@@ -77,7 +90,7 @@ If you would rather check progress on one screen, deploy the [read-only handoff 
 
 ## One request can have many steps
 
-> Have Dots outline the post, Muse research it, Dots write the draft, Review-05 review it and Dots revise it. Bring me the result without publishing.
+> Have Dots outline the post, Research-04 research it, Dots write the draft, Review-05 review it and Dots revise it. Bring me the result without publishing.
 
 All five steps share one request ID. Workers can return for later steps. Sequence runs in order by default. Ask for Parallel only for independent work. For changes after dispatch, open a new request referencing the original ID.
 
