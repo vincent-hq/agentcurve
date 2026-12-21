@@ -20,23 +20,41 @@ const registered = 'AND(@D<>"",@D<>Team!$A$2,COUNTIF(Team!$A:$A,@D)=1,OR(COUNTIF
 const prior = 'COUNTIF(^B,@B)=COUNTIFS(^B,@B,^K,"Returned")';
 // DR-01: while any stamped row disagrees with its fingerprint (Settings!B11), nothing is released.
 export const ROW_CHECK = 'Settings!$B$11';
-const ready = `AND(${ROW_CHECK}=0,${request('J')}="Valid",OR(${request('F')}="Parallel",${prior}))`;
+// A released step: the plan is Valid and its turn has come. While the row check holds,
+// pending steps wait but finished ones keep their result.
+const released = `AND(${request('J')}="Valid",OR(${request('F')}="Parallel",${prior}))`;
 const complete = 'AND(@F=@A,@J="Submitted",COUNTA(@G:@I)=3)';
 const blocked = 'AND(@F=@A,@J="Blocked",@I<>"")';
 // Stamps (DR-01): the lead copies each Fingerprint into Stamp before Sent. The
 // fingerprint is the row ID plus every identifying field in full, each prefixed by
-// its length, compared with EXACT. Any sort, partial sort or deletion that moves an
-// ID or content apart from its stamp is detected; only identical content can match.
+// its length, compared with EXACT. Additions are normal work: text appended after a
+// stamped field still matches, because once a row is stamped its Fingerprint reads
+// each appendable field only up to the stamped length. Any sort, partial sort or
+// deletion that moves an ID or content apart from its stamp is detected, and so is
+// an edit to the stamped text itself. In any permutation of distinct rows at least
+// one row no longer starts with its own stamped text.
 const field = x => `LEN(${x})&":"&${x}`;
+// Length of the stamped field whose length prefix starts at position p of the stamp.
+const stampedLength = p => `VALUE(MID(@M,${p},FIND(":",@M,${p})-(${p})))`;
+const after = p => `(FIND(":",@M,${p})+1+${stampedLength(p)}+1)`;
+const cut = (x, p) => `${stampedLength(p)}&":"&LEFT(${x},${stampedLength(p)})`;
+// Rebuild the fingerprint from the stamped lengths; any parse failure falls back to
+// the full fingerprint, which then fails EXACT like any other mismatch.
+const stamped = (full, kept) => `IF(@M="",${full},IFERROR(${kept},${full}))`;
 const jobsStamped = 'COUNTIFS(Jobs!$B:$B,@A,Jobs!$M:$M,"<>")=COUNTIF(Jobs!$B:$B,@A)';
 const plan = `AND(@G="Sent",COUNTA(@C:@E)=3,OR(@F="Sequence",@F="Parallel"),IFERROR(VALUE(@L),0)>0,COUNTIF(Jobs!$B:$B,@A)=IFERROR(VALUE(@L),0),@M<>"",EXACT(@M,@N),${jobsStamped})`;
 
 export const requests = {
   A: 'IF(@C="","","R"&TEXT(@row-1,"000"))',
   J: `IF(@G="","",IF(${plan},"Valid","Invalid"))`,
-  K: `IF(@J<>"Valid","",IF(${count('Invalid')}>0,"Invalid",IF(OR(${count('Ready')}>0,AND(${ROW_CHECK}>0,${count('Waiting')}>0)),"Active",IF(${count('Blocked')}>0,"Blocked",IF(${count('Returned')}=VALUE(@L),"Returned","Invalid")))))`,
+  K: `IF(@J<>"Valid","",IF(${count('Invalid')}>0,"Invalid",IF(OR(${count('Ready')}>0,AND(${ROW_CHECK}>0,${count('Waiting')}>0,OR(@F="Parallel",${count('Blocked')}=0))),"Active",IF(${count('Blocked')}>0,"Blocked",IF(${count('Returned')}=VALUE(@L),"Returned","Invalid")))))`,
   B: 'IF(@G="",IF(COUNTA(@C:@I,@L)=0,"Empty","Draft"),IF(@J<>"Valid","Invalid",IF(COUNTA(@H:@I)=0,@K,IF(AND(@H=@A,@I<>""),IF(@K="Returned","Done",IF(@K="Blocked","Stopped","Invalid")),"Invalid"))))',
-  N: `IF(@C="","",@A&"|"&${field('@C')}&"|"&${field('@D')}&"|"&${field('@E')}&"|"&@F&"|"&@L)`
+  N: (() => {
+    const p1 = '(LEN(@A)+2)', p2 = after(p1), p3 = after(p2);
+    const full = `@A&"|"&${field('@C')}&"|"&${field('@D')}&"|"&${field('@E')}&"|"&@F&"|"&@L`;
+    const kept = `@A&"|"&${cut('@C', p1)}&"|"&${cut('@D', p2)}&"|"&${cut('@E', p3)}&"|"&@F&"|"&@L`;
+    return `IF(@C="","",${stamped(full, kept)})`;
+  })()
 };
 
 // Corrections (AC-01): a wrong delivery stays in Jobs F:J. The same member appends
@@ -61,6 +79,10 @@ export const jobs = {
   // Independent reply validation prevents a circular reference between steps.
   K: `IF(@B="","",IF(OR(@E="",NOT(${registered}),COUNTIF(Requests!$A:$A,@B)<>1,AND(@M<>"",NOT(EXACT(@M,@N)))),"Invalid",IF(${fixes}=0,${original},${fixed})))`,
   L: `IF(@B="","",IF(${fixes}=0,"Jobs",IFERROR("Fixes row "&MATCH(@A&"#"&(${fixes}+1),Fixes!$K:$K,0),"Conflict")))`,
-  N: `IF(@B="","",@A&"|"&${field('@D')}&"|"&${field('@E')})`,
-  C: `IF(@B="",IF(COUNTA(@D:@J)=0,"","Invalid"),IF(@K="Invalid","Invalid",IF(${ready},IF(@K="Pending","Ready",@K),IF(@K="Pending","Waiting","Invalid"))))`
+  // The worker ID must match exactly; only the assignment accepts additions.
+  N: (() => {
+    const head = `@A&"|"&${field('@D')}&"|"`;
+    return `IF(@B="","",${stamped(`${head}&${field('@E')}`, `${head}&${cut('@E', `(LEN(${head})+1)`)}`)})`;
+  })(),
+  C: `IF(@B="",IF(COUNTA(@D:@J)=0,"","Invalid"),IF(@K="Invalid","Invalid",IF(${released},IF(@K="Pending",IF(${ROW_CHECK}=0,"Ready","Waiting"),@K),IF(@K="Pending","Waiting","Invalid"))))`
 };

@@ -15,7 +15,7 @@ var AgentCurveText = (function () {
     queueEmptyStale: '上次讀取時沒有待處理項目。最新讀取失敗，實際狀態未知。',
     kinds: {rowcheck: '暫停', invalid: '需修正', blocked: '受阻', collect: '待收件', ready: '可接手'},
     reasons: {
-      rowcheck: ['{n} 列與戳記不符，所有新步驟暫停', '請本人復原排序或刪列，或從版本記錄還原。復原前不要派工或交付。'],
+      rowcheck: ['{n} 列與戳記不符，所有新步驟暫停', '請本人復原排序、刪列或被改動的原文，或從版本記錄還原。補充請接在原文末尾。復原前不要派工或交付。'],
       badDelivery: ['{job} 的交付不符規則', '請 {agent} 在 Fixes 末尾補第 {n} 次，原稿會保留。'],
       fixRejected: ['{job} 的補件不符或已達上限', '請本人查看 Fixes，確認後另開新委託。'],
       fixConflict: ['{job} 的補件紀錄衝突', 'Fixes 的成員、原因或次數不符。請本人查看，不要再補第 3 次。'],
@@ -81,7 +81,7 @@ var AgentCurveText = (function () {
     queueEmptyStale: 'Nothing needed you at the last read. The latest read failed, so the current state is unknown.',
     kinds: {rowcheck: 'On hold', invalid: 'Fix', blocked: 'Blocked', collect: 'Collect', ready: 'Ready'},
     reasons: {
-      rowcheck: ['{n} rows no longer match their stamps. All new steps are on hold', 'Undo the sort or deletion, or restore a version. Do not dispatch or deliver until then.'],
+      rowcheck: ['{n} rows no longer match their stamps. All new steps are on hold', 'Undo the sort, deletion or edit to original text, or restore a version. Add information at the end of the text instead. Do not dispatch or deliver until then.'],
       badDelivery: ['{job} was delivered in the wrong form', 'Ask {agent} to append attempt {n} in Fixes. The original stays.'],
       fixRejected: ['{job} has a rejected or excess correction', 'Check Fixes yourself, then open a new request.'],
       fixConflict: ['{job} has conflicting corrections', 'A Fixes row has the wrong member, reason or attempt. Check it and do not add attempt 3.'],

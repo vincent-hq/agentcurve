@@ -248,6 +248,17 @@ damage.append(lambda: swap(jobs, x5, y5, (4, 5)))
 [(a6, (x6, y6, z6))] = scenario('job deleted', ['Three steps'],
                                (('Dots-02', 'Step 1'), ('Muse-03', 'Step 2'), ('Dots-02', 'Step 3')))
 damage.append(lambda: shift_up(jobs, y6, z6, JOB_INPUTS))
+# Additions are normal work: text appended after stamped fields keeps the row valid.
+[(a7, (x7,))] = scenario('additions appended', ['Draft the memo'], (('Dots-02', 'Write the memo'),))
+for col in (3, 4, 5):
+    requests.cell(a7, col, text(requests, a7, col) + '\n[Addition] Use the 2027 figures.')
+jobs.cell(x7, 5, text(jobs, x7, 5) + '\n[Addition] Keep it under one page.')
+# Editing stamped text itself cannot be told apart from moved content, so it holds.
+[(a8, (x8,))] = scenario('stamped text edited', ['Plan the launch'], (('Dots-02', 'Outline the launch'),))
+damage.append(lambda: jobs.cell(x8, 5, 'Outline the relaunch'))
+# A sort between rows where one text extends the other is still caught.
+[(a9, (x9, y9))] = scenario('prefix sort', ['Prefix steps'], (('Dots-02', 'Step 1'), ('Dots-02', 'Step 10')))
+damage.append(lambda: swap(jobs, x9, y9, (5,)))
 empty_row = r
 expand(requests, empty_row, 'ABJKN')
 
@@ -396,6 +407,12 @@ with tempfile.TemporaryDirectory() as folder:
     assert hurt['request deleted'][0] == ('Active', ['Waiting']) and hurt['request deleted'][1][0] == 'Invalid', hurt
     assert hurt['job partial sort'] == [('Invalid', ['Invalid', 'Invalid'])], hurt
     assert hurt['job deleted'][0][0] == 'Invalid', hurt
+    assert hurt['additions appended'] == [('Active', ['Waiting'])], hurt
+    assert hurt['stamped text edited'] == [('Invalid', ['Invalid'])], hurt
+    assert hurt['prefix sort'][0][0] == 'Invalid', hurt
+    # Finished work keeps its result while new steps are on hold.
+    done = [row for row, (_, _, expected, _) in enumerate(cases, 2) if expected in ('Done', 'Stopped', 'Returned', 'Blocked')]
+    assert done and all(result['Requests'].cell(row, 2).value == cases[row-2][2] for row in done), 'finished kept'
     warning = home_value(result, ('Row check', '列序檢查'))
     assert result['Settings']['B11'].value > 0 and str(int(result['Settings']['B11'].value)) in warning, warning
     assert 'on hold' in warning or '暫停' in warning, warning

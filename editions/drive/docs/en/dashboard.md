@@ -88,7 +88,7 @@ Edit only dashboard/src, then run `node dashboard/build.mjs` to regenerate apps-
 - On 2026-12-19 a personal deployment was tested live with one account: with only the read-only scope, the advanced Sheets service read a fictional test copy and showed a closed request with its details. A second account and revoked access are not yet tested live.
 - Home in the template has no board link. Use a bookmark.
 - The theme choice is not saved. The next visit follows the system setting again.
-- Only schema_version 3 (0.5.0) copies are supported.
+- Only schema_version 3 (0.5.x) copies are supported.
 - Each refresh reads the full ranges. There are no performance figures for large sheets yet; this will be measured in a future update.
 - It does not update by itself. Choose Refresh.
 
