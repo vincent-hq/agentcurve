@@ -12,6 +12,11 @@
       "new": "若無待收件委託，改巡檢 Jobs 中指派給自己且 Ready 的步驟並依 Worker 規則執行；若完成該步驟後委託變為 Returned 或 Blocked，可於同一輪接續完成回報。無新回件也無待辦則告知進度。"
     },
     {
+      "cell": "Rules!B12",
+      "old": "只給 Active、已連線、非總管的成員派新工作。",
+      "new": "只給 Active、已連線的成員派新工作，總管也可承辦步驟。"
+    },
+    {
       "cell": "Jobs!K2",
       "old": "Settings!$B$12)=1,OR(rownum<=VALUE(Settings!$B$13),INDEX(D:D,rownum)<>Settings!$B$12),IF(COUNTIF(",
       "new": "Settings!$B$12)=1,IF(COUNTIF("
@@ -32,6 +37,11 @@
       "cell": "Rules!B7",
       "old": "on “AC Check in”. Otherwise report progress.",
       "new": "on “AC Check in”. If no request is waiting for collection, check Jobs for your own Ready step and follow Worker; if finishing that step makes the request Returned or Blocked, you may close and report it in the same check. Otherwise report progress."
+    },
+    {
+      "cell": "Rules!B12",
+      "old": "Assign only to connected Active workers.",
+      "new": "Assign only to connected Active members, including the lead."
     },
     {
       "cell": "Jobs!K2",
