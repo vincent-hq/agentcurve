@@ -7,8 +7,8 @@ AgentCurve has two layers of control. Keep them apart when you decide who sees w
 Each member has `can_read` and `can_write` patterns in the [roster](../../agents/roster.json). Anything not listed is refused. `*` never crosses a folder. On top of the grants, `scripts/ac.py` applies the protocol:
 
 - A worker reads only requests that assign it a job, plus the earlier deliveries a Sequence job needs. It can add only `outputs/<own ID>/<job ID>.json`, once, for a Ready job.
-- The lead reads and writes only the plans and reports it is granted. It cannot deliver work.
-- The owner manages the roster, settings, scripts, rules, workflows and acceptance. `scripts/check.py` rejects grants on those paths, grants to another member's outputs, a worker writing requests, a lead writing outputs and a second lead.
+- The lead reads and writes only the plans, reports and its own assigned outputs (`outputs/<lead ID>/*.json`) it is granted. It cannot write another member's outputs.
+- The owner manages the roster, settings, scripts, rules, workflows and acceptance. `scripts/check.py` rejects grants on those paths, grants to another member's outputs, a worker writing requests or reports, a lead writing legacy `tasks/` outputs and a second lead.
 - Paths containing `..`, absolute paths and symbolic links are refused. A delivery or report is never overwritten.
 - Tools refuse to run while the roster or settings have uncommitted changes. `verify-change --base REF` judges a change with the roster at the trusted base, so a change cannot approve itself by adding grants. Only additions of assigned files pass. Edits to history and owner-managed files are refused for everyone except the owner.
 - An `observer` duty gives read-only access. See the [example team](../../examples/team/roster.json).

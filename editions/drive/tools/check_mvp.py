@@ -397,7 +397,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert ('Accept requests' if english else '日常接受') in managed['Team']['E3'].value and ('Take only' if english else '只接自己') in managed['Team']['E2'].value
     assert managed['Requests']['B6'].value == 'Done'
     assert [managed['Jobs']['K'+str(last+i)].value for i in range(6)] == [
-        'Returned','Pending','Invalid','Invalid','Invalid','Returned']
+        'Returned','Pending','Invalid','Invalid','Returned','Returned']
     settings['B14'] = 'Active'
     settings['B15'] = 'Active'
     resumed = recalc(path, 'resumed.xlsx')

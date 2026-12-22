@@ -1,0 +1,57 @@
+{
+  "from": "0.5.1",
+  "zh-TW": [
+    {
+      "cell": "Rules!B5",
+      "old": "成員可重複。填 B 委託編號",
+      "new": "成員可重複，總管本人也可排入步驟；若整件工作只有總管自己能完成，直接回覆即可，不必開單。填 B 委託編號"
+    },
+    {
+      "cell": "Rules!B7",
+      "old": "無新回件則告知進度。",
+      "new": "若無待收件委託，改巡檢 Jobs 中指派給自己且 Ready 的步驟並依 Worker 規則執行；若完成該步驟後委託變為 Returned 或 Blocked，可於同一輪接續完成回報。無新回件也無待辦則告知進度。"
+    },
+    {
+      "cell": "Rules!B12",
+      "old": "只給 Active、已連線、非總管的成員派新工作。",
+      "new": "只給 Active、已連線的成員派新工作，總管也可承辦步驟。"
+    },
+    {
+      "cell": "Jobs!K2",
+      "old": "Settings!$B$12)=1,OR(rownum<=VALUE(Settings!$B$13),INDEX(D:D,rownum)<>Settings!$B$12),IF(COUNTIF(",
+      "new": "Settings!$B$12)=1,IF(COUNTIF("
+    },
+    {
+      "cell": "Team!E2",
+      "old": "依 Rules 派工並收件回覆原對話。",
+      "new": "依 Rules 派工、執行指派給自己的步驟並收件回覆原對話。"
+    }
+  ],
+  "en": [
+    {
+      "cell": "Rules!B5",
+      "old": "D with worker ID and E with assignment. Workers may repeat.",
+      "new": "D with member ID and E with assignment. Members may repeat, including the lead; if only the lead is needed for the whole task, answer directly without opening a request."
+    },
+    {
+      "cell": "Rules!B7",
+      "old": "on “AC Check in”. Otherwise report progress.",
+      "new": "on “AC Check in”. If no request is waiting for collection, check Jobs for your own Ready step and follow Worker; if finishing that step makes the request Returned or Blocked, you may close and report it in the same check. Otherwise report progress."
+    },
+    {
+      "cell": "Rules!B12",
+      "old": "Assign only to connected Active workers.",
+      "new": "Assign only to connected Active members, including the lead."
+    },
+    {
+      "cell": "Jobs!K2",
+      "old": "Settings!$B$12)=1,OR(rownum<=VALUE(Settings!$B$13),INDEX(D:D,rownum)<>Settings!$B$12),IF(COUNTIF(",
+      "new": "Settings!$B$12)=1,IF(COUNTIF("
+    },
+    {
+      "cell": "Team!E2",
+      "old": "Accept requests, dispatch and return results in this chat.",
+      "new": "Accept requests, dispatch, handle jobs assigned to you and return results in this chat."
+    }
+  ]
+}

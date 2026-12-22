@@ -17,11 +17,11 @@
 
 | 誰 | 指令 | 用途 |
 | --- | --- | --- |
-| 任何成員 | `python3 -B scripts/ac.py --workspace . checkin --as 代號` | AC 開工：唯讀巡檢一次。承辦者看到第一個 Ready 的工作，總管看到待收件的委託。 |
+| 任何成員 | `python3 -B scripts/ac.py --workspace . checkin --as 代號` | AC 開工：唯讀巡檢一次。承辦者看到第一個 Ready 的工作；總管看到待收件的委託或指派給自己且 Ready 的工作。 |
 | 總管 | `dispatch --as duet --plan plan.json` | 一次寫入完整委託，格式見[計畫範例](../../examples/team/plan.json)。簡單的委託可用 `--request`、`--source`、`--constraints`、`--mode` 和多個 `--job 代號 任務`。改稿加 `--revises R001`。 |
-| 承辦者 | `read --as 代號 --job R001-2` | 顯示原始需求、自己的任務，Sequence 時另含前面步驟的交付。不顯示其他內容。委託不是 Active 時拒絕。 |
-| 承辦者 | `deliver --as 代號 --job R001-2 --output 成果 --rationale 依據 --open-questions 未決事項` | 新增一次交付。長篇成果用 `--output-file`。沒有內容就寫 None。 |
-| 承辦者 | `block --as 代號 --job R001-2 --reason 原因` | 記錄無法完成的原因。 |
+| 承辦者、總管 | `read --as 代號 --job R001-2` | 顯示原始需求、自己的任務，Sequence 時另含前面步驟的交付。不顯示其他內容。委託不是 Active 時拒絕。 |
+| 承辦者、總管 | `deliver --as 代號 --job R001-2 --output 成果 --rationale 依據 --open-questions 未決事項` | 新增一次交付。長篇成果用 `--output-file`。沒有內容就寫 None。 |
+| 承辦者、總管 | `block --as 代號 --job R001-2 --reason 原因` | 記錄無法完成的原因。 |
 | 總管 | `collect --as duet --request R001`，再 `report --as duet --request R001 --summary 報告` | 讀取所有交付，再以 Done 或 Stopped 結案。 |
 | observer、總管 | `summary --as 代號 --request R001` | 閱讀被授權的報告。observer 看不到其他內容。 |
 | 任何成員 | `status --as 代號` | 查看自己有權看的進度。 |

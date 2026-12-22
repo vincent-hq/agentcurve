@@ -133,14 +133,22 @@ def cmd_checkin(ws, args):
     for rid in ws.request_ids():
         if not ws.can(actor, "read", "requests/%s.json" % rid):
             continue
-        _, progress, _, states = ws.state(rid)
+        request, progress, _, states = ws.state(rid)
         if ws.problems(rid):
             show_problems(ws, rid)
             found = True
         elif progress in ("Returned", "Blocked"):
             say("Collect: %s is %s. Next: collect --request %s" % (rid, progress, rid))
             found = True
-        elif progress in ("Active", "Invalid"):
+        elif progress == "Active":
+            ready = [job["id"] for job, state in zip(workflow.job_list(request), states)
+                     if job.get("agent") == actor and state == "Ready"]
+            if ready:
+                say("Ready: %s. Next: read --job %s" % (ready[0], ready[0]))
+            else:
+                say("%s: %s (%s)" % (rid, progress, ", ".join(states)))
+            found = True
+        elif progress == "Invalid":
             say("%s: %s (%s)" % (rid, progress, ", ".join(states)))
             found = True
     if not found:
@@ -182,7 +190,7 @@ def cmd_dispatch(ws, args):
             require(isinstance(job, dict), "Each job must be an object")
             agent, task = job.get("agent"), job.get("assignment")
             require(isinstance(agent, str) and workflow.registered(ws.roster, agent),
-                    "Not a connected worker: %s" % agent)
+                    "Not a connected member: %s" % agent)
             require(workflow.filled(task), "Missing assignment for step %d" % n)
             item = {"id": "%s-%d" % (rid, n), "agent": agent, "assignment": task}
             if workflow.filled(job.get("role")):
@@ -218,7 +226,7 @@ def cmd_dispatch(ws, args):
 
 def own_job(ws, actor, jid, states_ok):
     member = ws.member(actor)
-    require(member.get("duty") == "worker", "%s is not a worker" % actor)
+    require(member.get("duty") in ("worker", "lead"), "%s is not a working member" % actor)
     request, progress, jobs, states, index = ws.find_job(jid)
     job = jobs[index]
     require(job.get("agent") == actor, "%s is assigned to %s, not %s" % (jid, job.get("agent"), actor))
@@ -339,7 +347,7 @@ def correction_open(ws, request, jobs, index, reported=None):
 def cmd_correct(ws, args):
     """Add a correction record for a written but wrong delivery. Never replaces a file."""
     actor = args.actor
-    require(ws.member(actor).get("duty") == "worker", "%s is not a worker" % actor)
+    require(ws.member(actor).get("duty") in ("worker", "lead"), "%s is not a working member" % actor)
     request, progress, jobs, states, index = ws.find_job(args.job)
     job = jobs[index]
     rid = request["id"]

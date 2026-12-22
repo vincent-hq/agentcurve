@@ -92,7 +92,7 @@ If you would rather check progress on one screen, deploy the [read-only handoff 
 
 > Have Dots outline the post, Research-04 research it, Dots write the draft, Review-05 review it and Dots revise it. Bring me the result without publishing.
 
-All five steps share one request ID. Workers can return for later steps. Sequence runs in order by default. Ask for Parallel only for independent work. For changes after dispatch, open a new request referencing the original ID.
+All five steps share one request ID. Members (including the lead) can return for later steps. Sequence runs in order by default. Ask for Parallel only for independent work. For changes after dispatch, open a new request referencing the original ID.
 
 Members, requests and jobs are appended. Formulas extend automatically. The lead adds rows at the bottom when needed. If the connector can only edit existing cells, add rows at the bottom of that tab yourself. Preserve IDs by keeping rows in order. Never delete, insert between records or overwrite formulas. Google Sheets capacity and provider quotas still apply.
 

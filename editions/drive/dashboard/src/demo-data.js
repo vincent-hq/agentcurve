@@ -120,7 +120,7 @@ var AgentCurveDemo = (function () {
     if (scenario === 'long') {
       team[2][3] = LONG[lang] || LONG['zh-TW'];
     }
-    var settings = [H.Settings, ['product', 'AgentCurve'], ['edition', 'drive'], ['version', '0.5.1'],
+    var settings = [H.Settings, ['product', 'AgentCurve'], ['edition', 'drive'], ['version', '0.5.2'],
       ['schema_version', scenario === 'schema' ? '2' : '3'], ['locale', lang], ['release_date', '2026-12-19'],
       ['latest_template', ''], ['copy_template', ''], ['release_notes', ''], ['row_mismatches', String(mismatches)]];
     if (scenario === 'empty') team = [H.Team].concat(D.team.slice(0, 4).map(function (r) { return [r[0], r[1], '', '']; }));

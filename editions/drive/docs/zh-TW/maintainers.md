@@ -33,17 +33,17 @@ python3 tools/check_mvp.py cases.xlsx
 
 ## 發布新版
 
-兩種語言共用 [release.json](../../release.json)。同步更新語意化版號、發布日期與兩種語言的摘要。資料欄位或解讀方式改變時才遞增 schema_version。Home 會引用 Settings 的儲存格，請保留欄位名稱與順序。發布前核對兩份預覽與複製連結。既有母版只更新必要範圍，保留原網址。0.5.x 使用 schema_version 3。0.5.1 只更新公式與規則：既有 0.5.0 副本可就地替換 Requests K2、N2，Jobs C2、N2，Rules 與 Home 列序檢查文字，既有戳記仍然有效。更早的版本請保留舊表查閱，在新副本重新連接。
+兩種語言共用 [release.json](../../release.json)。同步更新語意化版號、發布日期與兩種語言的摘要。資料欄位或解讀方式改變時才遞增 schema_version。Home 會引用 Settings 的儲存格，請保留欄位名稱與順序。發布前核對兩份預覽與複製連結。既有母版只更新必要範圍，保留原網址。0.5.x 使用 schema_version 3。0.5.2 開放總管承辦步驟，只更新 Rules B5、B7、B12、Jobs K2 與 Team E2，新舊文字片段記在 tools/updates.json。0.5.1 只更新公式與規則：既有 0.5.0 副本可就地替換 Requests K2、N2，Jobs C2、N2，Rules 與 Home 列序檢查文字，既有戳記仍然有效。更早的版本請保留舊表查閱，在新副本重新連接。
 
 ## Management v1
 
 兩版範本在既有 schema 3 上增加選用的管理規則。只在 Rules A10 為 Management v1、Settings A12:A13 分別為 current_lead 及 closed_through 時啟用。既有團隊先核對原始範本與公式。管理升級應以單次批次更新處理指定範圍，絕不可對現有副本執行整份 sheets_batch。
 
-- B12 初始引用 Team A2，交接時由候任最後寫入唯一總管代號。B13 是交接前最後一筆已結清 Jobs 列號。原列序與舊戳記不變。Jobs K 依交接邊界排除現任總管接新工作。
+- B12 初始引用 Team A2，交接時由候任最後寫入唯一總管代號。B13 是交接前最後一筆已結清 Jobs 列號。原列序與舊戳記不變。Jobs K 不排除總管，現任總管可承辦指派給自己的步驟。
 - Settings 第 14 列起保留唯一鍵。member:代號 的值是 Active、Paused|N 或 Removed|N，N 是停派前最後一筆 Jobs 的列號。缺鍵視為 Active。不可清除歷史成員的連線欄或改代號。
 - op:列號:動作:代號:參數 記錄一次操作。只追加，不重用。原生排程由本人驗證後回報。擴充動作時同步維護允許清單、參數、執行者、重試與回報規則。多方同時寫入仍須由 Agent 依規則序列化，寫前重讀、寫後核對，衝突就停止。
 - Rules A16:B19 分別記錄協作成員初始化、總管首次派工、連線與重連。精靈只傳送角色、任務、巡檢週期與副本網址。舊版升級公式只放在選用附件，不得併入剪貼簿指令。
-- Rules A20:B22 規範對話綁定、原生排程核對及派工提醒。測試相同代號分屬兩份副本，刪除其中一個排程後在該副本手動喚醒，確認另一份不變。舊管理副本僅能在既有規則（自 `Rules A10` 起）與目前版前 6、10 或 13 列逐格相符時補齊缺少的尾段，禁止覆寫既有管理資料。
+- Rules A20:B22 規範對話綁定、原生排程核對及派工提醒。測試相同代號分屬兩份副本，刪除其中一個排程後在該副本手動喚醒，確認另一份不變。舊管理副本僅能在既有規則（自 `Rules A10` 起）與目前版前 6、10 或 13 列逐格相符（片段的新舊文字視為相同）時補齊缺少的尾段。前一版的副本另依 tools/updates.json 逐格替換片段：舊片段須恰好出現一次，已有新片段就略過，其他情況停止。禁止覆寫既有管理資料。
 - Team D 格式為「本次 UTC 時間 | 實際分鐘數 | 自動巡檢 UTC 時間 | OK 或 Unknown | 動作」。時間格式 YYYY-MM-DDTHH:mm:ssZ。自動時間初值為驗證啟用時間，只在自動巡檢成功或明確重啟後刷新。儀表板以讀取時間比較，無法驗證時不推測平台狀態。
-- 規則來源為 tools/management.zh-TW.json 和 tools/management.en.json。執行 `node tools/management_kit.mjs zh-TW` 和 `node tools/management_kit.mjs en`，分別匯出精靈的 management.json 和 management-en.json，核對網站副本一致。修改看板後同步更新網站提供的 Code.gs.txt 與 Index.html.txt。
+- 規則來源為 tools/management.zh-TW.json 和 tools/management.en.json。執行 `node tools/management_kit.mjs zh-TW` 和 `node tools/management_kit.mjs en`，分別匯出精靈的 management.json 和 management-en.json，核對網站副本一致。片段與目前範本不符時指令會失敗，發布新版時請一併更新 tools/updates.json。修改看板後同步更新網站提供的 Code.gs.txt 與 Index.html.txt。
 - 發布前在測試副本以兩個已授權 Agent 驗證停派、復工、停止與恢復巡檢、單一總管交接，並核對舊工作和補件。離線重算只驗證公式，無法驗證各平台實際執行排程。

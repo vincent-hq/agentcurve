@@ -159,12 +159,23 @@ class Ops(unittest.TestCase):
     def test_only_lead_dispatches_registered_workers(self):
         self.ac("dots", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
                 "--job", "muse", "x", ok=False)
-        for agent in ("duet", "nobody", "owner"):
+        for agent in ("nobody", "owner"):
             self.ac("duet", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
                     "--job", agent, "x", ok=False)
         self.ac("duet", "dispatch", "--request", "x", "--source", "", "--constraints", "x",
                 "--job", "muse", "x", ok=False)
         self.assertFalse(list((self.root / "requests").glob("R*.json")))
+
+    def test_lead_can_work_assigned_jobs(self):
+        self.dispatch(jobs=(("dots", "Find leads"), ("duet", "Verify and draft"), ("muse", "Review")))
+        self.deliver("dots", "R001-1", output="Lead list")
+        self.assertIn("Ready: R001-2", self.ac("duet", "checkin"))
+        self.assertIn("Upstream R001-1 by dots", self.ac("duet", "read", "--job", "R001-2"))
+        self.deliver("duet", "R001-2", output="Verified drafts")
+        self.deliver("muse", "R001-3", output="Approved copy")
+        self.assertIn("Collect: R001 is Returned", self.ac("duet", "checkin"))
+        self.ac("duet", "report", "--request", "R001", "--summary", "All three steps done")
+        self.assertIn("R001  Done", self.ac("duet", "status", "--request", "R001"))
 
     def test_read_only_members(self):
         shutil.copy(self.root / "examples/team/roster.json", self.root / "agents/roster.json")
@@ -298,7 +309,7 @@ class Ops(unittest.TestCase):
             ("muse", "can_write", "outputs/dots/*.json"),
             ("muse", "can_write", "requests/*.json"),
             ("muse", "can_write", "agents/roster.json"),
-            ("duet", "can_write", "outputs/duet/*.json"),
+            ("duet", "can_write", "outputs/dots/*.json"),
             ("muse", "can_read", "outputs/../secret.json"),
             ("muse", "can_read", "config/owner.json"),
             ("muse", "can_write", "outputs/muse/../../x.json"),
