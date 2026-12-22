@@ -40,7 +40,7 @@ home.splice(0,14,...[
  ['擴充團隊','告訴總管想新增哪位 Agent。把總管回覆的完整設定指令貼到新成員的專屬對話，等它確認連線。']
 ]);
 const common='固定使用此對話。每次排程或我單獨傳送「AC 開工」時巡檢一次，先讀下列私人表的 Rules 和 Settings，先辦本人待處理管理操作，再按目前角色行動。以固定代號認人，角色依 Settings 的 current_lead，停用後不得自行重建排程。依使用者委託與總管指派使用自己的工具和權限，總管指定的檔案可直接讀寫，回報實際結果。團隊表為 ';
-const cadence = 'IF(TRIM(@B)="Claude Duet","1 小時",IF(TRIM(@B)="ChatGPT Dots","30 分鐘",IF(TRIM(@B)="Grok Bot","5 分鐘","10 分鐘")))';
+const cadence = 'IF(ISNUMBER(SEARCH("Duet",@B)),"1 小時",IF(ISNUMBER(SEARCH("Dots",@B)),"30 分鐘",IF(ISNUMBER(SEARCH("Grok",@B)),"5 分鐘","10 分鐘")))';
 const setup='現在先讀 Rules 和 Settings，確認本人代號及接單狀態。若已登記則沿用實際模式，不因重連擅自重啟排程。若為 Removed 先請總管恢復。首次連接時依規則在 Team 登記。若我說「不要排程」就只用手動模式，否則建立原生巡檢排程（依我的指定頻率，預設每 "&'+cadence+'&"一次），完整帶入本表網址、代號及以上巡檢規則。已有排程勿重建。若不支援或需另確認就改用手動巡檢。回報實際模式與下次時間。';
 rules.splice(1,8,...[
  ['All','核對 Home!B3 與網址的檔案 ID 相同，Team 的平台與代號符合。首次確認可讀寫後只填自己 Team 列的 C 為 Manual 或 Scheduled（確認排程成功才填後者），D 填首次連線結果。以後每次巡檢更新自己的 D，寫任務碼、動作、回讀狀態或 Idle。無法讀寫就如實回報。停用舊排程後才能換表。'],
