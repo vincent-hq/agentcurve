@@ -184,9 +184,12 @@ def validate_roster(roster, owner):
             elif duty == "notifier":
                 require(path == "notices/*.json", "Notifiers may only write notices/*.json: " + actor)
             elif duty == "lead":
-                require(valid_pattern(path) and path.split("/")[0] in ("requests", "reports")
-                        and path.count("/") == 1 and path.endswith(".json"),
-                        "Leads may only write requests and reports: " + actor)
+                own_output = (valid_pattern(path) and path.startswith("outputs/%s/" % actor)
+                              and path.count("/") == 2 and path.endswith(".json"))
+                lead_doc = (valid_pattern(path) and path.split("/")[0] in ("requests", "reports")
+                            and path.count("/") == 1 and path.endswith(".json"))
+                require(lead_doc or own_output,
+                        "Leads may only write requests, reports and their own outputs: " + actor)
             else:
                 require(False, "Invalid write grant for " + actor)
         for path in reads:

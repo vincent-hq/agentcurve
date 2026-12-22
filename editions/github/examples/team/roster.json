@@ -1,7 +1,7 @@
 [
   {"id":"duet", "duty":"lead", "platform":"Claude", "pickup":"Manual",
    "can_read":["requests/*.json", "outputs/*/*.json", "reports/*.json"],
-   "can_write":["requests/*.json", "reports/*.json"]},
+   "can_write":["requests/*.json", "outputs/duet/*.json", "reports/*.json"]},
   {"id":"dots", "duty":"worker", "role":"planner", "platform":"ChatGPT", "pickup":"Scheduled",
    "can_read":["requests/*.json", "outputs/*/*.json"],
    "can_write":["outputs/dots/*.json", "tasks/*/r*/01-plan.md"]},

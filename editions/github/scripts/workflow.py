@@ -16,9 +16,9 @@ def filled(value):
 
 
 def registered(team, agent):
-    """A worker appears once, is not the lead and has connected (Manual or Scheduled)."""
+    """A working member (worker or lead) appears once and has connected (Manual or Scheduled)."""
     matches = [m for m in team if isinstance(m, dict) and m.get("id") == agent]
-    return (filled(agent) and len(matches) == 1 and matches[0].get("duty") == "worker"
+    return (filled(agent) and len(matches) == 1 and matches[0].get("duty") in ("worker", "lead")
             and matches[0].get("pickup") in PICKUP)
 
 

@@ -550,7 +550,7 @@
   {
    "id": "lead-as-worker",
    "covers": [
-    "unregistered member"
+    "lead as worker"
    ],
    "mode": "Sequence",
    "steps": [
@@ -560,9 +560,40 @@
     ]
    ],
    "expect": {
-    "progress": "Invalid",
+    "progress": "Active",
     "jobs": [
-     "Invalid"
+     "Ready"
+    ]
+   }
+  },
+  {
+   "id": "lead-as-worker-middle-done",
+   "covers": [
+    "lead as worker",
+    "close"
+   ],
+   "mode": "Sequence",
+   "report": true,
+   "steps": [
+    [
+     "dots",
+     "submitted"
+    ],
+    [
+     "lead",
+     "submitted"
+    ],
+    [
+     "muse",
+     "submitted"
+    ]
+   ],
+   "expect": {
+    "progress": "Done",
+    "jobs": [
+     "Returned",
+     "Returned",
+     "Returned"
     ]
    }
   },

@@ -16,7 +16,7 @@ export function column(expr, native, row = 2) {
 
 const request = field => `INDEX(Requests!$${field}:$${field},MATCH(@B,Requests!$A:$A,0))`;
 const count = state => `COUNTIFS(Jobs!$B:$B,@A,Jobs!$C:$C,"${state}")`;
-const registered = 'AND(@D<>"",@D<>Team!$A$2,COUNTIF(Team!$A:$A,@D)=1,OR(COUNTIFS(Team!$A:$A,@D,Team!$C:$C,"Manual")=1,COUNTIFS(Team!$A:$A,@D,Team!$C:$C,"Scheduled")=1))';
+const registered = 'AND(@D<>"",COUNTIF(Team!$A:$A,@D)=1,OR(COUNTIFS(Team!$A:$A,@D,Team!$C:$C,"Manual")=1,COUNTIFS(Team!$A:$A,@D,Team!$C:$C,"Scheduled")=1))';
 const prior = 'COUNTIF(^B,@B)=COUNTIFS(^B,@B,^K,"Returned")';
 // DR-01: while any stamped row disagrees with its fingerprint (Settings!B11), nothing is released.
 export const ROW_CHECK = 'Settings!$B$11';

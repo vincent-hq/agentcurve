@@ -17,11 +17,11 @@ Run from the workspace root. `--workspace` is required so the tools never depend
 
 | Who | Command | What it does |
 | --- | --- | --- |
-| Anyone | `python3 -B scripts/ac.py --workspace . checkin --as ID` | AC Check in: one read-only check. Workers see their first Ready job, the lead sees what to collect. |
+| Anyone | `python3 -B scripts/ac.py --workspace . checkin --as ID` | AC Check in: one read-only check. Workers see their first Ready job; the lead sees what to collect or its own Ready job. |
 | Lead | `dispatch --as duet --plan plan.json` | Writes the complete request once. See the [example plan](../../examples/team/plan.json). Simple plans can use `--request`, `--source`, `--constraints`, `--mode` and repeated `--job ID TEXT`. Add `--revises R001` for a revision. |
-| Worker | `read --as ID --job R001-2` | Shows the original request, your assignment and, in Sequence, the earlier deliveries. Nothing else. Refused unless the request is Active. |
-| Worker | `deliver --as ID --job R001-2 --output TEXT --rationale TEXT --open-questions TEXT` | Adds your delivery once. Use `--output-file` for long work. Write None when there is nothing to say. |
-| Worker | `block --as ID --job R001-2 --reason TEXT` | Records why you cannot finish. |
+| Worker, lead | `read --as ID --job R001-2` | Shows the original request, your assignment and, in Sequence, the earlier deliveries. Nothing else. Refused unless the request is Active. |
+| Worker, lead | `deliver --as ID --job R001-2 --output TEXT --rationale TEXT --open-questions TEXT` | Adds your delivery once. Use `--output-file` for long work. Write None when there is nothing to say. |
+| Worker, lead | `block --as ID --job R001-2 --reason TEXT` | Records why you cannot finish. |
 | Lead | `collect --as duet --request R001` then `report --as duet --request R001 --summary TEXT` | Reads all deliveries, then closes the request as Done or Stopped. |
 | Observer, lead | `summary --as ID --request R001` | Reads a report you are granted. Observers see nothing else. |
 | Anyone | `status --as ID` | Progress you are allowed to see. |
