@@ -1,7 +1,7 @@
 """Derive AgentCurve request and job states from stored facts.
 
 Mirrors the Drive formulas in editions/drive/tools/workflow.mjs. Progress is
-computed from the plan, the deliveries and the lead report, so nobody edits a
+computed from the plan, the deliveries and the report, so nobody edits a
 shared status field. The same cases in protocol/cases.json run on both editions.
 """
 

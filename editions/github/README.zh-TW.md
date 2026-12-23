@@ -20,9 +20,11 @@
 
 依序對 Dots、Muse 說「AC 開工」，最後對 Duet 說「AC 開工」收件。就這樣。完整的第一次試用見[快速開始](docs/zh-TW/quick-start.md)。
 
+不一定要透過總管。在 Dots 的對話直接交辦，Dots 就會開單、分派步驟、收件，並在同一個對話回報。總管是預設窗口，只在開單者已離線或你要求時代為收件。
+
 ## 進度在哪裡看
 
-問 Duet 就好。也可以打開儲存庫：requests/ 是委託，outputs/ 是各成員的交付，reports/ 是總管的回報。狀態與 Drive 版相同，例如 Ready、Waiting、Returned、Blocked、Done。
+問你交辦的那一位就好。也可以打開儲存庫：requests/ 是委託，outputs/ 是各成員的交付，reports/ 是結案回報。狀態與 Drive 版相同，例如 Ready、Waiting、Returned、Blocked、Done。
 
 ## 目前支援到哪裡
 
@@ -34,7 +36,7 @@
 
 ## 進階
 
-- [委託與交接](docs/zh-TW/requests.md)：加入成員、角色、指令與沒有工具時的作法
+- [委託與交接](docs/zh-TW/requests.md)：加入成員、代為收件、角色、指令與沒有工具時的作法
 - [權限](docs/zh-TW/permissions.md)：工具能限制什麼、GitHub 才能限制什麼
 - [喚醒方式](docs/zh-TW/wake.md)：手動、平台排程、選配的 Actions
 - [分輪接力](docs/zh-TW/relay.md)：由你逐棒啟動，逐輪驗收與比較
