@@ -362,7 +362,7 @@ var AgentCurveText = (function () {
     readAt: '讀取於 {t}', reading: '讀取中', refresh: '重新讀取', refreshing: '讀取中…',
     nav: {queue: '待處理', flow: '交接進度', results: '成果', team: '團隊'},
     summaryNext: '下一步：對 {agent} 說「{phrase}」', summaryHeld: '列序不符，新步驟暫停中',
-    summaryNone: '目前沒有人需要你喚醒', summaryCounts: '{a} 件需處理 · {c} 件待總管收件 · {r} 件可接手 · {d} 筆已有成果',
+    summaryNone: '目前沒有人需要你喚醒', summaryCounts: '{a} 件需處理 · {c} 件待收件 · {r} 件可接手 · {d} 筆已有成果',
     phrase: 'AC 開工',
     copy: '複製「{phrase}」', copied: '已複製，貼到 {agent} 的對話', copyFail: '無法自動複製，請選取上方文字',
     sayTo: '對 {agent} 說', notAuto: '只複製文字，不會替你啟動 Agent。',
@@ -377,24 +377,24 @@ var AgentCurveText = (function () {
       notConnected: ['{agent} 尚未連接', '請在 Home 複製 {agent} 的設定文字，貼到該成員的固定對話。'],
       invalidJob: ['{job} 的派工資料不完整', '請 {agent} 查明缺少的欄位，避免重送。'],
       badPlan: ['{req} 的派工資料不完整或戳記不符', '請 {agent} 查明缺少的欄位，避免重送。'],
-      badReport: ['{req} 的總管回報不符規則', '請 {agent} 查明回報欄位，不要重新派工。'],
+      badReport: ['{req} 的回報不符規則', '請 {agent} 查明回報欄位，不要重新派工。'],
       blockedRequest: ['{req} 停在 {job}', '請 {agent} 收件並說明受阻原因。'],
-      blockedJob: ['{job} 受阻，後續步驟停住', '原因在詳情。總管收件後會回報，必要時請本人另開新委託。'],
-      parallelBlocked: ['{job} 受阻，其他平行步驟照常進行', '全部結束後由總管一併收件。'],
+      blockedJob: ['{job} 受阻，後續步驟停住', '原因在詳情。開單者收件後會回報，必要時請本人另開新委託。'],
+      parallelBlocked: ['{job} 受阻，其他平行步驟照常進行', '全部結束後由開單者一併收件。'],
       returned: ['{req} 全部交回', '請 {agent} 收件並整理成果。'],
       ready: ['{job} 輪到 {agent}', '']
     },
-    flowTitle: '交接進度', flowEmpty: '還沒有委託。在總管的對話說出需求，派工後會出現在這裡。',
+    flowTitle: '交接進度', flowEmpty: '還沒有委託。在任一位已連線成員的對話說出需求，派工後會出現在這裡。',
     flowNoneOpen: '目前沒有進行中的委託，已結案的成果在下方。',
     closedTitle: '已結案的成果 · {n} 筆', openResult: '查看成果', mode: {Sequence: '依序', Parallel: '平行'},
     steps: '{n} 步', open: '查看成果與詳情', close: '收起詳情', openPlan: '查看詳情',
-    lead: '總管', counted: {Jobs: '原稿', fix: '補件 {n}', Conflict: '補件衝突'},
+    lead: '總管', assignedBy: '開單者', counted: {Jobs: '原稿', fix: '補件 {n}', Conflict: '補件衝突'},
     original: '原稿不計', noAgent: '未登記成員',
     stateHint: {Ready: '可接手', Waiting: '等前一步', Returned: '已交回', Blocked: '受阻', Invalid: '需修正'},
-    progressHint: {Draft: '總管尚未送出', Invalid: '需修正', Active: '進行中', Blocked: '受阻待收件', Returned: '待總管收件', Done: '已完成', Stopped: '已停止'},
+    progressHint: {Draft: '尚未送出', Invalid: '需修正', Active: '進行中', Blocked: '受阻待收件', Returned: '待收件', Done: '已完成', Stopped: '已停止'},
     detail: {
       loading: '讀取詳情中…', failed: '詳情讀取失敗，請重新讀取。', gone: '這筆委託已不在表中，請重新讀取。',
-      request: '原始委託', source: '來源與版本', constraints: '限制', report: '總管回報', noReport: '總管尚未回報。',
+      request: '原始委託', source: '來源與版本', constraints: '限制', report: '回報', noReport: '尚未回報。',
       output: '成果', rationale: '依據', questions: '未決事項', reason: '補件原因', links: '連結',
       notYet: '尚未交回', linkNote: '只列出 https 連結，開啟前請確認網域。'
     },
@@ -407,7 +407,7 @@ var AgentCurveText = (function () {
       network: '無法連線。請確認網路後重新讀取。',
       denied: '你的帳號無法讀取這份副本。可能尚未授權或已被移除權限。',
       notfound: '找不到這份副本。可能已刪除或網址錯誤。',
-      schema: '這份試算表不是相容的 AgentCurve for Drive 0.5 副本（{why}）。',
+      schema: '這份試算表不是相容的 AgentCurve for Drive 0.5 或 0.6 副本（{why}）。',
       master: '這是公開母版。請建立私人副本，再填入副本網址。',
       invalidUrl: '請貼上 Google 試算表網址或檔案 ID。',
       unknown: '讀取時發生錯誤。請稍後重新讀取。',
@@ -428,11 +428,11 @@ var AgentCurveText = (function () {
     readAt: 'Read at {t}', reading: 'Reading', refresh: 'Refresh', refreshing: 'Reading…',
     nav: {queue: 'Needs you', flow: 'Handoffs', results: 'Results', team: 'Team'},
     summaryNext: 'Next: say “{phrase}” to {agent}', summaryHeld: 'Rows out of order. New steps are on hold',
-    summaryNone: 'Nobody is waiting for you to wake them', summaryCounts: '{a} need a fix · {c} for the lead · {r} ready · {d} with results',
+    summaryNone: 'Nobody is waiting for you to wake them', summaryCounts: '{a} need a fix · {c} to collect · {r} ready · {d} with results',
     phrase: 'AC Check in',
     copy: 'Copy “{phrase}”', copied: 'Copied. Paste it into the {agent} chat', copyFail: 'Could not copy. Select the text above.',
     sayTo: 'Say to {agent}', notAuto: 'Copies text only. Nothing starts an agent for you.',
-    queueTitle: 'Needs you', queueEmpty: 'No step is blocked, waiting for the lead or ready to pick up.',
+    queueTitle: 'Needs you', queueEmpty: 'No step is blocked, waiting to be collected or ready to pick up.',
     queueEmptyStale: 'Nothing needed you at the last read. The latest read failed, so the current state is unknown.',
     kinds: {rowcheck: 'On hold', invalid: 'Fix', blocked: 'Blocked', collect: 'Collect', ready: 'Ready'},
     reasons: {
@@ -443,24 +443,24 @@ var AgentCurveText = (function () {
       notConnected: ['{agent} is not connected', 'Copy the setup text for {agent} in Home into that member’s chat.'],
       invalidJob: ['{job} is missing dispatch data', 'Ask {agent} to find the missing field without resending.'],
       badPlan: ['{req} has incomplete dispatch data or stamps', 'Ask {agent} to find the missing field without resending.'],
-      badReport: ['{req} has a malformed lead report', 'Ask {agent} to check the report fields without redispatching.'],
+      badReport: ['{req} has a malformed report', 'Ask {agent} to check the report fields without redispatching.'],
       blockedRequest: ['{req} stopped at {job}', 'Ask {agent} to collect it and explain the block.'],
-      blockedJob: ['{job} is blocked and later steps wait', 'The reason is in the details. The lead will report after collecting.'],
-      parallelBlocked: ['{job} is blocked. Other parallel steps continue', 'The lead collects everything once all steps end.'],
+      blockedJob: ['{job} is blocked and later steps wait', 'The reason is in the details. The member who opened the request will report after collecting.'],
+      parallelBlocked: ['{job} is blocked. Other parallel steps continue', 'The member who opened the request collects everything once all steps end.'],
       returned: ['{req} is fully returned', 'Ask {agent} to collect and summarise the results.'],
       ready: ['{job} is ready for {agent}', '']
     },
-    flowTitle: 'Handoffs', flowEmpty: 'No requests yet. Tell your lead what you need in chat. Dispatched work appears here.',
+    flowTitle: 'Handoffs', flowEmpty: 'No requests yet. Tell any connected member what you need in chat. Dispatched work appears here.',
     flowNoneOpen: 'No request is in progress. Closed results are below.',
     closedTitle: 'Closed with results · {n}', openResult: 'Open results', mode: {Sequence: 'Sequence', Parallel: 'Parallel'},
     steps: '{n} steps', open: 'Open results and details', close: 'Hide details', openPlan: 'Open details',
-    lead: 'Lead', counted: {Jobs: 'Original', fix: 'Fix {n}', Conflict: 'Fix conflict'},
+    lead: 'Lead', assignedBy: 'Assigned by', counted: {Jobs: 'Original', fix: 'Fix {n}', Conflict: 'Fix conflict'},
     original: 'Original not counted', noAgent: 'Unknown member',
     stateHint: {Ready: 'Can pick up', Waiting: 'Waits for previous', Returned: 'Delivered', Blocked: 'Blocked', Invalid: 'Needs a fix'},
-    progressHint: {Draft: 'Not sent yet', Invalid: 'Needs a fix', Active: 'In progress', Blocked: 'Blocked, lead to collect', Returned: 'Lead to collect', Done: 'Done', Stopped: 'Stopped'},
+    progressHint: {Draft: 'Not sent yet', Invalid: 'Needs a fix', Active: 'In progress', Blocked: 'Blocked, to collect', Returned: 'To collect', Done: 'Done', Stopped: 'Stopped'},
     detail: {
       loading: 'Reading details…', failed: 'Could not read the details. Refresh and try again.', gone: 'This request is no longer in the sheet. Refresh.',
-      request: 'Original request', source: 'Source and version', constraints: 'Constraints', report: 'Lead report', noReport: 'The lead has not reported yet.',
+      request: 'Original request', source: 'Source and version', constraints: 'Constraints', report: 'Report', noReport: 'No report yet.',
       output: 'Result', rationale: 'Rationale', questions: 'Open questions', reason: 'Correction reason', links: 'Links',
       notYet: 'Not delivered yet', linkNote: 'Only https links are listed. Check the domain before opening.'
     },
@@ -473,7 +473,7 @@ var AgentCurveText = (function () {
       network: 'No connection. Check your network and refresh.',
       denied: 'Your account cannot read this copy. Access may not be granted or was removed.',
       notfound: 'This copy cannot be found. It may be deleted or the URL is wrong.',
-      schema: 'This sheet is not a compatible AgentCurve for Drive 0.5 copy ({why}).',
+      schema: 'This sheet is not a compatible AgentCurve for Drive 0.5 or 0.6 copy ({why}).',
       master: 'This is the public template. Make a private copy and enter its URL.',
       invalidUrl: 'Paste a Google Sheets URL or file ID.',
       unknown: 'Something went wrong while reading. Refresh later.',
@@ -510,7 +510,8 @@ var AgentCurveModel = (function () {
   'use strict';
 
   var SCHEMA = '3';
-  // Only these columns are read. Setup text (Team E) and stamps (M:N) are skipped.
+  // Only these columns are used. Setup text (Team E) and stamps (M:N) are ignored.
+  // Requests O (Assigned by) exists from 0.6.0 on and is read only when present.
   var HEADERS = {
     Team: ['Agent ID', 'Platform', 'Pickup', 'Last check'],
     Requests: ['Request ID', 'Progress', 'Original request', 'Source and version', 'Constraints', 'Mode',
@@ -522,6 +523,7 @@ var AgentCurveModel = (function () {
     Settings: ['Key', 'Value']
   };
   var RANGES = {Team: 'Team!A1:D', Requests: 'Requests!A1:L', Jobs: 'Jobs!A1:L', Fixes: 'Fixes!A1:K', Settings: 'Settings!A1:B'};
+  var OPENER = {header: 'Assigned by', index: 14, range: 'Requests!O1:O'};
   var SHEETS = ['Team', 'Requests', 'Jobs', 'Fixes', 'Settings'];
   var PROGRESS = ['Empty', 'Draft', 'Invalid', 'Active', 'Blocked', 'Returned', 'Done', 'Stopped'];
   var JOB_STATES = ['Ready', 'Waiting', 'Returned', 'Blocked', 'Invalid'];
@@ -545,6 +547,10 @@ var AgentCurveModel = (function () {
       if (cell(rows[0], i) !== want[i]) throw new SchemaError('header:' + name + ':' + want[i]);
     }
     return rows.slice(1);
+  }
+  // Who opened a request. Blank, or no such column in older copies, means the lead.
+  function openerOf(raw, row) {
+    return cell(raw.Requests[0], OPENER.index) === OPENER.header ? cell(row, OPENER.index) : '';
   }
   function settingsOf(raw) {
     var out = {}, leadKeys = 0;
@@ -578,11 +584,11 @@ var AgentCurveModel = (function () {
     }
     var requests = rowsOf(raw, 'Requests').filter(function (r) { return cell(r, 0); }).map(function (r) {
       return {id: cell(r, 0), progress: cell(r, 1), request: cell(r, 2), mode: modeOf(cell(r, 5)),
-        dispatch: cell(r, 6), plan: cell(r, 9), jobCount: cell(r, 11), reported: !!(cell(r, 7) || cell(r, 8))};
+        dispatch: cell(r, 6), plan: cell(r, 9), jobCount: cell(r, 11), assignedBy: openerOf(raw, r), reported: !!(cell(r, 7) || cell(r, 8))};
     });
     var jobs = rowsOf(raw, 'Jobs').filter(function (r) { return cell(r, 0); }).map(function (r) {
       return {id: cell(r, 0), requestId: cell(r, 1), state: cell(r, 2), agent: cell(r, 3), assignment: cell(r, 4),
-        delivered: [5, 6, 7, 8, 9].some(function (i) { return cell(r, i) !== ''; }), report: cell(r, 9), counted: cell(r, 11)};
+        delivered: cell(r, 9) !== '', report: cell(r, 9), counted: cell(r, 11)};
     });
     var fixes = rowsOf(raw, 'Fixes').filter(function (r) { return cell(r, 0); }).map(function (r) {
       return {jobId: cell(r, 0), attempt: cell(r, 1), agent: cell(r, 2), status: cell(r, 8), check: cell(r, 9)};
@@ -626,7 +632,7 @@ var AgentCurveModel = (function () {
       return job;
     });
     return {
-      ok: true, id: requestId, progress: cell(req, 1), request: cell(req, 2), source: cell(req, 3),
+      ok: true, id: requestId, assignedBy: openerOf(raw, req), progress: cell(req, 1), request: cell(req, 2), source: cell(req, 3),
       constraints: cell(req, 4), mode: modeOf(cell(req, 5)),
       report: ['Done', 'Stopped'].indexOf(cell(req, 1)) >= 0 ? cell(req, 8) : '',
       jobs: jobs
@@ -681,6 +687,11 @@ var AgentCurveModel = (function () {
     var members = {}, lead = snap.team[0] || null;
     snap.team.forEach(function (m) { members[m.id] = m; });
     if (snap.leadId) lead = members[snap.leadId];
+    // The opener collects its own request. The lead steps in when it cannot.
+    function collector(r) {
+      var m = members[r.assignedBy];
+      return m && connected(m) && m.membership !== 'Removed' ? m : lead;
+    }
     var jobsBy = {};
     snap.jobs.forEach(function (j) { (jobsBy[j.requestId] = jobsBy[j.requestId] || []).push(j); });
     var held = snap.rowMismatches > 0;
@@ -688,7 +699,7 @@ var AgentCurveModel = (function () {
     if (held) items.push({kind: 'rowcheck', reason: 'rowcheck', count: snap.rowMismatches});
     snap.requests.forEach(function (r) {
       var jobs = jobsBy[r.id] || [];
-      var base = {requestId: r.id, request: r.request};
+      var base = {requestId: r.id, request: r.request}, owner = collector(r);
       if (r.progress === 'Invalid') {
         var bad = jobs.filter(function (j) { return j.state === 'Invalid'; });
         bad.forEach(function (j) {
@@ -701,11 +712,11 @@ var AgentCurveModel = (function () {
             assignment: j.assignment, attempt: attemptLabel(snap.fixes, j) || 2}, base));
         });
         if (!bad.length) items.push(Object.assign({kind: 'invalid', reason: r.plan === 'Invalid' ? 'badPlan' : 'badReport',
-          agent: lead && lead.id}, base));
+          agent: owner && owner.id}, base));
       } else if (r.progress === 'Blocked' || r.progress === 'Returned') {
         var stuck = jobs.filter(function (j) { return j.state === 'Blocked'; });
         items.push(Object.assign({kind: r.progress === 'Blocked' ? 'blocked' : 'collect',
-          reason: r.progress === 'Blocked' ? 'blockedRequest' : 'returned', agent: lead && lead.id, copy: !!lead,
+          reason: r.progress === 'Blocked' ? 'blockedRequest' : 'returned', agent: owner && owner.id, copy: !!owner,
           jobId: stuck.length ? stuck[0].id : ''}, base));
       } else if (r.progress === 'Active') {
         jobs.forEach(function (j) {
@@ -729,7 +740,8 @@ var AgentCurveModel = (function () {
           attempts: fixesFor.length, conflict: j.counted === 'Conflict'});
       });
       var ranks = r.mode === 'Parallel' ? (jobs.length ? [jobs] : []) : jobs.map(function (j) { return [j]; });
-      return {id: r.id, progress: r.progress, mode: r.mode, request: r.request, dispatch: r.dispatch,
+      var owner = collector(r);
+      return {id: r.id, assignedBy: r.assignedBy || (lead ? lead.id : ''), collector: owner ? owner.id : '', progress: r.progress, mode: r.mode, request: r.request, dispatch: r.dispatch,
         jobCount: r.jobCount, jobs: jobs, ranks: ranks, closed: r.progress === 'Done' || r.progress === 'Stopped',
         hasResult: r.progress === 'Done' || r.progress === 'Stopped' || jobs.some(function (j) {
           return j.state === 'Returned' || j.state === 'Blocked';
@@ -767,7 +779,7 @@ var AgentCurveModel = (function () {
   }
 
   return {
-    SCHEMA: SCHEMA, HEADERS: HEADERS, RANGES: RANGES, SHEETS: SHEETS, PROGRESS: PROGRESS, JOB_STATES: JOB_STATES,
+    SCHEMA: SCHEMA, HEADERS: HEADERS, RANGES: RANGES, OPENER: OPENER, SHEETS: SHEETS, PROGRESS: PROGRESS, JOB_STATES: JOB_STATES,
     SchemaError: SchemaError, snapshot: snapshot, detail: detail, derive: derive, links: links, sheetId: sheetId, stamp: stamp
   };
 })();
@@ -780,7 +792,7 @@ var AgentCurveDemo = (function () {
   var H = {
     Team: ['Agent ID', 'Platform', 'Pickup', 'Last check'],
     Requests: ['Request ID', 'Progress', 'Original request', 'Source and version', 'Constraints', 'Mode', 'Dispatch',
-      'Reply ID', 'Lead report', 'Plan', 'Handoff', 'Job count'],
+      'Reply ID', 'Lead report', 'Plan', 'Handoff', 'Job count', 'Stamp', 'Fingerprint', 'Assigned by'],
     Jobs: ['Job ID', 'Request ID', 'Inbox', 'Agent ID', 'Assignment', 'Reply ID', 'Output or link', 'Rationale',
       'Open questions', 'Report', 'Reply check', 'Counted'],
     Fixes: ['Job ID', 'Attempt', 'Agent ID', 'Reason', 'Reply ID', 'Output or link', 'Rationale', 'Open questions',
@@ -868,6 +880,8 @@ var AgentCurveDemo = (function () {
     en: 'This request is deliberately long to test wrapping and clamping: summarise three months of reading group attendance, every book discussed, all feedback left by participants and the themes people want next season, into a digest that can be read in five minutes over lunch, keeping each participant’s own words but never their names, and do not send it to anyone. https://docs.example.com/d/a-very-long-path/that-keeps-going/and-going/without-any-breaks-at-all-0123456789'
   };
 
+  // Two requests were opened in another member's chat. The rest came through the lead.
+  var OPENERS = {R002: 'Dots-02', R003: 'Muse-03'};
   function sheets(lang, scenario) {
     var D = T[lang] || T['zh-TW'];
     var team = [H.Team].concat(D.team.map(function (r) { return r.slice(); }));
@@ -880,7 +894,7 @@ var AgentCurveDemo = (function () {
         var sent = r[4] !== '';
         var closed = r[4] === 'Done' || r[4] === 'Stopped';
         requests.push([id, sent ? r[4] : 'Draft', request, r[1], r[2], r[3], sent ? 'Sent' : '', closed ? id : '', r[5],
-          sent ? (r[4] === 'Invalid' ? 'Valid' : 'Valid') : '', sent ? 'Valid' : '', sent ? String(list.length) : '']);
+          sent ? (r[4] === 'Invalid' ? 'Valid' : 'Valid') : '', sent ? 'Valid' : '', sent ? String(list.length) : '', '', '', OPENERS[id] || 'PM-01']);
         list.forEach(function (j, k) {
           var jid = id + '-' + (k + 1), st = j[2], delivered = j.length > 3;
           if (scenario === 'held' && st === 'Ready') st = 'Waiting';
@@ -896,7 +910,7 @@ var AgentCurveDemo = (function () {
     if (scenario === 'long') {
       team[2][3] = LONG[lang] || LONG['zh-TW'];
     }
-    var settings = [H.Settings, ['product', 'AgentCurve'], ['edition', 'drive'], ['version', '0.5.2'],
+    var settings = [H.Settings, ['product', 'AgentCurve'], ['edition', 'drive'], ['version', '0.6.0'],
       ['schema_version', scenario === 'schema' ? '2' : '3'], ['locale', lang], ['release_date', '2026-12-19'],
       ['latest_template', ''], ['copy_template', ''], ['release_notes', ''], ['row_mismatches', String(mismatches)]];
     if (scenario === 'empty') team = [H.Team].concat(D.team.slice(0, 4).map(function (r) { return [r[0], r[1], '', '']; }));
@@ -1135,9 +1149,8 @@ var AgentCurveUI = (function (Model, Text) {
           svg.appendChild(pulse);
         }
       }
-      var lead = state.view.lead, leadName = lead ? who(lead.id) : T.lead;
       canvas.appendChild(h('div', {class: 'node node-start', style: {left: '0px', top: (mid - 28) + 'px'}},
-        h('span', {class: 'label', text: T.lead}), h('span', {text: leadName})));
+        h('span', {class: 'label', text: T.assignedBy}), h('span', {text: flow.assignedBy ? who(flow.assignedBy) : T.lead})));
       var prev = [{x: G.end, y: mid, done: flow.dispatch === 'Sent'}], x = G.end + G.gx;
       var list = h('ol', {class: 'steps'});
       ranks.forEach(function (rank) {
@@ -1155,7 +1168,7 @@ var AgentCurveUI = (function (Model, Text) {
       prev.forEach(function (p) { wire(p.x, p.y, x, mid, p.done, p.stop ? 'stop' : ''); });
       canvas.appendChild(list);
       canvas.appendChild(h('div', {class: 'node node-end' + (closed ? ' is-closed' : ''), style: {left: x + 'px', top: (mid - 28) + 'px'}},
-        h('span', {class: 'label', text: closed ? flow.progress : T.progressHint.Returned}), h('span', {text: leadName})));
+        h('span', {class: 'label', text: closed ? flow.progress : T.progressHint.Returned}), h('span', {text: flow.collector ? who(flow.collector) : T.lead})));
       return h('div', {class: 'rail', tabindex: '0', role: 'group', 'aria-label': flow.id + ' ' + T.flowTitle}, h('div', {class: 'rail-in'}, canvas));
     }
     function step(job, pos) {
@@ -1203,7 +1216,7 @@ var AgentCurveUI = (function (Model, Text) {
               ? para(D.report, d.report || D.noReport, 'is-report') : h('p', {class: 'quiet', text: D.noReport}),
             jobs),
           h('div', {class: 'detail-side'},
-            para(D.request, d.request), para(D.constraints, d.constraints), para(D.source, d.source))),
+            para(T.assignedBy, flow.assignedBy && who(flow.assignedBy)), para(D.request, d.request), para(D.constraints, d.constraints), para(D.source, d.source))),
         anyLinks ? h('p', {class: 'quiet', text: D.linkNote}) : null);
     }
     function toggleDetail(flow) {

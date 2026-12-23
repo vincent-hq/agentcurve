@@ -226,9 +226,8 @@ var AgentCurveUI = (function (Model, Text) {
           svg.appendChild(pulse);
         }
       }
-      var lead = state.view.lead, leadName = lead ? who(lead.id) : T.lead;
       canvas.appendChild(h('div', {class: 'node node-start', style: {left: '0px', top: (mid - 28) + 'px'}},
-        h('span', {class: 'label', text: T.lead}), h('span', {text: leadName})));
+        h('span', {class: 'label', text: T.assignedBy}), h('span', {text: flow.assignedBy ? who(flow.assignedBy) : T.lead})));
       var prev = [{x: G.end, y: mid, done: flow.dispatch === 'Sent'}], x = G.end + G.gx;
       var list = h('ol', {class: 'steps'});
       ranks.forEach(function (rank) {
@@ -246,7 +245,7 @@ var AgentCurveUI = (function (Model, Text) {
       prev.forEach(function (p) { wire(p.x, p.y, x, mid, p.done, p.stop ? 'stop' : ''); });
       canvas.appendChild(list);
       canvas.appendChild(h('div', {class: 'node node-end' + (closed ? ' is-closed' : ''), style: {left: x + 'px', top: (mid - 28) + 'px'}},
-        h('span', {class: 'label', text: closed ? flow.progress : T.progressHint.Returned}), h('span', {text: leadName})));
+        h('span', {class: 'label', text: closed ? flow.progress : T.progressHint.Returned}), h('span', {text: flow.collector ? who(flow.collector) : T.lead})));
       return h('div', {class: 'rail', tabindex: '0', role: 'group', 'aria-label': flow.id + ' ' + T.flowTitle}, h('div', {class: 'rail-in'}, canvas));
     }
     function step(job, pos) {
@@ -294,7 +293,7 @@ var AgentCurveUI = (function (Model, Text) {
               ? para(D.report, d.report || D.noReport, 'is-report') : h('p', {class: 'quiet', text: D.noReport}),
             jobs),
           h('div', {class: 'detail-side'},
-            para(D.request, d.request), para(D.constraints, d.constraints), para(D.source, d.source))),
+            para(T.assignedBy, flow.assignedBy && who(flow.assignedBy)), para(D.request, d.request), para(D.constraints, d.constraints), para(D.source, d.source))),
         anyLinks ? h('p', {class: 'quiet', text: D.linkNote}) : null);
     }
     function toggleDetail(flow) {

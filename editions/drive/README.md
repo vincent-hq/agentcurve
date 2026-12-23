@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](README.zh-TW.md)
 
-**Give your lead a brief and get the result in the same chat.** All you need is a Google Sheet that both agents can edit.
+**Give any connected agent a brief and get the result in the same chat.** All you need is a Google Sheet that both agents can edit.
 
 ## Platform requirements and connectors
 
@@ -53,9 +53,11 @@ Tell your lead which agent to add. Paste the reply into a fresh chat with that a
 | Remove a member | Remove Dots from my team. |
 | Change leads | Make Dots my new lead. |
 
-Pausing assignments still lets an agent finish open work, while stopping scheduled checks only turns off the timer (manual pickup still works). If a member’s schedule is stopped, send “AC Check in” in its original chat so it can pick up management changes. Finish open work before handing over. Only one agent leads at a time. Removing an agent preserves history and doesn’t revoke Drive access.
+Pausing assignments still lets an agent finish open work, while stopping scheduled checks only turns off the timer (manual pickup still works). If a member’s schedule is stopped, send “AC Check in” in its original chat so it can pick up management changes. Finish open work before handing over. Only one agent leads at a time. The lead manages the roster, schedules and transfers. Any connected member can take your brief. Removing an agent preserves history and doesn’t revoke Drive access.
 
-## 3. Give your lead a real task
+## 3. Give any member a real task
+
+The agent you ask assigns the work, collects the results and reports back in that chat. You don’t have to go through the lead. If Muse can’t read a web page, tell Grok Bot “Read this page, summarize it and have Muse turn it into a reel. Don’t publish it.” Members who need help tell the agent that opened the request instead of assigning work to each other. Give one brief at a time and wait for “dispatched” before briefing another agent, so two agents don’t write to the same row.
 
 Here’s an example with Claude Duet as lead and ChatGPT Dots as the second agent.
 
@@ -78,7 +80,7 @@ Setup requests a check every 5 minutes for Grok Bot, 10 for Muse and custom agen
 | Home | Where to enter the copy’s URL and get each setup message |
 | Team | Who is connected, how they check in and what they last did |
 | Rules | When each agent should pick up work and where to report it |
-| Requests | The original brief, progress and lead report for each request |
+| Requests | The original brief, progress and report for each request. Assigned by names the member who opened it. Blank means the lead. |
 | Jobs | The assignee, instructions, result and open questions for each step |
 | View | Steps grouped by state, with the assignee and source. Keep the original rows in order. |
 | Fixes | Corrections that preserve the original. Follow Counted in Jobs to find the effective version. |
@@ -92,9 +94,9 @@ If you would rather check progress on one screen, deploy the [read-only handoff 
 
 > Have Dots outline the post, Research-04 research it, Dots write the draft, Review-05 review it and Dots revise it. Bring me the result without publishing.
 
-All five steps share one request ID. Members (including the lead) can return for later steps. Sequence runs in order by default. Ask for Parallel only for independent work. For changes after dispatch, open a new request referencing the original ID.
+All five steps share one request ID. Members, including the one who opened the request, can return for later steps. Sequence runs in order by default. Ask for Parallel only for independent work. For changes after dispatch, open a new request referencing the original ID.
 
-Members, requests and jobs are appended. Formulas extend automatically. The lead adds rows at the bottom when needed. If the connector can only edit existing cells, add rows at the bottom of that tab yourself. Preserve IDs by keeping rows in order. Never delete, insert between records or overwrite formulas. Google Sheets capacity and provider quotas still apply.
+Members, requests and jobs are appended. Formulas extend automatically. The member opening a request, or the lead, adds rows at the bottom when needed. If the connector can only edit existing cells, add rows at the bottom of that tab yourself. Preserve IDs by keeping rows in order. Never delete, insert between records or overwrite formulas. Google Sheets capacity and provider quotas still apply.
 
 Older copies do not update automatically. You can [update a compatible copy](docs/en/mvp.md#update-an-existing-team) in the lead chat. Stop old schedules, retain the old sheet for reference and connect the team to a fresh copy.
 

@@ -8,15 +8,22 @@ const builder = fileURLToPath(new URL('./build_mvp.mjs', import.meta.url));
 const locale = process.argv[2] ?? 'zh-TW';
 const spec = JSON.parse(execFileSync(process.execPath, [builder, '--sheets', locale]));
 const data = name => spec[name].data;
-// Fragments an existing copy of the previous version still holds. Each one must
-// lead to the current template, or the update file would install something else.
+// Fragments that existing copies of the versions in `from` still hold. An array in
+// `old` lists the alternatives, one per version. Each fragment must lead to the
+// current template, or the update file would install something else. `add` fills
+// blank cells, first extending the tab to `columns` when it is narrower.
 const updates = JSON.parse(readFileSync(new URL('./updates.json', import.meta.url), 'utf8'));
 for (const {cell, old, new: next} of updates[locale]) {
   const [name, ref] = cell.split('!');
   const value = data(name)[Number(ref.slice(1)) - 1][ref.charCodeAt(0) - 65];
-  if (value.split(next).length !== 2 || value.replace(next, '').includes(old)) {
+  if (value.split(next).length !== 2 || [old].flat().some(text => value.replace(next, '').includes(text))) {
     throw new Error(`updates.json does not match ${locale} ${cell}`);
   }
+}
+for (const {cell, columns, value} of updates.add) {
+  const [name, ref] = cell.split('!');
+  const row = data(name)[Number(ref.slice(1)) - 1];
+  if (row.length !== columns || row[ref.charCodeAt(0) - 65] !== value) throw new Error(`updates.json does not match ${cell}`);
 }
 const kit = {
   rules: data('Rules').slice(9),
@@ -27,6 +34,7 @@ const kit = {
   setup: data('Team')[1][4],
   update: {
     from: updates.from,
+    add: updates.add,
     cells: updates[locale],
     settings: {B4: release.version, B7: release.release_date, B10: release.notes[locale]}
   }

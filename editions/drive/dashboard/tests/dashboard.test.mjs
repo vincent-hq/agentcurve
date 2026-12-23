@@ -40,7 +40,7 @@ test('incompatible or wrong sheets are refused, never read as empty', () => {
   assert.throws(() => Model.snapshot(noCheck), e => e.code === 'schema');
 });
 
-test('priority order: fixes, blocks, lead collection, then ready steps', () => {
+test('priority order: fixes, blocks, collection, then ready steps', () => {
   const v = Model.derive(Model.snapshot(sheet()));
   assert.deepEqual(v.items.map(i => [i.kind, i.reason, i.jobId || i.requestId]), [
     ['invalid', 'badDelivery', 'R005-1'],
@@ -159,13 +159,17 @@ function appsScript(files) {
         const f = files[id];
         if (!f) throw new Error('Requested entity was not found.');
         if (!f.readers.includes(user)) throw new Error('The caller does not have permission');
-        return {properties: {title: f.title}, sheets: Object.keys(f.values).map(t => ({properties: {title: t}}))};
+        return {properties: {title: f.title}, sheets: Object.keys(f.values).map(t => ({properties: {title: t, gridProperties: {columnCount: f.values[t][0].length}}}))};
       },
       Values: {batchGet: (id, opts) => {
-        calls.push([user, 'batchGet', id, opts.valueRenderOption]);
+        calls.push([user, 'batchGet', id, opts.valueRenderOption, opts.ranges.join()]);
         const f = files[id];
         if (!f.readers.includes(user)) throw new Error('The caller does not have permission');
-        return {valueRanges: opts.ranges.map(r => ({values: f.values[r.split('!')[0]]}))};
+        return {valueRanges: opts.ranges.map(r => {
+          const [name, area] = r.split('!'), [from, to] = area.split(':').map(c => c.charCodeAt(0) - 64);
+          if (to > f.values[name][0].length) throw new Error('Range exceeds grid limits');
+          return {values: f.values[name].map(row => row.slice(from - 1, to))};
+        })};
       }}
     }}
   };
@@ -294,6 +298,7 @@ test('management uses the current lead without changing previous job owners', ()
   const legacy = Model.derive(Model.snapshot(sheet()));
   assert.equal(legacy.lead.id, 'PM-01');
   const raw = sheet();
+  raw.Requests.slice(1).forEach(r => { r[14] = ''; });
   raw.Settings.push(['current_lead', 'Muse-03'], ['member:Dots-02', 'Paused|20']);
   const view = Model.derive(Model.snapshot(raw));
   assert.equal(view.lead.id, 'Muse-03');
@@ -307,6 +312,42 @@ test('management uses the current lead without changing previous job owners', ()
   raw.Settings[raw.Settings.length-2][1] = 'Muse-03';
   raw.Settings.push(['current_lead', 'Dots-02']);
   assert.throws(() => Model.snapshot(raw), e => e.code === 'schema');
+});
+
+// Copies made before 0.6.0 stop at Requests N.
+const older = raw => ({...raw, Requests: raw.Requests.map(r => r.slice(0, 14))});
+
+test('the member who opened a request collects it, the lead when that member cannot', () => {
+  const raw = sheet(), row = raw.Requests.find(r => r[0] === 'R004');
+  const collect = values => {
+    const view = Model.derive(Model.snapshot(values));
+    const item = view.items.find(i => i.kind === 'collect' && i.requestId === 'R004');
+    const flow = view.open.find(f => f.id === 'R004');
+    assert.equal(flow.collector, item.agent);
+    return [flow.assignedBy, item.agent];
+  };
+  row[14] = 'Muse-03';
+  assert.deepEqual(collect(raw), ['Muse-03', 'Muse-03']);
+  assert.equal(Model.detail(raw, 'R004').assignedBy, 'Muse-03');
+  const member = state => ({...raw, Settings: [...raw.Settings, ['member:Muse-03', state]]});
+  assert.deepEqual(collect(member('Paused|9')), ['Muse-03', 'Muse-03']);
+  assert.deepEqual(collect(member('Removed|9')), ['Muse-03', 'PM-01']);
+  row[14] = 'Grok-04';
+  assert.deepEqual(collect(raw), ['Grok-04', 'PM-01'], 'a disconnected member cannot collect');
+  row[14] = '';
+  assert.deepEqual(collect(raw), ['PM-01', 'PM-01'], 'blank means the lead');
+  row[14] = 'Muse-03';
+  assert.deepEqual(collect(older(raw)), ['PM-01', 'PM-01'], 'older copies have no such column');
+});
+
+test('the server reads Assigned by only when the tab has that column', () => {
+  for (const [values, want] of [[sheet(), 'Dots-02'], [older(sheet()), '']]) {
+    const {ctx, calls} = appsScript({[ID_A]: {title: 'x', values, readers: ['a']}});
+    const snap = ctx.dashboardBind(ID_A);
+    assert.equal(snap.ok, true);
+    assert.equal(snap.requests.find(r => r.id === 'R002').assignedBy, want);
+    assert.equal(calls.find(c => c[1] === 'batchGet')[4].includes('Requests!O1:O'), want !== '');
+  }
 });
 
 test('schedule warnings use the automatic heartbeat, not a later manual check', () => {
