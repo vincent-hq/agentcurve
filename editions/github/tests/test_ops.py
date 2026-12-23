@@ -156,9 +156,10 @@ class Ops(unittest.TestCase):
         self.ac("duet", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
                 "--revises", "R009", "--job", "muse", "x", ok=False)
 
-    def test_only_lead_dispatches_registered_workers(self):
-        self.ac("dots", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
-                "--job", "muse", "x", ok=False)
+    def test_only_members_dispatch_and_only_to_registered_members(self):
+        for actor in ("nobody", "owner"):
+            self.ac(actor, "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
+                    "--job", "muse", "x", ok=False)
         for agent in ("nobody", "owner"):
             self.ac("duet", "dispatch", "--request", "x", "--source", "x", "--constraints", "x",
                     "--job", agent, "x", ok=False)
@@ -307,7 +308,9 @@ class Ops(unittest.TestCase):
         base = json.loads((self.root / "agents/roster.json").read_text())
         bad = [
             ("muse", "can_write", "outputs/dots/*.json"),
-            ("muse", "can_write", "requests/*.json"),
+            ("muse", "can_write", "requests/dots/*.json"),
+            ("muse", "can_write", "reports/*.md"),
+            ("muse", "can_write", "notices/*.json"),
             ("muse", "can_write", "agents/roster.json"),
             ("duet", "can_write", "outputs/dots/*.json"),
             ("muse", "can_read", "outputs/../secret.json"),

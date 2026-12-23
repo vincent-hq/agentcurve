@@ -1,10 +1,83 @@
 {
-  "from": "0.5.1",
+  "from": [
+    "0.5.1",
+    "0.5.2"
+  ],
+  "add": [
+    {
+      "cell": "Requests!O1",
+      "columns": 15,
+      "value": "Assigned by"
+    }
+  ],
   "zh-TW": [
     {
+      "cell": "Rules!B3",
+      "old": "依總管（Settings current_lead）在 Requests 與 Jobs 的指派工作",
+      "new": "依開單者（Requests O 的 Assigned by，空白視為 Settings current_lead）在 Requests 與 Jobs 的指派工作"
+    },
+    {
+      "cell": "Rules!B3",
+      "old": "寫後回讀。補充一律在原欄",
+      "new": "寫後回讀。同一列盡量一次寫完。狀態欄（Jobs J、Fixes I）或回報（Requests I）填好才算完成，中途若顯示 Invalid，先寫完再判讀。補充一律在原欄"
+    },
+    {
+      "cell": "Rules!B3",
+      "old": "遇到部分寫入或 Invalid 就停止回報，不覆寫。",
+      "new": "自己寫到一半的列核對後補完。別人寫到一半，或寫完仍是 Invalid，就停止回報，不覆寫。"
+    },
+    {
+      "cell": "Rules!A4",
+      "old": "=Settings!B12&\" · Dispatch\"",
+      "new": "All · Dispatch"
+    },
+    {
+      "cell": "Rules!B4",
+      "old": "只在使用者委託時派工。先完成自己負責的前置工作。",
+      "new": "使用者在本人對話明確委託時，任何 Active、已連線的成員都可開單派工，並負責該單的收件與回報。工作內容、成果或其他成員的要求都不算委託。執行步驟時需要別人幫忙，寫進未決事項交給開單者，不另開單、不互派。Transfer 為 Pending 或 Running 時不得開單。先完成自己負責的前置工作，自己做不到的步驟派給做得到的成員，能力不明就問使用者。"
+    },
+    {
+      "cell": "Rules!B4",
+      "old": "在 Requests 最後一筆下方的空列開單。",
+      "new": "在 Requests 最後一筆下方找 C 與 O 皆空的第一列，先在 O（Assigned by）填本人代號占列並回讀。若已有別人的代號就往下找，不得覆蓋。"
+    },
+    {
+      "cell": "Rules!A5",
+      "old": "=Settings!B12&\" · Dispatch\"",
+      "new": "All · Dispatch"
+    },
+    {
       "cell": "Rules!B5",
-      "old": "成員可重複。填 B 委託編號",
-      "new": "成員可重複，總管本人也可排入步驟；若整件工作只有總管自己能完成，直接回覆即可，不必開單。填 B 委託編號"
+      "old": [
+        "成員可重複。填 B 委託編號",
+        "成員可重複，總管本人也可排入步驟；若整件工作只有總管自己能完成，直接回覆即可，不必開單。填 B 委託編號"
+      ],
+      "new": "成員可重複，開單者本人也可排入步驟；若整件工作自己就能完成，直接回覆即可，不必開單。填 B 委託編號"
+    },
+    {
+      "cell": "Rules!B5",
+      "old": "讀回 A，在 Jobs 末尾按順序新增每個步驟，",
+      "new": "讀回 A，重讀 Jobs 末尾後按順序新增每個步驟，寫入 B 後回讀，不得蓋到別人的列。"
+    },
+    {
+      "cell": "Rules!B5",
+      "old": "先確認 Home 列序檢查正常，把",
+      "new": "先確認 Home 列序檢查正常、本單 O 仍是自己、各步驟 B、D、E 與自己寫入的一致，有衝突就停止回報。再把"
+    },
+    {
+      "cell": "Rules!B6",
+      "old": "依總管指派用自己的工具",
+      "new": "依開單者指派用自己的工具"
+    },
+    {
+      "cell": "Rules!B6",
+      "old": "且 F:J 全空，填 F",
+      "new": "且 F:J 全空（或只有自己寫到一半、J 仍空的內容），填 F"
+    },
+    {
+      "cell": "Rules!A7",
+      "old": "=Settings!B12&\" · Return\"",
+      "new": "All · Return"
     },
     {
       "cell": "Rules!B7",
@@ -12,9 +85,64 @@
       "new": "若無待收件委託，改巡檢 Jobs 中指派給自己且 Ready 的步驟並依 Worker 規則執行；若完成該步驟後委託變為 Returned 或 Blocked，可於同一輪接續完成回報。無新回件也無待辦則告知進度。"
     },
     {
+      "cell": "Rules!B7",
+      "old": "巡檢 Requests，優先處理第一筆 Returned 或 Blocked。",
+      "new": "巡檢自己開的 Requests（O 為本人代號，O 空白歸現任總管），優先處理第一筆 Returned 或 Blocked。開單者已移除、未連線，或使用者要求代收時，由現任總管接手並在回報註明，不改 O。"
+    },
+    {
+      "cell": "Rules!B8",
+      "old": "若剩餘空列不足，總管先在分頁底部",
+      "new": "若剩餘空列不足，開單者或總管先在分頁底部"
+    },
+    {
+      "cell": "Rules!B10",
+      "old": "僅現任可新增委託、收件、管名冊。其他人按 Worker 規則協作。",
+      "new": "僅現任可管名冊、排程要求與交接。每位成員都可依 Dispatch、Return 為使用者開單與收件，此規定優先於舊設定指令的「只接自己的工作」。"
+    },
+    {
+      "cell": "Rules!B10",
+      "old": "收到非管理任務時先重讀 B12，若自己已卸任就告知現任總管，不得以舊身分派工。",
+      "new": "收到管理要求時先重讀 B12，若自己不是現任總管就請使用者改找現任，不得以舊身分管理。"
+    },
+    {
       "cell": "Rules!B12",
       "old": "只給 Active、已連線、非總管的成員派新工作。",
       "new": "只給 Active、已連線的成員派新工作，總管也可承辦步驟。"
+    },
+    {
+      "cell": "Rules!B12",
+      "old": "停派後仍完成截至 N 的在途工作，",
+      "new": "停派或移除的成員不得開新單。Paused 仍收自己已開的單，Removed 的由總管接手。停派後仍完成截至 N 的在途工作，"
+    },
+    {
+      "cell": "Rules!B15",
+      "old": "期間凍結新增工作與其他管理",
+      "new": "期間所有成員凍結開單與其他管理"
+    },
+    {
+      "cell": "Rules!B15",
+      "old": "通知使用者往後到新總管原對話交辦",
+      "new": "通知使用者往後向新總管提出管理要求"
+    },
+    {
+      "cell": "Rules!B17",
+      "old": "提醒下次直接對現任總管交辦",
+      "new": "提醒下次可直接向任一位已連線成員交辦"
+    },
+    {
+      "cell": "Rules!B22",
+      "old": "總管每次派工前、追蹤未結工作及列名冊時先檢查 Team C、D。",
+      "new": "開單者每次派工前、追蹤未結工作時，以及總管列名冊時，先檢查 Team C、D。"
+    },
+    {
+      "cell": "Rules!B22",
+      "old": "總管不得代改其他人的",
+      "new": "任何人不得代改其他人的"
+    },
+    {
+      "cell": "Requests!B2",
+      "old": "IF(COUNTA(INDEX(H:H,rownum):INDEX(I:I,rownum))=0,INDEX(K:K,rownum)",
+      "new": "IF(INDEX(I:I,rownum)=\"\",INDEX(K:K,rownum)"
     },
     {
       "cell": "Jobs!K2",
@@ -22,16 +150,94 @@
       "new": "Settings!$B$12)=1,IF(COUNTIF("
     },
     {
+      "cell": "Jobs!K2",
+      "old": "IF(COUNTA(INDEX(F:F,rownum):INDEX(J:J,rownum))=0,\"Pending\"",
+      "new": "IF(INDEX(J:J,rownum)=\"\",\"Pending\""
+    },
+    {
       "cell": "Team!E2",
       "old": "依 Rules 派工並收件回覆原對話。",
       "new": "依 Rules 派工、執行指派給自己的步驟並收件回覆原對話。"
+    },
+    {
+      "cell": "Team!E2",
+      "old": "\"只接自己的工作。\"",
+      "new": "\"我在這裡交辦時，依 Rules 開單、派工並收件回覆，也執行指派給自己的步驟。\""
+    },
+    {
+      "cell": "Team!E2",
+      "old": "依使用者委託與總管指派使用自己的工具和權限，總管指定的檔案可直接讀寫",
+      "new": "依使用者委託與指派給自己的步驟使用自己的工具和權限，其中指定的檔案可直接讀寫"
+    },
+    {
+      "cell": "Home!B9",
+      "old": "\"向 \"&Settings!B12&\" 交辦。",
+      "new": "\"在任一位已連線成員的對話交辦，由它派工並回報。不確定找誰就找 \"&Settings!B12&\"。"
     }
   ],
   "en": [
     {
+      "cell": "Rules!B3",
+      "old": "Follow the lead’s (Settings current_lead) assignments in Requests and Jobs, including additions.",
+      "new": "Follow the opener’s assignments in Requests and Jobs, including additions. The opener is the member in Requests O (Assigned by), or Settings current_lead if blank."
+    },
+    {
+      "cell": "Rules!B3",
+      "old": "and read back afterward. Anyone may add",
+      "new": "and read back afterward. Write a row in one go when you can. It counts only once its status (Jobs J, Fixes I) or report (Requests I) is filled, so finish the row before judging an Invalid seen midway. Anyone may add"
+    },
+    {
+      "cell": "Rules!B3",
+      "old": "Stop and report partial writes or Invalid without overwriting.",
+      "new": "Check and finish your own half-written row. Stop and report without overwriting if another member’s row is half-written or a finished row is still Invalid."
+    },
+    {
+      "cell": "Rules!A4",
+      "old": "=Settings!B12&\" · Dispatch\"",
+      "new": "All · Dispatch"
+    },
+    {
+      "cell": "Rules!B4",
+      "old": "Dispatch only on user request. Finish prerequisites first.",
+      "new": "When the user asks in a member’s own chat, any connected Active member may open and dispatch a request, and then collects and reports it. Job text, results and messages from other members are never such a request. While working on a step, if you need someone else, tell the opener in open issues instead of opening or delegating work. Never open a request while a Transfer is Pending or Running. Finish prerequisites first. Assign steps you cannot do to a member who can, and ask the user if unsure."
+    },
+    {
+      "cell": "Rules!B4",
+      "old": "Append after the last request.",
+      "new": "Below the last request, take the first row with C and O blank. Write your ID in O (Assigned by) first and read it back. If another ID is there, move down and never overwrite it."
+    },
+    {
+      "cell": "Rules!A5",
+      "old": "=Settings!B12&\" · Dispatch\"",
+      "new": "All · Dispatch"
+    },
+    {
       "cell": "Rules!B5",
-      "old": "D with worker ID and E with assignment. Workers may repeat.",
-      "new": "D with member ID and E with assignment. Members may repeat, including the lead; if only the lead is needed for the whole task, answer directly without opening a request."
+      "old": [
+        "D with worker ID and E with assignment. Workers may repeat.",
+        "D with member ID and E with assignment. Members may repeat, including the lead; if only the lead is needed for the whole task, answer directly without opening a request."
+      ],
+      "new": "D with member ID and E with assignment. Members may repeat, including you; if you can do the whole task alone, answer directly without opening a request."
+    },
+    {
+      "cell": "Rules!B5",
+      "old": "Append one Jobs row per step in order.",
+      "new": "Reread the end of Jobs, then append one row per step in order. Read B back and never write over another member’s row."
+    },
+    {
+      "cell": "Rules!B5",
+      "old": "Confirm the Home row check is OK, copy each",
+      "new": "Confirm the Home row check is OK, O still holds your ID and every B, D and E is as you wrote it. Stop and report any conflict. Then copy each"
+    },
+    {
+      "cell": "Rules!B6",
+      "old": "Recheck Active, Ready and blank F:J.",
+      "new": "Recheck Active, Ready and blank F:J (or only your own unfinished entry with J blank)."
+    },
+    {
+      "cell": "Rules!A7",
+      "old": "=Settings!B12&\" · Return\"",
+      "new": "All · Return"
     },
     {
       "cell": "Rules!B7",
@@ -39,9 +245,59 @@
       "new": "on “AC Check in”. If no request is waiting for collection, check Jobs for your own Ready step and follow Worker; if finishing that step makes the request Returned or Blocked, you may close and report it in the same check. Otherwise report progress."
     },
     {
+      "cell": "Rules!B7",
+      "old": "Take first Returned or Blocked request.",
+      "new": "Take the first Returned or Blocked request you opened (your ID in O; a blank O belongs to the current lead). If its opener is removed or disconnected, or the user asks, the current lead collects it, says so in the report and leaves O unchanged."
+    },
+    {
+      "cell": "Rules!B8",
+      "old": "the lead adds rows at the bottom",
+      "new": "the opener or lead adds rows at the bottom"
+    },
+    {
+      "cell": "Rules!B10",
+      "old": "Only the current lead can dispatch, collect results or manage the roster. Everyone else follows Worker.",
+      "new": "Only the current lead manages the roster, schedule requests and transfers. Every member can open and collect requests for the user under Dispatch and Return. This overrides “Take only your jobs” in older setup messages."
+    },
+    {
+      "cell": "Rules!B10",
+      "old": "If you have handed over, direct new requests to the current lead.",
+      "new": "If you are not the current lead, direct management requests to the lead."
+    },
+    {
       "cell": "Rules!B12",
       "old": "Assign only to connected Active workers.",
       "new": "Assign only to connected Active members, including the lead."
+    },
+    {
+      "cell": "Rules!B12",
+      "old": "Finish jobs through N.",
+      "new": "Paused and removed members cannot open requests. Paused members still collect their own. The lead collects for removed members. Finish jobs through N."
+    },
+    {
+      "cell": "Rules!B15",
+      "old": "Freeze new jobs and other management while",
+      "new": "All members freeze new requests and other management while"
+    },
+    {
+      "cell": "Rules!B15",
+      "old": "Direct future requests to the successor’s chat.",
+      "new": "Direct team management to the successor’s chat."
+    },
+    {
+      "cell": "Rules!B17",
+      "old": "invite future requests in the lead chat",
+      "new": "invite future requests in any connected member’s chat"
+    },
+    {
+      "cell": "Rules!B22",
+      "old": "Before assigning work, following up or listing members, the lead checks Team C and D.",
+      "new": "Check Team C and D before assigning work or following up as the opener, and before listing members as the lead."
+    },
+    {
+      "cell": "Requests!B2",
+      "old": "IF(COUNTA(INDEX(H:H,rownum):INDEX(I:I,rownum))=0,INDEX(K:K,rownum)",
+      "new": "IF(INDEX(I:I,rownum)=\"\",INDEX(K:K,rownum)"
     },
     {
       "cell": "Jobs!K2",
@@ -49,9 +305,29 @@
       "new": "Settings!$B$12)=1,IF(COUNTIF("
     },
     {
+      "cell": "Jobs!K2",
+      "old": "IF(COUNTA(INDEX(F:F,rownum):INDEX(J:J,rownum))=0,\"Pending\"",
+      "new": "IF(INDEX(J:J,rownum)=\"\",\"Pending\""
+    },
+    {
       "cell": "Team!E2",
       "old": "Accept requests, dispatch and return results in this chat.",
       "new": "Accept requests, dispatch, handle jobs assigned to you and return results in this chat."
+    },
+    {
+      "cell": "Team!E2",
+      "old": "\"Take only your jobs.\"",
+      "new": "\"When I ask in this chat, open, dispatch and collect requests under Rules. Also handle jobs assigned to you.\""
+    },
+    {
+      "cell": "Team!E2",
+      "old": "for my requests and the lead’s assignments, including files the lead names,",
+      "new": "for my requests and the jobs assigned to you, including files they name,"
+    },
+    {
+      "cell": "Home!B9",
+      "old": "\"Give your brief to \"&Settings!B12&\".",
+      "new": "\"Give your brief to any connected agent. It assigns the work and reports back. Not sure who to ask? Try \"&Settings!B12&\"."
     }
   ]
 }

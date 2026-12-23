@@ -70,17 +70,28 @@ function read_(id) {
   }
 }
 
-// Reads only the five ranges the board needs, as displayed values.
+// Reads only the ranges the board needs, as displayed values. Stamps (Requests M:N) are never requested.
 function fetch_(id) {
   try {
-    var book = Sheets.Spreadsheets.get(id, {fields: 'properties.title,sheets.properties.title'});
+    var book = Sheets.Spreadsheets.get(id, {fields: 'properties.title,sheets.properties(title,gridProperties.columnCount)'});
     var names = (book.sheets || []).map(function (s) { return s.properties.title; });
     var missing = AgentCurveModel.SHEETS.filter(function (n) { return names.indexOf(n) < 0; });
     if (missing.length) return {ok: false, code: 'schema', why: 'missing:' + missing.join(',')};
+    // Copies older than 0.6.0 have no Assigned by column, so ask for it only when the tab is wide enough.
+    var wide = (book.sheets || []).some(function (s) {
+      var p = s.properties;
+      return p.title === 'Requests' && p.gridProperties && p.gridProperties.columnCount > AgentCurveModel.OPENER.index;
+    });
     var ranges = AgentCurveModel.SHEETS.map(function (n) { return AgentCurveModel.RANGES[n]; });
+    if (wide) ranges.push(AgentCurveModel.OPENER.range);
     var res = Sheets.Spreadsheets.Values.batchGet(id, {ranges: ranges, valueRenderOption: 'FORMATTED_VALUE', majorDimension: 'ROWS'});
     var values = {};
     AgentCurveModel.SHEETS.forEach(function (n, i) { values[n] = (res.valueRanges[i] && res.valueRanges[i].values) || []; });
+    if (wide) {
+      ((res.valueRanges[AgentCurveModel.SHEETS.length] || {}).values || []).forEach(function (r, i) {
+        if (values.Requests[i]) values.Requests[i][AgentCurveModel.OPENER.index] = r[0];
+      });
+    }
     return {ok: true, title: book.properties && book.properties.title, values: values};
   } catch (e) {
     return failure_(e);

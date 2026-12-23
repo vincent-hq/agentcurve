@@ -493,6 +493,15 @@ class Notices(Base):
         self.assertNotIn("R001-1", listed)
         self.assertIn("R001.collect", listed)
 
+    def test_collect_notice_names_the_opener_or_the_lead_when_it_left(self):
+        self.enable()
+        self.ok("dots", "dispatch", "--request", "x", "--source", "x", "--constraints", "x", "--job", "muse", "x")
+        self.deliver("muse", "R001-1")
+        self.assertIn("請對 dots 說", self.ok("bell", "notice"))
+        self.roster(lambda m: m["dots"].update(pickup=""))
+        self.commit("owner disconnects dots")
+        self.assertIn("請對 duet 說", self.ok("bell", "notice"))
+
     def test_sequence_block_still_reaches_the_lead(self):
         self.enable()
         self.dispatch(("dots", "A"), ("muse", "B"), ("dots", "C"))

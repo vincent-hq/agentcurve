@@ -2,7 +2,7 @@
 
 **English** · [繁體中文](README.zh-TW.md)
 
-**Give one assistant the brief. Let the AI tools you already pay for work together.**
+**Give any connected assistant the brief. Let the AI tools you already pay for work together.**
 
 The record lives in your own private GitHub repository. Each assistant picks up the same request, reads the previous step’s work and Git keeps the history of every handoff. No server to run and no API key needed for the template.
 
@@ -33,9 +33,11 @@ Give each assistant read and write access to the same private repository, then p
 
 Say “AC Check in” to Dots, then Duet to collect. If you also connect optional member Muse, ask Duet to add a review step with Muse keeping that exact name, then check in Dots, Muse and Duet in turn. See the [quick start](docs/en/quick-start.md) for a full first run.
 
+You don’t have to go through the lead. Ask Dots in its own chat and Dots opens the request, assigns the steps, collects the results and reports back there. The lead is the default contact and takes over only when an opener is no longer connected or you ask.
+
 ## Follow progress
 
-Ask Duet. Or open the repository: requests/ holds requests, outputs/ each member’s deliveries and reports/ the lead’s reports. States match the Drive edition, such as Ready, Waiting, Returned, Blocked and Done.
+Ask the assistant you gave the brief to. Or open the repository: requests/ holds requests, outputs/ each member’s deliveries and reports/ the final reports. States match the Drive edition, such as Ready, Waiting, Returned, Blocked and Done.
 
 ## What is supported
 
@@ -47,7 +49,7 @@ Ask Duet. Or open the repository: requests/ holds requests, outputs/ each member
 
 ## Advanced
 
-- [Requests and handoffs](docs/en/requests.md): members, roles, commands and working without the tool
+- [Requests and handoffs](docs/en/requests.md): members, takeovers, roles, commands and working without the tool
 - [Permissions](docs/en/permissions.md): what the tools limit and what only GitHub can
 - [Wake-up options](docs/en/wake.md): manual, platform schedules and optional Actions
 - [Round-by-round relay](docs/en/relay.md): start each step yourself and review every round

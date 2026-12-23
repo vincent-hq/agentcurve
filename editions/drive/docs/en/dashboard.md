@@ -16,12 +16,12 @@ The demo and the web app share the same interface code. Only the data source dif
 | --- | --- |
 | Header | Copy name, read time, refresh, light or dark theme and language. A hold notice appears below it when rows no longer match their stamps |
 | Team | A row of small cards under the header with members, pickup mode and last check from Team. The lead is the second row of Team. A check without a time reads Time unknown. Ready means a step can be picked up, not that the member is working or online. Swipe sideways on phones |
-| Handoffs | Each request spans the full column. Sequence passes step to step. Parallel fans out and returns to the lead. A light pulse travels the trace into the step that is Ready. Corrections show their attempt and the original is marked as not counted, never hidden. Phones get a vertical list |
+| Handoffs | Each request spans the full column. Sequence passes step to step. Parallel fans out and returns to the opener. The left end names who opened the request and the right end who collects it: the opener, or the lead if the opener was removed or is disconnected. A light pulse travels the trace into the step that is Ready. Corrections show their attempt and the original is marked as not counted, never hidden. Phones get a vertical list |
 | Closed | Done and Stopped requests sit at the bottom, one line each. The report is read only when you open it |
 
 The theme follows your system setting. Use the sun or moon icon in the header to switch for this visit.
 
-Lists include request text, IDs, members, assignments and states. The server reads the full ranges. It sends results, rationale, open questions, correction reasons and lead reports to the browser only when you open details. Jobs Counted identifies the effective version. Only https links are listed, with their domain.
+Lists include request text, IDs, members, assignments and states. The server reads the full ranges. It sends results, rationale, open questions, correction reasons and reports to the browser only when you open details. Jobs Counted identifies the effective version. Only https links are listed, with their domain.
 
 The board has no action buttons. To see whose turn it is, find the blue Ready strip in Handoffs and say “AC Check in” in that member’s chat.
 
@@ -53,7 +53,7 @@ For shared deployments follow [Apps Script authorization](https://developers.goo
 
 ## Permissions and privacy
 
-- The only scope is `spreadsheets.readonly`. Technically it can read every spreadsheet your account can open. The code reads only the copy you bound, and only Team A:D, Requests A:L, Jobs A:L, Fixes A:K and Settings A:B. It skips Team setup text and the stamp columns.
+- The only scope is `spreadsheets.readonly`. Technically it can read every spreadsheet your account can open. The code reads only the copy you bound, and only Team A:D, Requests A:L and O, Jobs A:L, Fixes A:K and Settings A:B. It skips Team setup text and the stamp columns.
 - The web app runs as the person opening it. The bound copy ID is kept in Apps Script user properties, one per account, invisible to other accounts.
 - It never writes to the sheet, dispatches, schedules, caches or logs work content, and exception logging is off. Everything is shown as plain text. No external fonts, analytics or trackers are loaded.
 - To revoke, remove the project under third-party access in your Google Account. The board then reports that it cannot read, never an empty screen.
@@ -88,7 +88,7 @@ Edit only dashboard/src, then run `node dashboard/build.mjs` to regenerate apps-
 - On 2026-12-19 a personal deployment was tested live with one account: with only the read-only scope, the advanced Sheets service read a fictional test copy and showed a closed request with its details. A second account and revoked access are not yet tested live.
 - Home in the template has no board link. Use a bookmark.
 - The theme choice is not saved. The next visit follows the system setting again.
-- Only schema_version 3 (0.5.x) copies are supported.
+- Only schema_version 3 (0.5.x and 0.6.x) copies are supported.
 - Each refresh reads the full ranges. There are no performance figures for large sheets yet; this will be measured in a future update.
 - It does not update by itself. Choose Refresh.
 

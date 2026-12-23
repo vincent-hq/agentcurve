@@ -23,7 +23,7 @@ DUTIES = ("lead", "worker", "observer", "notifier")
 PICKUPS = ("", "Manual", "Scheduled")
 DATA = ("requests", "outputs", "reports", "tasks", "notices")
 # Notice events: R001-1.delivered (Sequence step done, next one Ready), R001.collect (every step
-# answered, lead to collect) and R001.reported (the lead closed it).
+# answered, ready to collect) and R001.reported (closed).
 EVENT = re.compile(r"(R[0-9]{3,})-([1-9][0-9]*)\.delivered|(R[0-9]{3,})\.(collect|reported)")
 NOTICE_KEYS = {"schema_version", "event", "by"}
 
@@ -42,7 +42,7 @@ def notice_history(event, request, progress, states):
         return (request.get("mode") == "Sequence" and index + 1 < len(states)
                 and states[index] == "Returned")
     if match[4] == "collect":
-        # A Sequence block leaves later steps Waiting; the request still waits for the lead.
+        # A Sequence block leaves later steps Waiting; the request still waits to be collected.
         return progress in ("Returned", "Blocked", "Done", "Stopped")
     return progress in ("Done", "Stopped")
 
@@ -60,7 +60,7 @@ TRUSTED = ("agents/roster.json", "config/owner.json")
 
 REPAIR = ("Keep the deliveries as they are and do not redo any job. The owner reviews %s, "
           "keeps a copy outside the workspace or relies on Git history, removes the file in its own commit, "
-          "then the lead runs report again.")
+          "then the member who collects the request runs report again.")
 
 
 def parse(path):
@@ -177,19 +177,15 @@ def validate_roster(roster, owner):
                 require(legacy and legacy[1] not in {"brief.md", "review.md"} | outputs,
                         "Invalid, reserved or overlapping output")
                 outputs.add(legacy[1])
-            elif duty == "worker":
-                require(valid_pattern(path) and path.startswith("outputs/%s/" % actor)
-                        and path.count("/") == 2 and path.endswith(".json"),
-                        "Workers may only write their own outputs: " + actor)
             elif duty == "notifier":
                 require(path == "notices/*.json", "Notifiers may only write notices/*.json: " + actor)
-            elif duty == "lead":
+            elif duty in ("worker", "lead"):
                 own_output = (valid_pattern(path) and path.startswith("outputs/%s/" % actor)
                               and path.count("/") == 2 and path.endswith(".json"))
-                lead_doc = (valid_pattern(path) and path.split("/")[0] in ("requests", "reports")
-                            and path.count("/") == 1 and path.endswith(".json"))
-                require(lead_doc or own_output,
-                        "Leads may only write requests, reports and their own outputs: " + actor)
+                request_doc = (valid_pattern(path) and path.split("/")[0] in ("requests", "reports")
+                               and path.count("/") == 1 and path.endswith(".json"))
+                require(request_doc or own_output,
+                        "Members may only write requests, reports and their own outputs: " + actor)
             else:
                 require(False, "Invalid write grant for " + actor)
         for path in reads:

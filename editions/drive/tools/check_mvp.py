@@ -70,6 +70,9 @@ cases += [('Sequence', '+'*5, 'Returned', 'TTTTT')]*8 + [
     ('Sequence', '+'*12, 'Done', 'T'*12),
     ('Sequence', 'z', 'Invalid', 'I'),
     ('Sequence', 'm', 'Invalid', 'W'),
+    # F:I written, status still blank: the member is mid-write, not wrong.
+    ('Sequence', 'p-', 'Active', 'RW'),
+    ('Sequence', '-p', 'Active', 'RW'),
 ]
 starts = {}
 j = 2
@@ -90,14 +93,18 @@ for r, (mode, steps, expected, _) in enumerate(cases, 2):
         jobs.cell(j, 4, 'unknown' if step=='z' else team.cell(3+index%4, 1).value)
         if step != '_':
             jobs.cell(j, 5, 'write')
-        if step in '+x?!':
+        if step in '+x?!p':
             jobs.cell(j, 6, 'wrong' if step == '?' else f'R{r-1:03}-{index+1}')
             if step not in 'x!':
                 jobs.cell(j, 7, 'output')
                 jobs.cell(j, 8, 'source')
             jobs.cell(j, 9, 'missing')
-            jobs.cell(j, 10, 'Blocked' if step == 'x' else 'Submitted')
+            if step != 'p':
+                jobs.cell(j, 10, 'Blocked' if step == 'x' else 'Submitted')
         j += 1
+# A lead or opener halfway through closing (H filled, I blank) leaves the request Returned.
+assert cases[3][2] == 'Returned'
+requests.cell(5, 8, 'R004')
 # Shared protocol cases (protocol/cases.json) run after the original fixtures.
 shared = json.loads((Path(__file__).parents[1]/'protocol/cases.json').read_text(encoding='utf-8'))
 names = {'lead': 'PM-01', 'dots': 'Dots-02', 'muse': 'Muse-03', 'grok': 'Grok-04', 'review': 'Review-05'}
@@ -268,6 +275,9 @@ damage.append(lambda: jobs.cell(x8, 5, 'Outline the relaunch'))
 damage.append(lambda: swap(jobs, x9, y9, (5,)))
 empty_row = r
 expand(requests, empty_row, 'ABJKN')
+# Another member opened one of the fixtures, and a claimed row holds only its Assigned by ID.
+requests.cell(a7, 15, 'Grok-04')
+requests.cell(empty_row, 15, 'Muse-03')
 
 
 def recalc(folder, name):
@@ -349,6 +359,17 @@ with tempfile.TemporaryDirectory() as folder:
     assert result['Jobs'].cell(starts[corrected] + 3, 12).value.startswith('Fixes row '), 'counted version'
     assert result['Jobs'].cell(starts[corrected], 12).value == 'Jobs'
     assert result['Requests'].cell(empty_row, 2).value == 'Empty'
+    assert result['Requests']['O1'].value == 'Assigned by'
+    # Any connected member opens and collects; the lead only manages the team.
+    assert [result['Rules'][f'A{n}'].value for n in (4, 5, 7)] == ['All · Dispatch', 'All · Dispatch', 'All · Return']
+    assert all('Assigned by' in result['Rules'][f'B{n}'].value for n in (3, 4))
+    for cell, phrase in (('B4', 'never such a request' if english else '都不算委託'),
+                         ('B4', 'never overwrite it' if english else '不得覆蓋'),
+                         ('B7', 'the current lead collects it' if english else '由現任總管接手'),
+                         ('B10', 'Every member can open' if english else '每位成員都可'),
+                         ('B12', 'cannot open requests' if english else '不得開新單'),
+                         ('B15', 'All members freeze' if english else '所有成員凍結')):
+        assert phrase in result['Rules'][cell].value, (cell, phrase)
     assert result['Requests']['A26'].value == 'R025'
     assert 'Review-05' in result['Team']['E6'].value and url in result['Team']['E6'].value
     assert j > 74
@@ -392,9 +413,8 @@ with tempfile.TemporaryDirectory() as folder:
         target['M'+str(row)] = target['M'+str(row)].value.split('|')[0]+'|'+field(member)+'|5:write'
     managed = recalc(path, 'managed.xlsx')
     assert managed['Settings']['B11'].value == 0
-    assert managed['Rules']['A4'].value == 'Dots-02 · Dispatch'
     assert 'Dots-02' in managed['Home']['B9'].value
-    assert ('Accept requests' if english else '日常接受') in managed['Team']['E3'].value and ('Take only' if english else '只接自己') in managed['Team']['E2'].value
+    assert ('Accept requests' if english else '日常接受') in managed['Team']['E3'].value and ('When I ask' if english else '我在這裡交辦時') in managed['Team']['E2'].value
     assert managed['Requests']['B6'].value == 'Done'
     assert [managed['Jobs']['K'+str(last+i)].value for i in range(6)] == [
         'Returned','Pending','Invalid','Invalid','Returned','Returned']

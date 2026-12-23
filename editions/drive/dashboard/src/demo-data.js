@@ -4,7 +4,7 @@ var AgentCurveDemo = (function () {
   var H = {
     Team: ['Agent ID', 'Platform', 'Pickup', 'Last check'],
     Requests: ['Request ID', 'Progress', 'Original request', 'Source and version', 'Constraints', 'Mode', 'Dispatch',
-      'Reply ID', 'Lead report', 'Plan', 'Handoff', 'Job count'],
+      'Reply ID', 'Lead report', 'Plan', 'Handoff', 'Job count', 'Stamp', 'Fingerprint', 'Assigned by'],
     Jobs: ['Job ID', 'Request ID', 'Inbox', 'Agent ID', 'Assignment', 'Reply ID', 'Output or link', 'Rationale',
       'Open questions', 'Report', 'Reply check', 'Counted'],
     Fixes: ['Job ID', 'Attempt', 'Agent ID', 'Reason', 'Reply ID', 'Output or link', 'Rationale', 'Open questions',
@@ -92,6 +92,8 @@ var AgentCurveDemo = (function () {
     en: 'This request is deliberately long to test wrapping and clamping: summarise three months of reading group attendance, every book discussed, all feedback left by participants and the themes people want next season, into a digest that can be read in five minutes over lunch, keeping each participant’s own words but never their names, and do not send it to anyone. https://docs.example.com/d/a-very-long-path/that-keeps-going/and-going/without-any-breaks-at-all-0123456789'
   };
 
+  // Two requests were opened in another member's chat. The rest came through the lead.
+  var OPENERS = {R002: 'Dots-02', R003: 'Muse-03'};
   function sheets(lang, scenario) {
     var D = T[lang] || T['zh-TW'];
     var team = [H.Team].concat(D.team.map(function (r) { return r.slice(); }));
@@ -104,7 +106,7 @@ var AgentCurveDemo = (function () {
         var sent = r[4] !== '';
         var closed = r[4] === 'Done' || r[4] === 'Stopped';
         requests.push([id, sent ? r[4] : 'Draft', request, r[1], r[2], r[3], sent ? 'Sent' : '', closed ? id : '', r[5],
-          sent ? (r[4] === 'Invalid' ? 'Valid' : 'Valid') : '', sent ? 'Valid' : '', sent ? String(list.length) : '']);
+          sent ? (r[4] === 'Invalid' ? 'Valid' : 'Valid') : '', sent ? 'Valid' : '', sent ? String(list.length) : '', '', '', OPENERS[id] || 'PM-01']);
         list.forEach(function (j, k) {
           var jid = id + '-' + (k + 1), st = j[2], delivered = j.length > 3;
           if (scenario === 'held' && st === 'Ready') st = 'Waiting';
@@ -120,7 +122,7 @@ var AgentCurveDemo = (function () {
     if (scenario === 'long') {
       team[2][3] = LONG[lang] || LONG['zh-TW'];
     }
-    var settings = [H.Settings, ['product', 'AgentCurve'], ['edition', 'drive'], ['version', '0.5.2'],
+    var settings = [H.Settings, ['product', 'AgentCurve'], ['edition', 'drive'], ['version', '0.6.0'],
       ['schema_version', scenario === 'schema' ? '2' : '3'], ['locale', lang], ['release_date', '2026-12-19'],
       ['latest_template', ''], ['copy_template', ''], ['release_notes', ''], ['row_mismatches', String(mismatches)]];
     if (scenario === 'empty') team = [H.Team].concat(D.team.slice(0, 4).map(function (r) { return [r[0], r[1], '', '']; }));

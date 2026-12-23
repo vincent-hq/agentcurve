@@ -5,7 +5,8 @@ var AgentCurveModel = (function () {
   'use strict';
 
   var SCHEMA = '3';
-  // Only these columns are read. Setup text (Team E) and stamps (M:N) are skipped.
+  // Only these columns are used. Setup text (Team E) and stamps (M:N) are ignored.
+  // Requests O (Assigned by) exists from 0.6.0 on and is read only when present.
   var HEADERS = {
     Team: ['Agent ID', 'Platform', 'Pickup', 'Last check'],
     Requests: ['Request ID', 'Progress', 'Original request', 'Source and version', 'Constraints', 'Mode',
@@ -17,6 +18,7 @@ var AgentCurveModel = (function () {
     Settings: ['Key', 'Value']
   };
   var RANGES = {Team: 'Team!A1:D', Requests: 'Requests!A1:L', Jobs: 'Jobs!A1:L', Fixes: 'Fixes!A1:K', Settings: 'Settings!A1:B'};
+  var OPENER = {header: 'Assigned by', index: 14, range: 'Requests!O1:O'};
   var SHEETS = ['Team', 'Requests', 'Jobs', 'Fixes', 'Settings'];
   var PROGRESS = ['Empty', 'Draft', 'Invalid', 'Active', 'Blocked', 'Returned', 'Done', 'Stopped'];
   var JOB_STATES = ['Ready', 'Waiting', 'Returned', 'Blocked', 'Invalid'];
@@ -40,6 +42,10 @@ var AgentCurveModel = (function () {
       if (cell(rows[0], i) !== want[i]) throw new SchemaError('header:' + name + ':' + want[i]);
     }
     return rows.slice(1);
+  }
+  // Who opened a request. Blank, or no such column in older copies, means the lead.
+  function openerOf(raw, row) {
+    return cell(raw.Requests[0], OPENER.index) === OPENER.header ? cell(row, OPENER.index) : '';
   }
   function settingsOf(raw) {
     var out = {}, leadKeys = 0;
@@ -73,11 +79,11 @@ var AgentCurveModel = (function () {
     }
     var requests = rowsOf(raw, 'Requests').filter(function (r) { return cell(r, 0); }).map(function (r) {
       return {id: cell(r, 0), progress: cell(r, 1), request: cell(r, 2), mode: modeOf(cell(r, 5)),
-        dispatch: cell(r, 6), plan: cell(r, 9), jobCount: cell(r, 11), reported: !!(cell(r, 7) || cell(r, 8))};
+        dispatch: cell(r, 6), plan: cell(r, 9), jobCount: cell(r, 11), assignedBy: openerOf(raw, r), reported: !!(cell(r, 7) || cell(r, 8))};
     });
     var jobs = rowsOf(raw, 'Jobs').filter(function (r) { return cell(r, 0); }).map(function (r) {
       return {id: cell(r, 0), requestId: cell(r, 1), state: cell(r, 2), agent: cell(r, 3), assignment: cell(r, 4),
-        delivered: [5, 6, 7, 8, 9].some(function (i) { return cell(r, i) !== ''; }), report: cell(r, 9), counted: cell(r, 11)};
+        delivered: cell(r, 9) !== '', report: cell(r, 9), counted: cell(r, 11)};
     });
     var fixes = rowsOf(raw, 'Fixes').filter(function (r) { return cell(r, 0); }).map(function (r) {
       return {jobId: cell(r, 0), attempt: cell(r, 1), agent: cell(r, 2), status: cell(r, 8), check: cell(r, 9)};
@@ -121,7 +127,7 @@ var AgentCurveModel = (function () {
       return job;
     });
     return {
-      ok: true, id: requestId, progress: cell(req, 1), request: cell(req, 2), source: cell(req, 3),
+      ok: true, id: requestId, assignedBy: openerOf(raw, req), progress: cell(req, 1), request: cell(req, 2), source: cell(req, 3),
       constraints: cell(req, 4), mode: modeOf(cell(req, 5)),
       report: ['Done', 'Stopped'].indexOf(cell(req, 1)) >= 0 ? cell(req, 8) : '',
       jobs: jobs
@@ -176,6 +182,11 @@ var AgentCurveModel = (function () {
     var members = {}, lead = snap.team[0] || null;
     snap.team.forEach(function (m) { members[m.id] = m; });
     if (snap.leadId) lead = members[snap.leadId];
+    // The opener collects its own request. The lead steps in when it cannot.
+    function collector(r) {
+      var m = members[r.assignedBy];
+      return m && connected(m) && m.membership !== 'Removed' ? m : lead;
+    }
     var jobsBy = {};
     snap.jobs.forEach(function (j) { (jobsBy[j.requestId] = jobsBy[j.requestId] || []).push(j); });
     var held = snap.rowMismatches > 0;
@@ -183,7 +194,7 @@ var AgentCurveModel = (function () {
     if (held) items.push({kind: 'rowcheck', reason: 'rowcheck', count: snap.rowMismatches});
     snap.requests.forEach(function (r) {
       var jobs = jobsBy[r.id] || [];
-      var base = {requestId: r.id, request: r.request};
+      var base = {requestId: r.id, request: r.request}, owner = collector(r);
       if (r.progress === 'Invalid') {
         var bad = jobs.filter(function (j) { return j.state === 'Invalid'; });
         bad.forEach(function (j) {
@@ -196,11 +207,11 @@ var AgentCurveModel = (function () {
             assignment: j.assignment, attempt: attemptLabel(snap.fixes, j) || 2}, base));
         });
         if (!bad.length) items.push(Object.assign({kind: 'invalid', reason: r.plan === 'Invalid' ? 'badPlan' : 'badReport',
-          agent: lead && lead.id}, base));
+          agent: owner && owner.id}, base));
       } else if (r.progress === 'Blocked' || r.progress === 'Returned') {
         var stuck = jobs.filter(function (j) { return j.state === 'Blocked'; });
         items.push(Object.assign({kind: r.progress === 'Blocked' ? 'blocked' : 'collect',
-          reason: r.progress === 'Blocked' ? 'blockedRequest' : 'returned', agent: lead && lead.id, copy: !!lead,
+          reason: r.progress === 'Blocked' ? 'blockedRequest' : 'returned', agent: owner && owner.id, copy: !!owner,
           jobId: stuck.length ? stuck[0].id : ''}, base));
       } else if (r.progress === 'Active') {
         jobs.forEach(function (j) {
@@ -224,7 +235,8 @@ var AgentCurveModel = (function () {
           attempts: fixesFor.length, conflict: j.counted === 'Conflict'});
       });
       var ranks = r.mode === 'Parallel' ? (jobs.length ? [jobs] : []) : jobs.map(function (j) { return [j]; });
-      return {id: r.id, progress: r.progress, mode: r.mode, request: r.request, dispatch: r.dispatch,
+      var owner = collector(r);
+      return {id: r.id, assignedBy: r.assignedBy || (lead ? lead.id : ''), collector: owner ? owner.id : '', progress: r.progress, mode: r.mode, request: r.request, dispatch: r.dispatch,
         jobCount: r.jobCount, jobs: jobs, ranks: ranks, closed: r.progress === 'Done' || r.progress === 'Stopped',
         hasResult: r.progress === 'Done' || r.progress === 'Stopped' || jobs.some(function (j) {
           return j.state === 'Returned' || j.state === 'Blocked';
@@ -262,7 +274,7 @@ var AgentCurveModel = (function () {
   }
 
   return {
-    SCHEMA: SCHEMA, HEADERS: HEADERS, RANGES: RANGES, SHEETS: SHEETS, PROGRESS: PROGRESS, JOB_STATES: JOB_STATES,
+    SCHEMA: SCHEMA, HEADERS: HEADERS, RANGES: RANGES, OPENER: OPENER, SHEETS: SHEETS, PROGRESS: PROGRESS, JOB_STATES: JOB_STATES,
     SchemaError: SchemaError, snapshot: snapshot, detail: detail, derive: derive, links: links, sheetId: sheetId, stamp: stamp
   };
 })();
@@ -340,17 +352,28 @@ function read_(id) {
   }
 }
 
-// Reads only the five ranges the board needs, as displayed values.
+// Reads only the ranges the board needs, as displayed values. Stamps (Requests M:N) are never requested.
 function fetch_(id) {
   try {
-    var book = Sheets.Spreadsheets.get(id, {fields: 'properties.title,sheets.properties.title'});
+    var book = Sheets.Spreadsheets.get(id, {fields: 'properties.title,sheets.properties(title,gridProperties.columnCount)'});
     var names = (book.sheets || []).map(function (s) { return s.properties.title; });
     var missing = AgentCurveModel.SHEETS.filter(function (n) { return names.indexOf(n) < 0; });
     if (missing.length) return {ok: false, code: 'schema', why: 'missing:' + missing.join(',')};
+    // Copies older than 0.6.0 have no Assigned by column, so ask for it only when the tab is wide enough.
+    var wide = (book.sheets || []).some(function (s) {
+      var p = s.properties;
+      return p.title === 'Requests' && p.gridProperties && p.gridProperties.columnCount > AgentCurveModel.OPENER.index;
+    });
     var ranges = AgentCurveModel.SHEETS.map(function (n) { return AgentCurveModel.RANGES[n]; });
+    if (wide) ranges.push(AgentCurveModel.OPENER.range);
     var res = Sheets.Spreadsheets.Values.batchGet(id, {ranges: ranges, valueRenderOption: 'FORMATTED_VALUE', majorDimension: 'ROWS'});
     var values = {};
     AgentCurveModel.SHEETS.forEach(function (n, i) { values[n] = (res.valueRanges[i] && res.valueRanges[i].values) || []; });
+    if (wide) {
+      ((res.valueRanges[AgentCurveModel.SHEETS.length] || {}).values || []).forEach(function (r, i) {
+        if (values.Requests[i]) values.Requests[i][AgentCurveModel.OPENER.index] = r[0];
+      });
+    }
     return {ok: true, title: book.properties && book.properties.title, values: values};
   } catch (e) {
     return failure_(e);

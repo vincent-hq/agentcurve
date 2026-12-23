@@ -1,13 +1,13 @@
 {
-  "version": "0.5.2",
+  "version": "0.6.0",
   "schema_version": 3,
-  "release_date": "2026-12-22",
+  "release_date": "2026-12-24",
   "templates": {
     "zh-TW": "1Ucjv84s6OTofXqyr4OD39QHznhs5cHEMVpN83CakA8s",
     "en": "111HK9IwDTONZoZ8emtg7P2SV17ith9QPjSK_krcHPRA"
   },
   "notes": {
-    "zh-TW": "總管也可承辦自己的步驟，與其他成員接力或平行執行。補充可直接接在原文末尾，不再暫停派工。成員交件前重讀並註明已納入的補充。暫停期間已完成的工作維持原結果。成員依總管指派，用自己的權限直接處理指定檔案。",
-    "en": "The lead can take steps too, in sequence or in parallel with other members. Additions appended to the original text no longer pause dispatch. Members reread before delivering and note the additions covered. Finished work keeps its result during a hold. Members follow the lead’s assignments and edit named files with their own permissions."
+    "zh-TW": "在任一位已連線成員的對話都能直接交辦，由它派工、收件並回報。Requests 新增 Assigned by 欄，記錄是誰開的單，空白視為總管。總管仍負責名冊、排程與交接。成員自己做不到的步驟，會派給做得到的成員。",
+    "en": "Give your brief to any connected member. It assigns the work, collects the results and reports back. The new Assigned by column in Requests records who opened each request; blank means the lead. The lead still manages the roster, schedules and transfers. Members assign steps they cannot do to someone who can."
   }
 }

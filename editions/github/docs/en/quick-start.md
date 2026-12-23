@@ -22,8 +22,10 @@ Then send “AC Check in” by itself to Dots so it does its step. Finally send 
 
 *Optional review step with Muse:* If you connected Muse, ask Duet to add a review step where Muse reviews Dots’s draft and keeps the exact name Dots chose. Then send “AC Check in” to Dots, Muse and Duet in turn.
 
+You can also brief Dots directly in its own chat. Dots then opens the request, assigns the steps, and collects and reports it there.
+
 ## Follow progress
 
-Ask Duet at any time. Or open the repository: requests/ holds requests, outputs/ each member’s deliveries and reports/ Duet’s reports. Check that the event name Dots chose is preserved and that the date and link are still undecided.
+Ask Duet, or whichever member you gave the brief to, at any time. Or open the repository: requests/ holds requests, outputs/ each member’s deliveries and reports/ the final reports. Check that the event name Dots chose is preserved and that the date and link are still undecided.
 
 Next: [add members or change grants](requests.md), [set up wake-ups](wake.md), [round-by-round relay (advanced)](relay.md).

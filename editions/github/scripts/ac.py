@@ -39,17 +39,57 @@ def worker_needs(ws, request, index):
     return job.get("agent"), needs
 
 
-def lead_needs(ws, request):
+def lead_id(ws):
+    return next((m["id"] for m in ws.roster if m.get("duty") == "lead"), None)
+
+
+def opener_of(ws, request):
+    """The member who opened a request and collects it. No created_by means the lead."""
+    return request["created_by"] if workflow.filled(request.get("created_by")) else lead_id(ws)
+
+
+def collector(ws, request):
+    """Who should collect now: the opener, or the lead when the opener is disconnected or lost its grants."""
+    opener = opener_of(ws, request)
+    if workflow.registered(ws.roster, opener) and not missing_grants(ws, opener, closing_needs(ws, request)):
+        return opener
+    return lead_id(ws) or ws.owner
+
+
+def missing_grants(ws, actor, needs):
+    return ["%s %s" % (mode, rel) for mode, rel in needs if not ws.can(actor, mode, rel)]
+
+
+def require_opener(ws, actor):
+    """Any connected working member may open requests. The lead's own pickup is not checked here."""
+    require(actor != ws.owner and (ws.member(actor).get("duty") == "lead" or workflow.registered(ws.roster, actor)),
+            "Only a connected worker or the lead opens and collects requests")
+
+
+def require_closer(ws, actor, request, takeover):
+    """The opener closes its own request. Only the lead may take over, and only with a stated reason."""
+    require_opener(ws, actor)
+    rid, opener = request.get("id"), opener_of(ws, request)
+    if actor == opener:
+        require(not takeover, "%s opened %s, so it is not a takeover" % (actor, rid))
+        return
+    require(ws.member(actor).get("duty") == "lead",
+            "%s was opened by %s. Only the opener collects it, or the lead as a takeover" % (rid, opener or "the lead"))
+    require(workflow.filled(takeover), "%s was opened by %s. Take over with --takeover REASON only when the opener "
+            "is no longer connected or the owner asks" % (rid, opener))
+
+
+def closing_needs(ws, request):
     rid = request.get("id")
     return ([("read", "requests/%s.json" % rid), ("write", "reports/%s.json" % rid)]
             + [("read", ws.counted_path(job)) for job in workflow.job_list(request)])
 
 
-def close_checks(ws, actor, rid, request, report=None):
+def close_checks(ws, actor, rid, request, takeover, report=None):
     """One closing rule for the report command and for verify-change."""
-    require(actor != ws.owner and ws.member(actor).get("duty") == "lead", "Only the lead reports")
     require(request.get("id") == rid, "Report does not match request " + rid)
-    demand_all(ws, actor, lead_needs(ws, request))
+    require_closer(ws, actor, request, takeover)
+    demand_all(ws, actor, closing_needs(ws, request))
     if report is not None:
         require(isinstance(report, dict) and report.get("reply_id") == rid, "Report reply_id is not " + rid)
         require(report.get("lead") == actor, "Report was not written by " + actor)
@@ -66,7 +106,7 @@ def demand_all(ws, actor, needs):
 
 
 def visible(ws, actor, rid):
-    """Requests an actor may list: all for owner and lead, assigned ones for workers."""
+    """Requests an actor may list: all for owner and lead, opened or assigned ones for workers."""
     if actor == ws.owner:
         return True
     member = ws.member(actor)
@@ -76,7 +116,7 @@ def visible(ws, actor, rid):
         rel = "reports/%s.json" % rid
         return ws.can(actor, "read", rel) and ws.path(rel).exists()
     request = ws.request(rid)
-    return any(j.get("agent") == actor for j in workflow.job_list(request))
+    return opener_of(ws, request) == actor or any(j.get("agent") == actor for j in workflow.job_list(request))
 
 
 def cmd_status(ws, args):
@@ -89,10 +129,11 @@ def cmd_status(ws, args):
             continue
         request, progress, handoff, states = ws.state(rid)
         jobs = workflow.job_list(request)
-        lead = actor == ws.owner or ws.member(actor).get("duty") == "lead"
+        every = (actor == ws.owner or ws.member(actor).get("duty") == "lead"
+                 or opener_of(ws, request) == actor)
         say("%s  %s  %s" % (rid, progress, request.get("mode", "")))
         for job, state in zip(jobs, states):
-            if lead or job.get("agent") == actor:
+            if every or job.get("agent") == actor:
                 role = " (%s)" % job["role"] if job.get("role") else ""
                 say("  %s  %-8s  %s%s" % (job.get("id"), state, job.get("agent"), role))
         shown += 1
@@ -115,44 +156,34 @@ def cmd_checkin(ws, args):
             say("Idle: no report you may read")
         return
     require(member.get("pickup") in workflow.PICKUP, "%s is not connected. Ask the owner to set pickup." % actor)
-    if duty == "worker":
-        for rid in ws.request_ids():
-            request, progress, _, states = ws.state(rid)
-            for rel, reason, repair in ws.problems(rid):
-                if rel.startswith("outputs/%s/" % actor):
-                    say("Repair: %s is wrong (%s). %s" % (rel, reason, repair))
-            if progress != "Active":
-                continue
-            for job, state in zip(workflow.job_list(request), states):
-                if job.get("agent") == actor and state == "Ready":
-                    say("Ready: %s. Next: read --job %s" % (job["id"], job["id"]))
-                    return
-        say("Idle: no Ready job for " + actor)
-        return
-    found = False
+    # Order: collect first, then the member's own first Ready job, then progress.
+    lead = duty == "lead"
+    first, ready, rest = [], None, []
     for rid in ws.request_ids():
-        if not ws.can(actor, "read", "requests/%s.json" % rid):
+        if lead and not ws.can(actor, "read", "requests/%s.json" % rid):
             continue
         request, progress, _, states = ws.state(rid)
-        if ws.problems(rid):
-            show_problems(ws, rid)
-            found = True
-        elif progress in ("Returned", "Blocked"):
-            say("Collect: %s is %s. Next: collect --request %s" % (rid, progress, rid))
-            found = True
-        elif progress == "Active":
-            ready = [job["id"] for job, state in zip(workflow.job_list(request), states)
-                     if job.get("agent") == actor and state == "Ready"]
-            if ready:
-                say("Ready: %s. Next: read --job %s" % (ready[0], ready[0]))
-            else:
-                say("%s: %s (%s)" % (rid, progress, ", ".join(states)))
-            found = True
-        elif progress == "Invalid":
-            say("%s: %s (%s)" % (rid, progress, ", ".join(states)))
-            found = True
-    if not found:
-        say("Idle: nothing to collect")
+        mine = opener_of(ws, request) == actor
+        problems = [p for p in ws.problems(rid) if lead or mine or p[0].startswith("outputs/%s/" % actor)]
+        first += ["Repair: %s is damaged (%s). %s" % p for p in problems]
+        if progress in ("Returned", "Blocked"):
+            who = collector(ws, request)
+            if who == actor:
+                first.append("Collect: %s is %s%s. Next: collect --request %s%s" % (
+                    rid, progress, "" if mine else ", opened by %s who can no longer collect" % opener_of(ws, request),
+                    rid, "" if mine else " --takeover REASON"))
+            elif lead or mine:
+                rest.append("%s: %s (%s collects it)" % (rid, progress, who))
+            continue
+        own = [job["id"] for job, state in zip(workflow.job_list(request), states)
+               if job.get("agent") == actor and state == "Ready"]
+        if progress == "Active" and own and not ready:
+            ready = own[0]
+        elif (lead or mine) and not problems and progress in ("Active", "Invalid"):
+            rest.append("%s: %s (%s)" % (rid, progress, ", ".join(states)))
+    if ready:
+        first.append("Ready: %s. Next: read --job %s" % (ready, ready))
+    say(*(first + rest or ["Idle: nothing to collect and no Ready job for " + actor]))
 
 
 def plan_from_args(args):
@@ -170,7 +201,7 @@ def plan_from_args(args):
 
 def cmd_dispatch(ws, args):
     actor = args.actor
-    require(actor != ws.owner and ws.member(actor).get("duty") == "lead", "Only the lead dispatches")
+    require_opener(ws, actor)
     plan = plan_from_args(args)
     jobs = plan.get("jobs")
     require(isinstance(jobs, list) and jobs, "A plan needs at least one job")
@@ -203,16 +234,15 @@ def cmd_dispatch(ws, args):
         if revises:
             request["revises"] = revises
         # Check every grant the whole chain will need before anything is written.
+        rel = "requests/%s.json" % rid
+        missing = missing_grants(ws, actor, [("write", rel)] + closing_needs(ws, request))
+        require(not missing, "%s cannot open and close this request. Missing grants: %s. The owner adds them in "
+                "agents/roster.json, or ask a member who has them" % (actor, ", ".join(missing)))
         for index in range(len(planned)):
             agent, needs = worker_needs(ws, request, index)
-            for mode, path in needs:
-                require(ws.can(agent, mode, path), "%s cannot %s %s, so step %d could never finish"
-                        % (agent, mode, path, index + 1))
-        for mode, path in lead_needs(ws, request):
-            require(ws.can(actor, mode, path), "%s cannot %s %s, so the request could never close"
-                    % (actor, mode, path))
-        rel = "requests/%s.json" % rid
-        ws.demand(actor, "write", rel)
+            for grant, path in needs:
+                require(ws.can(agent, grant, path), "%s cannot %s %s, so step %d could never finish"
+                        % (agent, grant, path, index + 1))
         try:
             ws.create(rel, request)
         except Refused:
@@ -235,9 +265,11 @@ def own_job(ws, actor, jid, states_ok):
                       "Run recover --job %s for the next step." % (jid, states[index], jid))
     require(states[index] in states_ok, "%s is %s" % (jid, states[index]))
     if states[index] == "Ready":
-        require(progress == "Active", "%s is %s. Stop and ask the lead." % (request.get("id"), progress))
+        require(progress == "Active", "%s is %s. Stop and ask %s." % (request.get("id"), progress,
+                                                                        collector(ws, request)))
     else:
-        require(progress != "Invalid", "%s is Invalid. Stop and ask the lead." % request.get("id"))
+        require(progress != "Invalid", "%s is Invalid. Stop and ask %s." % (request.get("id"),
+                                                                                 collector(ws, request)))
     return request, progress, jobs, states, index
 
 
@@ -259,7 +291,8 @@ def cmd_read(ws, args):
         rel = ws.counted_path(prior)
         ws.demand(args.actor, "read", rel)
         reply = ws.load(rel)
-        require(isinstance(reply, dict) and not reply.get("unreadable"), "Cannot read %s. Ask the lead." % rel)
+        require(isinstance(reply, dict) and not reply.get("unreadable"), "Cannot read %s. Ask %s."
+                % (rel, collector(ws, request)))
         say("", "Upstream %s by %s (%s)" % (prior["id"], prior["agent"], rel))
         for key in workflow.REPLY_FIELDS:
             say("  %s: %s" % (key, reply.get(key, "")))
@@ -308,7 +341,7 @@ def cmd_recover(ws, args):
     job = jobs[index]
     if actor != ws.owner:
         member = ws.member(actor)
-        require(job.get("agent") == actor or (member.get("duty") == "lead" and
+        require(actor in (job.get("agent"), opener_of(ws, request)) or (member.get("duty") == "lead" and
                 ws.can(actor, "read", "requests/%s.json" % request.get("id"))), "%s cannot diagnose %s" % (actor, args.job))
     original, corrections, reply, conflict, _ = ws.records(job)
     used = 1 + len(corrections)
@@ -322,9 +355,9 @@ def cmd_recover(ws, args):
         say("External result unknown. Ask the owner what happened before anything is retried. Never resend automatically.")
     elif not workflow.reply_problem(job, reply):
         say("%s is a valid result and final. Do not rerun or correct it." % reply.get("status")
-            + (" The lead closes the request as Stopped or opens a revision." if reply.get("status") == "Blocked" else ""))
+            + (" The opener closes the request as Stopped or opens a revision." if reply.get("status") == "Blocked" else ""))
     elif used >= workflow.MAX_ATTEMPTS:
-        say("Wrong delivery (%s) and the attempt limit is reached. Ask the owner. The lead may open a revision."
+        say("Wrong delivery (%s) and the attempt limit is reached. Ask the owner. The opener may open a revision."
             % workflow.reply_problem(job, reply))
     else:
         say("Wrong delivery (%s). %s may correct it once with: correct --job %s --reason TEXT "
@@ -375,7 +408,8 @@ def cmd_correct(ws, args):
 
 def cmd_collect(ws, args):
     actor = args.actor
-    require(actor == ws.owner or ws.member(actor).get("duty") == "lead", "Only the lead or owner collects")
+    if actor != ws.owner:
+        require_closer(ws, actor, ws.request(args.request), args.takeover)
     request, progress, _, states = ws.state(args.request)
     ws.demand(actor, "read", "requests/%s.json" % args.request)
     say("%s %s" % (args.request, progress), "Original request: " + request.get("original_request", ""),
@@ -396,26 +430,29 @@ def cmd_report(ws, args):
     actor = args.actor
     rid = args.request
     request, progress, handoff, _ = ws.state(rid)
-    problems = ws.problems(rid)
-    if problems:
+    close_checks(ws, actor, rid, request, args.takeover)
+    if ws.problems(rid):
         show_problems(ws, rid)
         raise Refused("%s has a damaged report. Nothing was changed." % rid)
     require(progress in ("Returned", "Blocked"), "%s is %s, not ready to close" % (rid, progress))
-    close_checks(ws, actor, rid, request)
     text = text_arg(args.summary, args.summary_file)
     require(workflow.filled(text), "Give the report")
     rel = "reports/%s.json" % rid
-    ws.create(rel, {"schema_version": SCHEMA, "reply_id": rid, "lead": actor, "report": text})
+    # "lead" holds whoever reports, the opener or the lead. The name stays for existing reports.
+    record = {"schema_version": SCHEMA, "reply_id": rid, "lead": actor, "report": text}
+    if args.takeover:
+        record["takeover"] = args.takeover
+    ws.create(rel, record)
     _, progress, _, _ = ws.state(rid)
     say("%s %s." % (rid, progress))
 
 
 MESSAGES = {
     "zh-TW": {"delivered": "%s 已交付，請對 %s 說 AC 開工", "collect": "%s 可以收件了，請對 %s 說 AC 開工",
-              "reported": "%s 已回報，請到原對話查看總管回覆"},
+              "reported": "%s 已回報，請到原對話查看回覆"},
     "en": {"delivered": "%s is delivered. Say AC Check in to %s.",
-           "collect": "%s is ready for the lead. Say AC Check in to %s.",
-           "reported": "%s is reported. Read the lead's reply in the original chat."},
+           "collect": "%s is ready to collect. Say AC Check in to %s.",
+           "reported": "%s is reported. Read the reply in the original chat."},
 }
 
 
@@ -436,8 +473,7 @@ def message_for(ws, event):
         jobs = workflow.job_list(ws.request(rid))
         return texts["delivered"] % (event[:-len(".delivered")], jobs[int(match[2])]["agent"])
     if match[4] == "collect":
-        lead = next((m["id"] for m in ws.roster if m.get("duty") == "lead"), ws.owner)
-        return texts["collect"] % (rid, lead)
+        return texts["collect"] % (rid, collector(ws, ws.request(rid)))
     return texts["reported"] % rid
 
 
@@ -497,16 +533,20 @@ def cmd_notice(ws, args):
 
 
 def cmd_summary(ws, args):
-    """Read a lead report. Owner, lead and observers with a reports grant."""
+    """Read a report with a reports grant. Workers only for requests they opened or work on."""
     rid = args.request
     rel = "reports/%s.json" % rid
     ws.demand(args.actor, "read", rel)
-    _, progress, _, _ = ws.state(rid)
+    require(args.actor == ws.owner or ws.member(args.actor).get("duty") != "worker" or visible(ws, args.actor, rid),
+            "%s cannot see %s" % (args.actor, rid))
+    request, progress, _, _ = ws.state(rid)
     for _, reason, repair in ws.problems(rid):
         raise Refused("%s is damaged (%s). %s" % (rel, reason, repair))
     report = ws.load(rel)
     require(isinstance(report, dict), "No report yet for " + rid)
     say("%s %s" % (rid, progress), report.get("report", ""))
+    if report.get("takeover"):
+        say("Closed by %s, taking over from %s: %s" % (report.get("lead"), opener_of(ws, request), report["takeover"]))
 
 
 def cmd_verify(ws, args):
@@ -576,22 +616,24 @@ def check_addition(ws, actor, path, base):
         demand_all(ws, actor, worker_needs(ws, request, index)[1])
     elif len(parts) == 2 and parts[0] in ("requests", "reports") and parts[1].endswith(".json"):
         rid = parts[1][:-5]
-        require(REQUEST.fullmatch(rid) and member.get("duty") == "lead", "only the lead writes " + parts[0])
+        require(REQUEST.fullmatch(rid), "not a request ID")
+        require_opener(ws, actor)
         ws.demand(actor, "write", path)
         request, progress, _, _ = ws.state(rid)
         if parts[0] == "requests":
-            require(request.get("created_by") == actor and progress not in ("Invalid", "Draft", "Empty"),
-                    "plan reads as " + progress)
+            require(request.get("created_by") == actor, "created_by is not " + actor)
+            require(progress not in ("Invalid", "Draft", "Empty"), "plan reads as " + progress)
             for index in range(len(workflow.job_list(request))):
                 agent, needs = worker_needs(ws, request, index)
                 for mode, need in needs:
                     require(ws.can(agent, mode, need), "%s cannot %s %s" % (agent, mode, need))
-            demand_all(ws, actor, lead_needs(ws, request))
+            demand_all(ws, actor, closing_needs(ws, request))
         else:
             reasons = [reason for _, reason, _ in ws.problems(rid)]
             require(not reasons, "damaged report: " + "; ".join(reasons))
             require(progress in ("Done", "Stopped"), "request reads as " + progress)
-            close_checks(ws, actor, rid, request, ws.load(path))
+            report = ws.load(path)
+            close_checks(ws, actor, rid, request, report.get("takeover"), report)
     elif parts[0] == "tasks" and len(parts) == 4:
         require(re.fullmatch(r"r[1-9][0-9]*", parts[2]) and MEMBER.fullmatch(parts[1]), "not a task round")
         allowed = [p for p in member.get("can_write", []) if LEGACY.fullmatch(p)]
@@ -613,7 +655,7 @@ def main(argv=None):
 
     command("status", "Show progress you may see").add_argument("--request")
     command("checkin", "AC Check in: check once without writing")
-    p = command("dispatch", "Lead: create one complete request")
+    p = command("dispatch", "Any connected member: open one complete request when the owner asks")
     p.add_argument("--plan", help="JSON file with the plan, or - for stdin")
     p.add_argument("--request", dest="request_text")
     p.add_argument("--source")
@@ -644,12 +686,17 @@ def main(argv=None):
     p.add_argument("--rationale")
     p.add_argument("--open-questions")
     p.add_argument("--blocked-reason", help="Correct to Blocked with this reason instead")
-    command("collect", "Lead: read all results of a request").add_argument("--request", required=True)
-    p = command("report", "Lead: close a Returned or Blocked request")
+    takeover = dict(metavar="REASON", help="Lead only: collect a request another member opened, because "
+                    "that member is no longer connected or the owner asked")
+    p = command("collect", "Opener: read all results of a request")
     p.add_argument("--request", required=True)
+    p.add_argument("--takeover", **takeover)
+    p = command("report", "Opener: close a Returned or Blocked request")
+    p.add_argument("--request", required=True)
+    p.add_argument("--takeover", **takeover)
     p.add_argument("--summary")
     p.add_argument("--summary-file")
-    command("summary", "Read a lead report you are granted").add_argument("--request", required=True)
+    command("summary", "Read a report you are granted").add_argument("--request", required=True)
     command("notice", "Notifier: list new events, or claim one and get its message once").add_argument(
         "--claim", metavar="EVENT")
     p = command("verify-change", "Check changed files against the roster at a trusted base")

@@ -3,9 +3,9 @@
    "can_read":["requests/*.json", "outputs/*/*.json", "reports/*.json"],
    "can_write":["requests/*.json", "outputs/duet/*.json", "reports/*.json"]},
   {"id":"dots", "duty":"worker", "platform":"未指定", "pickup":"Manual",
-   "can_read":["requests/*.json", "outputs/*/*.json"],
-   "can_write":["outputs/dots/*.json"]},
+   "can_read":["requests/*.json", "outputs/*/*.json", "reports/*.json"],
+   "can_write":["requests/*.json", "outputs/dots/*.json", "reports/*.json"]},
   {"id":"muse", "duty":"worker", "platform":"未指定", "pickup":"Manual",
-   "can_read":["requests/*.json", "outputs/*/*.json"],
-   "can_write":["outputs/muse/*.json"]}
+   "can_read":["requests/*.json", "outputs/*/*.json", "reports/*.json"],
+   "can_write":["requests/*.json", "outputs/muse/*.json", "reports/*.json"]}
 ]

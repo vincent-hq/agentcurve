@@ -48,7 +48,7 @@ export const requests = {
   A: 'IF(@C="","","R"&TEXT(@row-1,"000"))',
   J: `IF(@G="","",IF(${plan},"Valid","Invalid"))`,
   K: `IF(@J<>"Valid","",IF(${count('Invalid')}>0,"Invalid",IF(OR(${count('Ready')}>0,AND(${ROW_CHECK}>0,${count('Waiting')}>0,OR(@F="Parallel",${count('Blocked')}=0))),"Active",IF(${count('Blocked')}>0,"Blocked",IF(${count('Returned')}=VALUE(@L),"Returned","Invalid")))))`,
-  B: 'IF(@G="",IF(COUNTA(@C:@I,@L)=0,"Empty","Draft"),IF(@J<>"Valid","Invalid",IF(COUNTA(@H:@I)=0,@K,IF(AND(@H=@A,@I<>""),IF(@K="Returned","Done",IF(@K="Blocked","Stopped","Invalid")),"Invalid"))))',
+  B: 'IF(@G="",IF(COUNTA(@C:@I,@L)=0,"Empty","Draft"),IF(@J<>"Valid","Invalid",IF(@I="",@K,IF(AND(@H=@A,@I<>""),IF(@K="Returned","Done",IF(@K="Blocked","Stopped","Invalid")),"Invalid"))))',
   N: (() => {
     const p1 = '(LEN(@A)+2)', p2 = after(p1), p3 = after(p2);
     const full = `@A&"|"&${field('@C')}&"|"&${field('@D')}&"|"&${field('@E')}&"|"&@F&"|"&@L`;
@@ -62,7 +62,8 @@ export const requests = {
 const fixes = 'COUNTIF(Fixes!$A:$A,@A)';
 const hasFix = n => `COUNTIF(Fixes!$K:$K,@A&"#${n}")`;
 const fixAt = n => `IFERROR(INDEX(Fixes!$J:$J,MATCH(@A&"#${n}",Fixes!$K:$K,0)),"Invalid")`;
-const original = `IF(COUNTA(@F:@J)=0,"Pending",IF(${complete},"Returned",IF(${blocked},"Blocked","Invalid")))`;
+// Status is written last, so a row without one is still being filled in, not wrong.
+const original = `IF(@J="","Pending",IF(${complete},"Returned",IF(${blocked},"Blocked","Invalid")))`;
 // A record by the wrong member, without a reason or for an unknown job is a Conflict.
 // A Conflict anywhere, or a valid attempt 2 followed by attempt 3, is never overridden.
 const conflicts = 'COUNTIFS(Fixes!$A:$A,@A,Fixes!$J:$J,"Conflict")';
