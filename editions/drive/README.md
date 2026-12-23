@@ -104,4 +104,4 @@ Older copies do not update automatically. You can [update a compatible copy](doc
 
 Home shows the version of your copy. Open the official template from Home row 17 and compare versions. Row 18 creates a new copy. Settings stores the release metadata for assistants. You can ask the lead to read both versions and summarize the changes without writing anything. This requires access to the official template.
 
-If schema_version differs or is missing, check compatibility before moving records. Back up the original and follow the upgrade steps in Home rows 19–20. Copying the latest template does not migrate your data.
+Copies do not update themselves. Your lead can [update a 0.5.1 or 0.5.2 copy in place](docs/en/mvp.md). For earlier versions, make a new copy. If schema_version differs or is missing, check compatibility before moving records. Back up the original and follow the upgrade steps in Home rows 19–20. Copying the latest template does not migrate your data.
